@@ -30,6 +30,8 @@ export const metadata: Metadata = {
   description: `${siteProfile.title} based in ${siteProfile.location}. ${siteProfile.availability}`,
   applicationName: `${siteProfile.name} Portfolio`,
   authors: [{ name: siteProfile.name }],
+  // Stops iOS from turning the footer's name and location into dotted-underlined map links.
+  formatDetection: { telephone: false, address: false, email: false },
   openGraph: {
     type: "website",
     locale: "en_PH",

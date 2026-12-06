@@ -47,7 +47,9 @@ export function SiteFooter() {
           <span className="footer-meta-sep" aria-hidden="true"> · </span>
           <span>{siteProfile.location}</span>
         </p>
-        <a className="footer-top" href="#">Back to top <ArrowUpIcon /></a>
+        <a className="footer-top" href="#">
+          <span className="footer-top-text">Back to top</span> <ArrowUpIcon />
+        </a>
       </div>
       <p className="footer-word" aria-label="Ventura" data-reveal="heading">VENTURA</p>
     </footer>

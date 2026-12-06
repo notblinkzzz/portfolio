@@ -63,6 +63,27 @@ test("menu words share one size and fit without horizontal scroll", async ({ pag
   }
 });
 
+test("mobile footer meta row has a round back-to-top button", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator("meta[name='format-detection']")).toHaveAttribute("content", /address=no/);
+  const top = page.getByRole("link", { name: "Back to top" });
+  await top.scrollIntoViewIfNeeded();
+  const button = await top.boundingBox();
+  const meta = await page.locator(".footer-meta p").boundingBox();
+  expect(button && meta).toBeTruthy();
+  if (!button || !meta) return;
+  expect(button.width).toBeGreaterThanOrEqual(44);
+  expect(button.height).toBeGreaterThanOrEqual(44);
+  const centre = button.y + button.height / 2;
+  expect(centre).toBeGreaterThan(meta.y);
+  expect(centre).toBeLessThan(meta.y + meta.height);
+  expect(button.x).toBeGreaterThan(meta.x + meta.width);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator(".footer-top-text")).toHaveCSS("position", "static");
+});
+
 test("menu traps focus and restores it after Escape", async ({ page }) => {
   await page.goto("/");
   const menuButton = page.locator("button[aria-controls='menu-overlay']");

@@ -2429,10 +2429,45 @@ html[data-reveal-ready] [data-reveal="paper-stack"]:not([data-revealed="true"]) 
     display: block;
   }
 
+  /* Phones: © and location on the left, a round back-to-top button on the right of the same row. */
   .footer-meta {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 32px;
+  }
+
+  .footer-top {
+    flex: none;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink);
+    transition: border-color 160ms ease, color 160ms ease;
+  }
+
+  .footer-top:hover,
+  .footer-top:focus-visible {
+    border-color: var(--ink);
+  }
+
+  .footer-top svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Visually hidden; it still names the link "Back to top". */
+  .footer-top-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .footer-word {
