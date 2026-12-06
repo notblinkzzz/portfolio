@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo_Black, Inter } from "next/font/google";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ScrollRevealController } from "@/components/ScrollRevealController";
@@ -89,6 +90,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <main id="main-content">{children}</main>
           <SiteFooter />
         </div>
+        {/* Vercel Speed Insights: anonymous page-speed metrics (user request, 2026-12-07). */}
+        <SpeedInsights />
       </body>
     </html>
   );
