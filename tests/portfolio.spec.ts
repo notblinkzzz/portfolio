@@ -1079,6 +1079,32 @@ test("credentials education reads as one degree line with crisp labels", async (
   for (const style of styles) expect(style).toEqual({ filter: "none", shadow: "none", parentFilter: "none" });
 });
 
+test("phone credentials show a small logo beside each title", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/credentials");
+  const items = await page.locator(".cert-item").evaluateAll((els) =>
+    els.map((el) => {
+      const r = (s: string) => {
+        const { x, y, width, height } = el.querySelector(s)!.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      const item = el.getBoundingClientRect();
+      return { item: { x: item.x, width: item.width }, chip: r(".cert-logo-chip"), body: r(".cert-body"), thumb: r(".cert-thumb") };
+    }),
+  );
+  expect(items.length).toBeGreaterThan(0);
+  for (const { item, chip, body, thumb } of items) {
+    expect(Math.round(chip.width)).toBe(72);
+    expect(Math.round(chip.height)).toBe(32);
+    // Beside the title, not on its own row.
+    expect(chip.x + chip.width).toBeLessThan(body.x);
+    expect(Math.abs(chip.y - body.y)).toBeLessThanOrEqual(12);
+    // The certificate image still spans the full width below.
+    expect(Math.abs(thumb.x - chip.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(thumb.width - item.width)).toBeLessThanOrEqual(1);
+  }
+});
+
 test("certificate viewer opens, traps focus, closes on Escape, and restores focus", async ({ page }) => {
   await page.goto("/credentials");
   const trigger = page.getByRole("button", { name: "View certificate: IT Specialist – Python" });
