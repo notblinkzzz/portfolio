@@ -167,6 +167,7 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
             onClick={handleLinkClick}
             draggable={false}
           >
+            <span className="project-preview-frame">
             {current ? (
               <AnimatePresence initial={false} custom={direction}>
                 <motion.div
@@ -200,6 +201,7 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
             ) : (
               <span className="project-preview-fallback">Public preview unavailable</span>
             )}
+            </span>
             <span className="project-preview-action">
               View capstone project <span className="project-preview-action-icon" aria-hidden="true"><ArrowUpRightIcon /></span>
             </span>

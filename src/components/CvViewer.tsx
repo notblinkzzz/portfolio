@@ -157,6 +157,7 @@ export function CvViewer({ cvHref }: CvViewerProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const triggerBeadRef = useRef<HTMLSpanElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const dimRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<SVGSVGElement>(null);
   const gooRef = useRef<SVGFilterElement>(null);
@@ -349,13 +350,17 @@ export function CvViewer({ cvHref }: CvViewerProps) {
     };
   }, []);
 
-  async function open() {
+  async function open(fromKeyboard: boolean) {
     const dialog = dialogRef.current;
     if (!dialog || phase.current !== "closed") return;
     phase.current = "opening";
 
     document.documentElement.setAttribute("data-dialog-open", "true");
     dialog.showModal();
+    // showModal() focuses the first link (Download PDF), and on touch that showed a focus box.
+    // Keyboard users land on Close; pointer and touch users get focus on the dialog itself, which shows no ring.
+    if (fromKeyboard) closeRef.current?.focus();
+    else dialog.focus();
     computeLayout();
     // Draw the CV inside the SVG while it fills (native SVG clipping is far cheaper in Safari),
     // reusing the file the hidden HTML image already loaded.
@@ -431,7 +436,7 @@ export function CvViewer({ cvHref }: CvViewerProps) {
 
   return (
     <>
-      <button ref={triggerRef} type="button" className="cv-viewer-trigger" onClick={() => void open()} aria-haspopup="dialog">
+      <button ref={triggerRef} type="button" className="cv-viewer-trigger" onClick={(event) => void open(event.detail === 0)} aria-haspopup="dialog">
         <span className="cv-trigger-label">
           View CV <ArrowUpRightIcon />
         </span>
@@ -445,6 +450,7 @@ export function CvViewer({ cvHref }: CvViewerProps) {
       <dialog
         ref={dialogRef}
         className="cv-viewer"
+        tabIndex={-1}
         aria-labelledby={titleId}
         onCancel={(event) => {
           event.preventDefault();
@@ -485,7 +491,7 @@ export function CvViewer({ cvHref }: CvViewerProps) {
             <a className="text-link" href={cvHref} download>
               Download PDF <ArrowDownIcon />
             </a>
-            <button type="button" className="text-button" onClick={() => void close()} autoFocus>
+            <button ref={closeRef} type="button" className="text-button" onClick={() => void close()}>
               Close <CloseIcon />
             </button>
           </div>

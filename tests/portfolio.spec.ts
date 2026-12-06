@@ -411,6 +411,8 @@ test("View CV pours open the CV image and drains closed", async ({ page }) => {
   await expect(dialog).toHaveJSProperty("open", true);
   await expect(dialog.locator("img")).toHaveAttribute("src", /VENTURA_CV_2026/);
   await expect(dialog.getByRole("link", { name: /Download PDF/ })).toHaveAttribute("download", "");
+  // A pointer/touch open focuses the dialog itself, so Download PDF shows no focus box.
+  await expect(dialog).toBeFocused();
   const frame = dialog.locator(".cv-viewer-frame");
   // Once the container has filled, the clip and liquid layer are removed.
   await expect(frame).toHaveAttribute("data-settled", "true");
@@ -645,6 +647,39 @@ test("preview label and CTA text are crisp", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#featured-work .project-preview-label")).toHaveCSS("text-shadow", "none");
   await expect(page.locator("#featured-work .project-preview-action")).toHaveCSS("text-shadow", "none");
+});
+
+test("phones show the whole screenshot with the picker and CTA below it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/", "/projects"]) {
+    await page.goto(path);
+    const stage = page.locator(".project-preview-stage").first();
+    await stage.scrollIntoViewIfNeeded();
+    // Measured in one pass so the scroll-reveal transform can't shift boxes between reads.
+    const { frame, image, controls, action } = await stage.evaluate((el) => {
+      const r = (selector: string) => {
+        const { x, y, width, height } = el.querySelector(selector)!.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      return {
+        frame: r(".project-preview-frame"),
+        image: r(".project-preview-image"),
+        controls: r(".project-preview-controls"),
+        action: r(".project-preview-action"),
+      };
+    });
+    // Native ~2:1 ratio, so object-fit: cover crops nothing.
+    expect(frame.width / frame.height).toBeCloseTo(1912 / 948, 1);
+    expect(image.width / image.height).toBeCloseTo(1898 / 948, 1);
+    // Both pills sit below the screenshot, never over it, and never over each other.
+    expect(controls.y).toBeGreaterThanOrEqual(frame.y + frame.height);
+    expect(action.y).toBeGreaterThanOrEqual(frame.y + frame.height);
+    expect(controls.x + controls.width).toBeLessThan(action.x);
+    expect(action.x + action.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
+  }
+  // On the light canvas the CTA uses the theme ink, not white-on-glass.
+  await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+  await expect(page.locator(".project-preview-action").first()).toHaveCSS("color", "rgb(10, 10, 10)");
 });
 
 test("dashboard slide uses the short Dashboard label", async ({ page }) => {
