@@ -1992,7 +1992,16 @@ html[data-reveal-ready] [data-reveal="paper-stack"]:not([data-revealed="true"]) 
   /* Breaks only at the <wbr> before "@", never mid-word. */
   overflow-wrap: normal;
   justify-self: start;
-  border-bottom: 0.06em solid currentColor;
+  line-height: 1.08;
+}
+
+/* A text underline (not a border): it follows each wrapped line, matches the text width,
+   and skips descenders such as the "g" in "@gmail". */
+.contact-email-copy .copy-email-text {
+  text-decoration: underline;
+  text-decoration-thickness: 0.05em;
+  text-underline-offset: 0.1em;
+  text-decoration-skip-ink: auto;
 }
 
 .contact-email-copy:hover,
