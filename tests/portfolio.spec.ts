@@ -271,6 +271,34 @@ test("line reveals leave client islands, headlines, and links intact", async ({ 
   await expect(page.locator(".contact-form-wrap .reveal-lw")).toHaveCount(0);
 });
 
+for (const width of [390, 1440]) {
+  test(`header controls: round theme button first, comfortable tap targets at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/about");
+    const classes = await page.locator(".header-actions > *").evaluateAll((els) => els.map((el) => el.className));
+    expect(classes).toEqual(["theme-toggle", "header-home", "menu-toggle"]);
+    const theme = page.getByRole("button", { name: "Toggle color theme" });
+    await expect(theme).toHaveText("");
+    await expect(theme).toHaveCSS("border-top-left-radius", "999px");
+    const boxes = await page.locator(".header-actions > *").evaluateAll((els) =>
+      els.map((el) => {
+        const { x, width, height } = el.getBoundingClientRect();
+        return { x, width, height };
+      }),
+    );
+    expect(Math.round(boxes[0].width)).toBe(40);
+    expect(Math.round(boxes[0].height)).toBe(40);
+    for (const box of boxes.slice(1)) {
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    for (let i = 1; i < boxes.length; i += 1) {
+      expect(boxes[i].x - (boxes[i - 1].x + boxes[i - 1].width)).toBeGreaterThanOrEqual(8);
+    }
+    expect(boxes[2].x + boxes[2].width).toBeLessThanOrEqual(width);
+  });
+}
+
 test("header shows current page context and a persistent Home action", async ({ page }) => {
   await page.goto("/about");
   await expect(page.locator(".header-name")).toHaveCount(0);

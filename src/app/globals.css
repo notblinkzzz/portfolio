@@ -194,7 +194,9 @@ canvas:focus-visible {
   display: flex;
   align-items: center;
   justify-self: end;
-  gap: 18px;
+  gap: 12px;
+  /* Home and Menu carry 6px of inline padding for their tap area; keep the right edge aligned. */
+  margin-right: -6px;
 }
 
 .header-home,
@@ -213,17 +215,43 @@ canvas:focus-visible {
   cursor: pointer;
 }
 
+.header-home,
+.menu-toggle {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  padding-inline: 6px;
+}
+
+/* The theme switch is its own round button, placed before the links. */
+.theme-toggle {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  justify-content: center;
+  margin-right: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  transition: border-color 200ms ease;
+}
+
+.theme-toggle:focus-visible {
+  outline-offset: 3px;
+}
+
 .header-home:hover,
-.theme-toggle:hover,
 .menu-toggle:hover {
   opacity: 0.62;
+}
+
+.theme-toggle:hover {
+  border-color: var(--ink);
 }
 
 /* Sun shows in dark mode (tap for light), moon in light mode. Keyed off html[data-theme]
    (set before paint) so the right icon shows without a hydration flash. */
 .theme-icon {
   display: inline-grid;
-  margin-right: -3px; /* tighten the 7px button gap so the icon sits with its label */
   font-size: 1.1em;
 }
 
@@ -2264,10 +2292,6 @@ html[data-reveal-ready] [data-reveal="paper-stack"]:not([data-revealed="true"]) 
     padding: 0 14px;
   }
 
-  .theme-toggle span:last-child {
-    display: none;
-  }
-
   .header-marker {
     gap: 6px;
     font-size: 0.66rem;
@@ -2276,7 +2300,7 @@ html[data-reveal-ready] [data-reveal="paper-stack"]:not([data-revealed="true"]) 
   .header-actions {
     grid-column: 2;
     grid-row: 1;
-    gap: 12px;
+    gap: 14px;
   }
 
   .menu-overlay {

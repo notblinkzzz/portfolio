@@ -42,7 +42,6 @@ export function ThemeToggle() {
         <SunIcon className="theme-icon-sun" />
         <MoonIcon className="theme-icon-moon" />
       </span>
-      <span>Theme</span>
     </button>
   );
 }

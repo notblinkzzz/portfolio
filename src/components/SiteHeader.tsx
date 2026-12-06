@@ -85,6 +85,8 @@ export function SiteHeader() {
           <span>{current.label}</span>
         </div>
         <div className="header-actions">
+          {/* Theme first, as its own round button, so it never sits between the two links. */}
+          <ThemeToggle />
           <Link
             className="header-home"
             href="/"
@@ -93,7 +95,6 @@ export function SiteHeader() {
           >
             Home
           </Link>
-          <ThemeToggle />
           <button
             ref={menuButtonRef}
             type="button"
