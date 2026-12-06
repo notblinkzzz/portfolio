@@ -1,0 +1,202 @@
+# Portfolio Handoff
+
+Last updated: 2026-12-07  
+Workspace: `C:\VSCODE\Porfolio`
+
+Before changing the site, read `AGENTS.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, and `docs/MEMORY.md`. Also inspect the current files instead of relying only on this summary.
+
+## Goal
+
+Build a polished, responsive portfolio for Johanne Jamieson Ventura that supports internship applications, employment opportunities, and professional visibility. The site should let recruiters and technical reviewers quickly understand Johanne's identity, inspect the Tourly Yours capstone, verify Johanne's contribution and background, download the CV, and make contact.
+
+The visual direction is a dark-first, full-bleed editorial portfolio inspired by the supplied Propagande references without copying their identity. It uses oversized typography, controlled grain, restrained interactions, semantic HTML, keyboard access, and reduced-motion support.
+
+## Current state
+
+- The project is a static-first Next.js 16.5 App Router site using React 19.3, strict TypeScript, Tailwind CSS 4, and custom global CSS.
+- Implemented routes: `/`, `/about`, `/projects`, `/projects/tourly-yours`, `/credentials`, and `/contact`.
+- The Home hero, colour-flashlight portrait, responsive header/menu, theme persistence, scroll reveals, About CV stack, project index, detailed Tourly Yours case study, credentials, contact page, footer, metadata, sitemap, and robots file are present.
+- Tourly Yours is the published capstone case study. Its approved landing, traveler-dashboard, and login screenshots are integrated. Public copy accurately separates Johanne's web/backend/API work from the team-developed mobile application.
+- The Home Tourly Yours feature fits into one desktop frame below the header and stacks naturally on mobile. Its lower rail shows verified system scope: 8 core modules, 4 user roles, and 2 applications.
+- Public project messaging emphasizes product craft, engineering decisions, and system depth rather than the number of published projects.
+- The shared capstone preview (Home and `/projects`) is a Motion carousel in `InteractiveProjectPreview.tsx`.
+  - The dots are clickable buttons, with Left/Right arrow-key support.
+  - It autoplays every 2.4s while in view on all devices, pauses while hovered, and swipe works on touch.
+  - A manual choice stops autoplay until the card leaves view.
+  - The card doesn't lift on hover, and the CTA lights only on its own hover.
+  - The CTA pill is the screen picker's twin (2026-12-07): 30px tall, at the same edge offset (bottoms aligned on desktop), with a slightly brighter border. On phones it stays top-right at the same height.
+  - The label and CTA drop the body text-shadow texture so they stay crisp.
+  - Screens change with a 600ms full-width swipe (next from the right, previous from the left). By user decision it plays even under reduced motion (`MotionConfig reducedMotion="never"`).
+  - Motion 14.14.0 is pinned; `AGENTS.md` and `ARCHITECTURE.md` allow it for this carousel only.
+- In-page "/0x · Page" labels were removed from every page; the header already shows them. The About heading is now "Hi, I'm Johanne." `WordCascade` now renders real spaces between words, which fixes copied text and screen-reader output.
+- The About intro is now `PageIntro` with a lead paragraph (`.page-description`). The oversized `.manifesto-section` statement and its CSS were removed.
+- About intro: "Hi, I'm Jamie." (nickname confirmed). `PageIntro` gained `facts` and `fill` props for a full-screen intro with a facts rail and scroll cue. The lead is longer and includes the specialization and the certification count, computed from data. Background was rewritten and adds the TICAP leadership role from the CV. `.page-description` is brighter and slightly larger on every page.
+- **CV section (2026-12-06):** replaced the 1,100px paper stage and "One page, ready to download." heading with a compact CV strip (`CvPaperStack.tsx`): small paper thumbnail, "One-page CV" plus a summary matching the PDF, Download PDF / View CV. Section is about 380px on desktop; the phone name overflow is gone. The strip is now full width with no "CV" label, and "View CV" opens `CvViewer.tsx`: a dialog where a watery stream flows from the button into a container that fills up to reveal `public/assets/images/VENTURA_CV_2026.jpg`. **Re-export that JPG whenever the CV PDF changes.**
+- **CV viewer refinements (2026-12-06/07):**
+  - The trigger reads "View CV" with a looping liquid wavy underline. The idle drop was removed at the user's request.
+  - The pour starts from under the arrow.
+  - The popup has 4 teardrop drips; the 3rd is a medium drip.
+  - The popup title "Johanne Ventura — CV" is visually hidden but kept as the dialog's accessible name. The toolbar shows only Download PDF and Close, right-aligned.
+  - iOS fill performance was improved: SVG clip, bounded goo filter, page grain paused while the viewer is open, no backdrop blur on touch.
+  - The strip copy reads "Education, skills, capstone project, certifications, and leadership on one page."
+- **Footer redesign (2026-12-07, `SiteFooter.tsx`):**
+  - The availability line is the large lead, under "Currently", with no status dot; the green pulse was removed at the user's request.
+  - The email below it is a copy button with a small copy icon.
+  - Explore and Elsewhere are grouped on the right on desktop and side by side on phones. The links scale gently with viewport width. (A grid-aligned layout was tried on 2026-12-07; the user kept the right-aligned one.)
+  - A meta row reads "© year · name · location" plus "Back to top" (an SVG arrow), above VENTURA. On phones its parts stack.
+  - Label, statement, and email share one left edge.
+- **Email copy rule (2026-12-07, standing user decision):**
+  - Every email reference copies to the clipboard and briefly shows "Copied!" via `CopyEmailButton` (hero, footer, contact page). There are no `mailto:` links anywhere.
+  - The button keeps its width while "Copied!" shows; the hidden sizer span is `.copy-email-sizer`.
+  - A test asserts there is no `a[href^="mailto:"]` on any route.
+- **Theme toggle (2026-12-07):** a bold SVG sun shows in dark mode and a solid moon in light mode (`SunIcon`/`MoonIcon` in `Icon.tsx`). They are chosen from `html[data-theme]`, so nothing flashes on load, and swap with a rotate/fade (instant under reduced motion). The icon sits close to the "THEME" label.
+- **Open item:** ask the user which hobbies to add in an "Outside of code" section on About.
+- Mobile pass (2026-12-06):
+  - `Icon.tsx` SVG arrows replace all ↗ → ↓ × characters.
+  - `ScrollRevealController` sets `data-settled` after each reveal, and coarse-pointer CSS keeps the grain filter off until then.
+  - No word blur and no preview-pill backdrop blur on touch.
+  - The noise overlay is promoted to its own layer.
+  - Portrait filters moved to CSS, fixing the iOS colour-by-default bug, which was verified in Playwright WebKit (installed).
+  - Headless Chromium frame timing can't show the iOS gain (0% dropped before and after), so the real-device check is still needed.
+  - The hero "Email" is now a copy button (`CopyEmailButton.tsx`). It copies the address and shows "Copied!" for 1.6s, with a screen-reader status message and a selection fallback.
+  - The reveal controller re-schedules settling for elements already revealed by an earlier mount.
+- The dashboard screenshot caption no longer mentions test accounts, by user decision. It neutrally describes the screen and makes no claim about the numbers.
+- Copy redundancy pass (2026-12-06):
+  - Repeated mentions were cut: the shared API, user roles, education, availability and AI queue details.
+  - The case-study "What shipped" results and the Outcome repository paragraph were removed; `results` stays optional in the type for future real outcomes.
+  - Labels that echoed their headings were fixed: About "Skills", Credentials "Education" and the Credentials description.
+  - The Contact pending note no longer repeats the email.
+  - Unused `.availability`, `.cv-stage-hint` and `.case-caution` CSS was removed.
+- The portrait is now a colour flashlight (`FlashlightPortrait.tsx`), replacing the scratch interaction and its in-photo social dock (2026-12-06). The old scratch CSS and component were removed.
+  - Clicking, tapping or pressing Enter/Space drops a water-droplet ripple: a drop and three white rings. The rings are slower and more realistic (2.6s, staggered 0/280/560ms). Each carries a ~40px colour band. Touched areas hold colour about 0.7s, then fade linearly to grey over 2s, using a quarter-resolution mask on a third `.portrait-wave` canvas. There is no full-colour toggle. The ripple plays even under reduced motion, by user decision.
+  - The corner toggle was removed. The photo is `role="button"` with a focus ring.
+- Round 5 (2026-12-06):
+  - The featured label reads "Featured project".
+  - The picker is a slim pill, and the mobile CTA sits top-right.
+  - Reveals are direction-aware (`data-reveal-from`, with reversed `--word-index`/`--word-count` stagger).
+  - "Full-Stack Developer" and "CV" naming are used throughout, with consistent role names in the case study.
+  - Fixed an autoplay bug: the IntersectionObserver callback read only the first batched entry, so roughly 1 in 4 loads never started autoplay.
+- **Line-by-line text reveal (2026-12-07, user decision):**
+  - All text in `main` and the footer, labels included, reveals one visual line at a time as each line reaches the enter line. It is a fade and 16px lift, replays, and returns from above.
+  - Implemented in `src/components/lineReveal.ts` and driven by `ScrollRevealController`. Words become `<line-word class="reveal-lw">` elements with real spaces between them.
+  - Block-level `data-reveal="copy"`/`"label"` was removed from text. Case-study screenshots now use `data-reveal="media"` on the image link.
+  - Headlines reveal line by line too (user follow-up, 2026-12-07). `WordCascade` now renders plain `.reveal-line` rows and no longer has its own word animation. Big headlines lift by `max(16px, 0.25em)`.
+  - VENTURA, the carousel, tech-stack rows, buttons, the contact form and the scroll cue are untouched.
+  - Text that a client component re-renders must not be split. Mark new islands with `data-line-reveal="off"`.
+  - Verified: text and every block height are identical to the JS-off render on all routes at 1440, 1280 and Pixel 7.
+- Scroll reveals replay. `ScrollRevealController.tsx` uses an enter observer and an exit observer, with a settle re-check for stale exit reports and a page-end guard. Under reduced motion they replay as opacity-only fades, via `data-reveal-motion="reduced"`.
+- Dev-PC note: Windows "Animation effects" is **off** on this machine, so Chromium reports `prefers-reduced-motion: reduce` and the site intentionally drops autoplay, scroll reveals and hover movement. To see the full motion, turn on Settings → Accessibility → Visual effects → Animation effects.
+- Home review fixes (2026-12-06):
+  - The scroll-reveal trigger moved from the viewport midpoint to the bottom 12%, with shorter, lighter animations and an end-of-page guard. The footer and `VENTURA` had previously never appeared.
+  - The hero shows a visible LinkedIn/GitHub/Instagram/Email row. The scratch hint is brighter and "Reveal details" is a pill inside the portrait.
+  - The hero name no longer overlaps the portrait.
+  - The mobile closing card no longer clips.
+  - Fact labels sit on one line, with larger detail text.
+  - The previously undefined `--line-strong` token is now defined.
+  - Small-text grain is lighter.
+- Footer headings `Currently`, `Explore`, and `Elsewhere` are intentionally crisp and texture-free; footer links retain a light texture. The Home "Stack", "Featured project" and "My role" labels and the closing "Start a conversation" button are crisp too, as are the menu overlay's "Based in" and "Currently" labels and About's "Background" and "Skills" labels, and the "View my capstone project" link at the end of About and Credentials (user request, 2026-12-07).
+- **Home closing band (2026-12-07, user decision):** the "Next step" label was removed, and the headline starts at the card's left edge (`.home-contact-band { grid-template-columns: minmax(0, 1fr) auto; }`). The user compared it with keeping the indented layout and chose this one.
+- **/projects intro (2026-12-07, user decision):** the line under "Work, decisions, and systems." is now general rather than about one project: "What I've built, the decisions behind it, and how the pieces fit together."
+- **/credentials intro (2026-12-07, user decision):** headline "Always learning. Always building." kept; the subline is now first-person to match /projects: "Where I'm studying, and the certifications I've earned along the way." (was "Education and industry certifications."; the SEO meta description is unchanged).
+- **/contact hero (2026-12-07, user decision):** wording "Got an opportunity in mind? / Let's talk it through." kept. The headline is smaller and wider (`max-width: 18ch`, `clamp(2.6rem, 6.2vw, 6.6rem)`, capped at `100cqi / 7.5` so "Opportunity" always fits): it's 4 lines on desktop instead of 5, and the email is now above the fold at 1280×720 and up. The email sizes to fit on one line on desktop (`.contact-email-row` is an inline-size container). On phones it breaks only before "@": `CopyEmailButton` inserts a `<wbr>` before "@" in any label, and `.contact-email-copy` uses `overflow-wrap: normal`.
+- **/contact form kept (2026-12-07, user decision):** the form stays as the alternative to the copy-email button, under the heading "Or send a message.". Its "Message" section label and the Name, Email and Message field labels are crisp.
+- **Formspree connected locally (2026-12-07):** form ID `xbgyjqzg` (public, not a secret) is in `.env.local`, which git ignores. One real test submission from local dev returned success; the user still needs to confirm it arrived in their inbox. When configured, the privacy note reads "Formspree processes your name, email, and message so I can reply." Tests never submit for real: the configured-form test mocks `formspree.io` (success, and a 500 error that falls back to the email); the unconfigured test skips while the ID is set. **Still to do at deploy:** set `NEXT_PUBLIC_FORMSPREE_FORM_ID=xbgyjqzg` in Vercel Production, then restrict the form to the production domain in Formspree. It goes live once the user creates a Formspree form (recipient: their own email) and supplies the form ID for `NEXT_PUBLIC_FORMSPREE_FORM_ID` in `.env.local` and, later, in Vercel. Verify with a real submission.
+- **/contact hero layout (2026-12-07, user decision, "one left edge"):** the headline no longer auto-centres (`margin: 0`). The headline, a small crisp label "Email · click to copy" (reads "tap to copy" under `hover: none`; it replaces the old "E:"), and the email stack on the page margin shared with the sections below. The email is smaller than the headline (`min(clamp(2rem, 4vw, 4.4rem), 100cqi / 18.6)`) and its underline matches the text width. The hero has less top padding (`clamp(48px, 7vw, 110px)`); `.not-found` is unchanged.
+- **Closing CTA wording (2026-12-07, user decision):** the About and Credentials closing link reads "View my capstone project" (was "View the capstone project"); the carousel pill keeps its compact "View capstone project".
+- **Menu word size (2026-12-07, user decision):** "CREDENTIALS" overflowed the open menu on phones (and slightly at about 600 and 768px), causing sideways scroll. All five words now scale together so the longest fits: `.site-navigation` is an inline-size container with `overflow-x: clip`, and the word size is `min(<previous clamp>, (100cqi − 104px) / 7.3)` (mobile: `− 64px`). It's unchanged at 900px and wider; about 41px instead of 51px on a 393px phone.
+- **/credentials education + labels (2026-12-07, user decision):** degree and specialization merged into one ink-coloured lede, "Bachelor of Science in Information Technology, specializing in Web and Mobile Application." ("Application" singular as the user wrote it; `site.ts` `program` is now the full degree name). The Specialization fact is gone; Expected graduation is a single ruled label | value row (same pattern as the project card facts). "Education", "Certifications" (the "· 08" count removed), "Expected graduation", its date, and "Verification code" are crisp; `.cert-verify` drops the paragraph grain (a parent filter would blur the label) and the grain moves onto `.cert-code`.
+- **/projects card (2026-12-07, user decision):** the Tourly Yours entry is a one-screen card (`.project-card` in `src/app/projects/page.tsx`).
+  - Left side: "01 / Capstone", the title at a moderate size, the summary, then a facts list (Role, Period, Team, Status, Stack) and "Read the case study →".
+  - Right side: the shared carousel at about 53% width.
+  - Stack tags come from `project.stackHighlights`: all 14 technologies without versions, by user decision. Exact versions stay in the case study.
+  - The stack is one line in `StackScroller.tsx`, a client component. It scrolls sideways by swipe, trackpad, Shift+wheel, keyboard focus or mouse drag, and the side with more content fades out (`data-fade-start` / `data-fade-end` drive a mask).
+  - The access note was dropped here; it remains in the case-study hero.
+  - Labels and the CTA are crisp. At 900px and below the card is a single column with the preview last.
+- **Portrait load ripple (2026-12-07, user decision):** the first-view light pulse at the face was replaced by an automatic water ripple. It drops at the centre-right (72% / 50%) of the portrait about 350ms after the photo is painted and at least half in view, on every load. It plays under reduced motion too. It is skipped if the pointer is already on the photo or a ripple is running. On phones the portrait is below the fold, so the ripple plays when you scroll to it.
+- Verification after the home review (2026-12-06): lint, typecheck, Playwright 57 passed / 5 device-specific skips (62 total), and `npm run build` (12 static pages) all passed. Scripted screenshots at 1440×900, 1280×720 and Pixel 7, plus carousel frames on `/` and `/projects`, were checked.
+- `/credentials` now publishes eight verified certifications, newest first. Each row has a native-colour issuer logo on an off-white chip, the title, issuer, `<time>` date, and the Certiport verification code linking to verify.certiport.com. A certificate thumbnail opens the full image in a native `<dialog>` (`src/components/CertificationViewer.tsx`). Data lives in `src/content/site.ts`; assets were renamed to kebab-case under `public/assets/images/certifications/` and `.../logos/`.
+- Contact copy is aimed at recruiters: the form heading reads "Or send a message." (two lines on desktop; was "Email works best." until 2026-12-07), and while the form is unconfigured the note says "The form is coming soon." (the contact email above it is a copy button, not a mailto link).
+- Copy pass and stack (2026-12-06):
+  - All public copy is first person.
+  - The hero uses `siteProfile.pitch`.
+  - A grouped tech-stack band (`src/components/TechStack.tsx`, data in `siteProfile.skills`) sits between the hero and Tourly Yours, and the same list replaces About's old numbered skills.
+  - Internal-sounding labels such as "What is confirmed" and "Confirmed tools" were rewritten.
+  - Verification: lint, typecheck, Playwright 64 passed / 6 device-specific skips, and a production build.
+- Verification after the certifications change (2026-12-06): lint, typecheck, Playwright 48/48 (four new certification and dialog tests on both projects), and `npm run build` (12 static pages) all passed. Chromium screenshots were checked in dark and light themes at 1440px and on Pixel 7, with the dialog both open and closed.
+- The contact form is disabled ("The form is coming soon.") whenever no Formspree form ID is set; locally it is now configured (see the 2026-12-07 Formspree bullet).
+- No GitHub repository, production deployment, or external account change has been completed or claimed.
+
+## Files involved
+
+### Project rules and product decisions
+
+- `AGENTS.md` — binding workspace instructions.
+- `docs/PRD.md` — product scope, audience, requirements, and acceptance criteria.
+- `docs/ARCHITECTURE.md` — Next.js structure, content model, client islands, contact flow, and deployment target.
+- `docs/DESIGN.md` — visual system, responsive behavior, and interaction specifications.
+- `docs/MEMORY.md` — confirmed facts, approved decisions, open items, and milestones.
+- `docs/SETUP.md` — local setup, environment variables, and release checklist.
+
+### Main implementation
+
+- `src/app/page.tsx` — Home hero, featured Tourly Yours section, and contact prompt.
+- `src/app/globals.css` — design tokens, responsive layouts, grain, reveal animations, portrait/CV styles, footer treatment, and capstone-preview animation.
+- `src/components/ProjectPreview.tsx` — server-rendered carousel slides, slide labels, dots, and CTA.
+- `src/components/InteractiveProjectPreview.tsx` — Motion carousel (clickable dots, arrows, hover/touch autoplay, swipe, reduced-motion handling).
+- `src/components/FlashlightPortrait.tsx` — greyscale portrait with a pointer-following colour light, water-droplet click ripple whose rings carry bands of colour, an automatic first-view ripple at the centre-right, and the photo itself as a focusable control.
+- `src/components/SiteHeader.tsx` and `src/components/SiteFooter.tsx` — navigation, menu, route context, and footer.
+- `src/content/projects.ts` and `src/content/site.ts` — authoritative public portfolio copy and links.
+- `src/types/content.ts` — strict content schemas.
+
+### Assets and verification
+
+- `public/assets/images/` — approved portrait, Tourly Yours screenshots, and social icons.
+- `public/assets/documents/johanne-ventura-cv.pdf` — downloadable public CV.
+- `tests/portfolio.spec.ts` — responsive, accessibility, content, portrait, project-preview, and reduced-motion browser coverage.
+- `package.json` — local scripts: `dev`, `lint`, `typecheck`, `test:e2e`, and `build`.
+
+## What changed
+
+- Removed the original white outer padding/border and changed the site to a full-bleed layout.
+- Hid native scrollbar chrome while preserving normal scrolling and added a scroll-aware exploration cue.
+- Made the sticky header opaque and rebuilt the menu as a blurred editorial overlay with correct keyboard behavior.
+- Redesigned the Home hero around Johanne's name and approved portrait with matched outer gutters and responsive cropping.
+- Built the scratch interaction so the grayscale portrait erases pixel by pixel into color and each social action becomes clickable only after its own area is uncovered.
+- Added direct CV download and browser-view actions with an animated paper-stack presentation.
+- Replaced the old CRT-style capstone frame with a clean editorial project preview.
+- Added verified Tourly Yours client, period, role, architecture, system-scope facts, screenshots, captions, and disclosure-safe copy.
+- Removed scarcity-focused phrases such as `One project. The full story.` and changed project-page messaging to focus on work, decisions, and systems.
+- Added the layered slow-color preview animation and then enhanced it with a pointer-following spotlight and restrained depth.
+- Updated the planning documents at each approved design checkpoint.
+
+## Latest verification (2026-12-07)
+
+- Lint and typecheck pass, and `npm run build` passes (12 static pages).
+- Full Playwright suite after the line-by-line reveal: **105 passed, 11 skipped** (device-specific), 0 failed, in two consecutive runs. The portrait-ripple pixel test is occasionally flaky, with or without the line reveal.
+- Dev server: `npm run dev` on http://localhost:3000. Before `npm run build`, stop it and any orphaned `node` process running `next dev`/`start-server`, otherwise Next reports "Another next dev server is already running".
+- The user tests on an iPhone through a trycloudflare tunnel to :3000. A real-iPhone check of the CV pour smoothness is still pending.
+
+## What failed + why
+
+There are no known current build, lint, or TypeScript failures.
+
+Resolved issues:
+
+- The first reduced-motion regression check failed after the two image layers were added because the new class selector was more specific than the older generic reduced-motion selector. The reduced-motion rule was updated to target `.project-preview-image` directly.
+- The first pointer-depth implementation was being overridden by the existing scroll-reveal selector after the preview entered the viewport. The settled preview now has a more specific transition/transform rule so scroll entry and hover depth can coexist.
+- A development-server start attempt found another Next.js server already using port 3000. Next.js briefly selected port 3001 and then exited because the existing workspace server was already available. This was not a source-code failure.
+
+Expected incomplete items:
+
+- Contact submission works locally (form ID supplied 2026-12-07); production needs the same variable in Vercel and a real submission check after deploy.
+- Production URL and Helvetica Neue embedding rights have not been supplied.
+- Tourly Yours has no public demo, and its client-owned source repository must remain private.
+
+## Next step
+
+1. Formspree form ID supplied (2026-12-07). At deploy, add it to Vercel and restrict the form to the production domain.
+2. Publishing, GitHub repository creation, deployment, and external account changes still require explicit authorization and direct verification.
+
+Suggested opening instruction for the next conversation:
+
+> Read `HANDOFF.md`, inspect the current files, and continue from the Next step. Preserve all confirmed portfolio facts and public-disclosure decisions.

@@ -1,0 +1,45 @@
+# Product Requirements Document
+
+## Product and audience
+
+Johanne Jamieson Ventura's portfolio supports internship applications, future employment, and professional visibility. Primary visitors are recruiters, hiring managers, technical reviewers, collaborators, and professional contacts.
+
+The core journey is: understand Johanne's identity quickly, inspect the capstone project, verify background and contribution, then contact Johanne or download the CV. A secondary journey moves directly from About or Credentials to contact.
+
+## Confirmed requirements
+
+- Routes: Home, About, Projects, one capstone-project detail page, Credentials, and Contact.
+- Dark-first black-and-white presentation with an explicit remembered theme choice.
+- Responsive editorial layouts for mobile, tablet, laptop, and wide screens.
+- One real academic project only: Tourly Yours, a 2026 four-person capstone developed during 2025–2026 for capstone client Jazgot Tour Services. Source remains private because it is client-owned.
+- Repository-maintained content; no CMS, database, authentication, admin panel, or blog.
+- Two restrained tactile interactions—scratch-away portrait and unstacking CV papers—plus a muted-color editorial project preview.
+- Visible email and verified social links; the contact form remains disabled until its delivery provider is configured.
+- WCAG 2.2 AA-oriented semantics, contrast, keyboard support, focus visibility, and reduced motion.
+
+## Page and content needs
+
+- **Home:** three-line name, Full Stack Developer title, verified introduction, guided portrait interaction, a single-viewport editorial Tourly Yours feature, project and contact actions. Availability remains available elsewhere in the site rather than repeating in the hero.
+- **About:** background, confirmed skills, an animated paper stack, and direct CV download/browser viewing.
+- **Projects:** selected work presented through product thinking, architecture, engineering decisions, and detailed case-study evidence, with room for future entries without redesign.
+- **Capstone project:** overview, problem, users, solution, role, contributions, technologies, features, flows, approved architecture, decisions, challenges, screenshots, verified results, and lessons.
+- **Credentials:** education and supplied certifications.
+- **Contact:** email, name/email/message form, service status, social links, and email fallback.
+
+## Acceptance criteria
+
+- Every route renders from 320px through wide desktop without horizontal overflow.
+- Identity, title, location, availability, primary project, CV path, and contact path are understandable without relying on animation.
+- All controls are keyboard operable with visible focus; reduced-motion removes decorative movement.
+- The first visit is dark; an explicit theme choice survives reload.
+- The contact form reports success only after provider acceptance and exposes a usable recovery path on failure.
+- No unpublished client information, fake work, empty project cards, invented metrics, or broken links appear.
+- Lint, strict type checking, focused browser tests, and production build pass before release.
+
+## Exclusions
+
+Blog, CMS, database, authentication, admin tools, project filtering, audio, custom cursor, scroll hijacking, loading intro, WebGL/3D, and public capstone source code are excluded.
+
+## Missing materials and decisions
+
+Supplied and integrated: professional portrait, public CV PDF, email, LinkedIn/GitHub/Instagram profiles, the approved Tourly Yours narrative, three approved interface screenshots, and eight certifications with certificate images and issuer logos. Pending: additional visual references, Formspree configuration, and any license proving Helvetica Neue web-embedding rights. Until supplied, the UI keeps explicit editorial pending states and omits unavailable actions.

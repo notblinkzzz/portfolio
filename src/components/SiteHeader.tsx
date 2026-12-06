@@ -1,0 +1,152 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { primaryNavigation, siteProfile } from "@/content/site";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { ArrowUpRightIcon } from "@/components/Icon";
+
+export function SiteHeader() {
+  const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuOverlayRef = useRef<HTMLDivElement>(null);
+  const firstLinkRef = useRef<HTMLAnchorElement>(null);
+  const currentIndex = Math.max(
+    primaryNavigation.findIndex(({ href }) =>
+      href === "/" ? pathname === "/" : pathname.startsWith(href),
+    ),
+    0,
+  );
+  const current = primaryNavigation[currentIndex];
+
+  function handleHomeClick(event: React.MouseEvent<HTMLAnchorElement>) {
+    setMenuOpen(false);
+    if (pathname !== "/") return;
+    event.preventDefault();
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+  }
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const overlayFocusable = menuOverlayRef.current?.querySelectorAll<HTMLElement>(
+        "a[href], button:not([disabled]), [tabindex]:not([tabindex='-1'])",
+      );
+      const menuButton = menuButtonRef.current;
+      if (!overlayFocusable?.length || !menuButton) return;
+      const first = menuButton;
+      const last = overlayFocusable[overlayFocusable.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    const menuButton = menuButtonRef.current;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    const focusFirstLink = () => {
+      const activeElement = document.activeElement;
+      if (activeElement === menuButton || activeElement === document.body) {
+        firstLinkRef.current?.focus({ preventScroll: true });
+      }
+    };
+    focusFirstLink();
+    const focusTimer = window.setTimeout(focusFirstLink, 240);
+
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+      menuButton?.focus();
+    };
+  }, [menuOpen]);
+
+  return (
+    <>
+      <header className="site-header" data-menu-open={menuOpen}>
+        <div className="header-marker" aria-label={`Page ${current.number} of 05, ${current.label}`}>
+          <span>/{current.number}</span>
+          <span>{current.label}</span>
+        </div>
+        <div className="header-actions">
+          <Link
+            className="header-home"
+            href="/"
+            aria-current={pathname === "/" ? "page" : undefined}
+            onClick={handleHomeClick}
+          >
+            Home
+          </Link>
+          <ThemeToggle />
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className="menu-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="menu-overlay"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? "Close" : "Menu"}
+          </button>
+        </div>
+      </header>
+      <div
+        ref={menuOverlayRef}
+        id="menu-overlay"
+        className="menu-overlay"
+        data-open={menuOpen}
+        aria-label="Site navigation"
+        aria-hidden={!menuOpen}
+      >
+        <nav id="site-navigation" className="site-navigation" aria-label="Primary navigation">
+          <ul>
+            {primaryNavigation.map((item, index) => {
+              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              return (
+                <li key={item.href}>
+                  <Link
+                    ref={index === 0 ? firstLinkRef : undefined}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <span>/{item.number}</span>
+                    <strong>{item.label}</strong>
+                    <span className="menu-arrow" aria-hidden="true"><ArrowUpRightIcon /></span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <aside className="menu-context" aria-label="Current availability">
+          <div>
+            <p className="micro-label">Based in</p>
+            <p>{siteProfile.location}</p>
+          </div>
+          <div>
+            <p className="micro-label">Currently</p>
+            <p>{siteProfile.availability}</p>
+          </div>
+          <p className="menu-hint">Press Esc to close</p>
+        </aside>
+      </div>
+    </>
+  );
+}

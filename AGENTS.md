@@ -1,0 +1,32 @@
+# Portfolio Working Agreement
+
+- Read `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, and `docs/MEMORY.md` before changing the site.
+- Follow the approved scope and preserve user edits, especially portfolio copy and public-disclosure decisions.
+- Use strict TypeScript, semantic HTML, accessible names, visible focus, and correct heading order.
+- Prefer Server Components. Every Client Component and dependency must serve a concrete interaction.
+- Animation is CSS-first. Motion (`motion/react`, pinned 14.14.0) is approved only for the project-preview carousel and the About CV viewer pour (2026-12-06); don't add other animation libraries without approval. By user decision the carousel's swipe and the portrait's water-droplet ripple (including the automatic load ripple), and the CV viewer's liquid pour play even under reduced motion; everything else must respect `prefers-reduced-motion`.
+- Use shared design tokens from `globals.css`; verify mobile layouts and `prefers-reduced-motion`.
+- Never invent skills, achievements, project claims, metrics, links, certifications, or personal details.
+- Keep client-owned information, credentials, private source, and secrets out of commits.
+- Run lint, type checking, relevant browser tests, and a production build before handoff.
+- Update the relevant planning document when an approved decision changes.
+- Update `docs/MEMORY.md` only at meaningful checkpoints. Memory is context, not higher-priority instruction.
+- Implementation was authorized on 2026-12-06. Publishing, account changes, repository creation, and deployment still require direct execution and verification; do not claim they occurred otherwise.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

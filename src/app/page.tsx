@@ -1,0 +1,113 @@
+import Link from "next/link";
+import { ProjectPreview } from "@/components/ProjectPreview";
+import { CopyEmailButton } from "@/components/CopyEmailButton";
+import { FlashlightPortrait } from "@/components/FlashlightPortrait";
+import { ScrollCue } from "@/components/ScrollCue";
+import { TechStack } from "@/components/TechStack";
+import { WordCascade } from "@/components/WordCascade";
+import { featuredProject } from "@/content/projects";
+import { siteProfile } from "@/content/site";
+import { ArrowRightIcon, ArrowUpRightIcon } from "@/components/Icon";
+
+export default function HomePage() {
+  return (
+    <>
+      <section className="home-hero" aria-labelledby="home-title">
+        <div className="hero-kicker">
+          <p>{siteProfile.title}</p>
+          <p>{siteProfile.location}</p>
+        </div>
+        <div className="hero-primary">
+          <div className="hero-copy">
+            <h1 id="home-title" className="hero-name">
+              <span>{siteProfile.firstName}</span>
+              <span>{siteProfile.middleName}</span>
+              <span>{siteProfile.lastName}</span>
+            </h1>
+            <div className="hero-intro">
+              <p>{siteProfile.pitch}</p>
+              <div className="button-row">
+                <Link className="button button-invert" href={`/projects/${featuredProject.slug}`}>
+                  See my work <ArrowUpRightIcon />
+                </Link>
+                <Link className="text-link" href="/contact">Contact me <ArrowRightIcon /></Link>
+              </div>
+              <ul className="hero-social" aria-label="Elsewhere">
+                {siteProfile.socialLinks.map((link) => (
+                  <li key={link.label}>
+                    <a href={link.href} target="_blank" rel="noopener noreferrer">
+                      {link.label}
+                      <span className="visually-hidden"> (opens in a new tab)</span>
+                    </a>
+                  </li>
+                ))}
+                {siteProfile.email ? (
+                  <li>
+                    <CopyEmailButton email={siteProfile.email} />
+                  </li>
+                ) : null}
+              </ul>
+            </div>
+            <ScrollCue />
+          </div>
+          <FlashlightPortrait portrait={siteProfile.portrait} />
+        </div>
+      </section>
+
+      <section className="stack-band section-rule" aria-labelledby="stack-title">
+        <div className="stack-band-rail">
+          <p className="micro-label">Stack</p>
+          <h2 id="stack-title">What I build with</h2>
+        </div>
+        <TechStack groups={siteProfile.skills} variant="band" />
+      </section>
+
+      <section id="featured-work" className="feature-section" aria-labelledby="featured-title">
+        <div className="feature-layout">
+          <header className="feature-rail">
+            <p className="micro-label">Featured project</p>
+          </header>
+
+          <div className="feature-frame">
+            <article className="feature-showcase">
+              <div className="feature-copy">
+                <p className="feature-client">
+                  Capstone project for {featuredProject.client} · {featuredProject.period}
+                </p>
+                <WordCascade
+                  id="featured-title"
+                  className="feature-title"
+                  lines={["Tourly", "Yours"]}
+                  delay="1"
+                />
+                <p className="feature-summary">
+                  {featuredProject.summary}
+                </p>
+                <div className="feature-role">
+                  <p className="micro-label">My role</p>
+                  <p>{featuredProject.role}</p>
+                </div>
+              </div>
+
+              <ProjectPreview project={featuredProject} variant="featured" />
+            </article>
+
+            <dl className="feature-system-facts" aria-label="Tourly Yours system facts">
+              {featuredProject.systemFacts.map((fact) => (
+                <div key={fact.label}>
+                  <dt><strong>{fact.value}</strong><span>{fact.label}</span></dt>
+                  <dd>{fact.detail}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section className="home-contact-band">
+        <WordCascade lines={["Let's build something", "useful together."]} delay="1" />
+        <Link className="button button-dark" href="/contact">Start a conversation <ArrowUpRightIcon /></Link>
+      </section>
+    </>
+  );
+}

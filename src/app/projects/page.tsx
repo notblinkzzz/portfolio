@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRightIcon } from "@/components/Icon";
+import { PageIntro } from "@/components/PageIntro";
+import { ProjectPreview } from "@/components/ProjectPreview";
+import { StackScroller } from "@/components/StackScroller";
+import { WordCascade } from "@/components/WordCascade";
+import { projects } from "@/content/projects";
+
+export const metadata: Metadata = {
+  title: "Projects",
+  description: "Selected product and engineering work by Johanne Ventura.",
+};
+
+export default function ProjectsPage() {
+  const project = projects[0];
+
+  return (
+    <>
+      <PageIntro
+        title="Work, decisions, and systems."
+        description="What I've built, the decisions behind it, and how the pieces fit together."
+      />
+      <article className="project-card section-rule" aria-labelledby="project-card-title">
+        <div className="project-card-copy">
+          <p className="micro-label">01 / Capstone</p>
+          <WordCascade id="project-card-title" className="project-card-title" lines={[project.title]} />
+          <p className="project-lede">{project.summary}</p>
+          <dl className="project-card-facts">
+            <div><dt>Role</dt><dd>Full-stack developer · web app and backend</dd></div>
+            <div><dt>Period</dt><dd>{project.period}</dd></div>
+            <div><dt>Team</dt><dd>{project.team}</dd></div>
+            <div><dt>Status</dt><dd>{project.statusLabel}</dd></div>
+            <div>
+              <dt>Stack</dt>
+              <dd>
+                <StackScroller items={project.stackHighlights} label="Tech stack (scrolls sideways)" />
+              </dd>
+            </div>
+          </dl>
+          <Link className="text-link" href={`/projects/${project.slug}`}>Read the case study <ArrowRightIcon /></Link>
+        </div>
+        <ProjectPreview project={project} />
+      </article>
+    </>
+  );
+}
