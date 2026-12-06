@@ -84,6 +84,23 @@ test("mobile footer meta row has a round back-to-top button", async ({ page }) =
   await expect(page.locator(".footer-top-text")).toHaveCSS("position", "static");
 });
 
+test("the Esc hint shows only where there is a keyboard", async ({ page, isMobile }) => {
+  await page.goto("/");
+  await page.locator("button[aria-controls='menu-overlay']").click();
+  await expect(page.locator("#site-navigation a").first()).toBeFocused();
+  const hint = page.locator(".menu-hint");
+  if (isMobile) {
+    await expect(hint).toBeHidden();
+    // Based in / Currently stays anchored to the bottom of the menu.
+    const context = await page.locator(".menu-context").boundingBox();
+    const overlay = await page.locator(".menu-overlay").boundingBox();
+    expect(context && overlay).toBeTruthy();
+    expect(overlay!.y + overlay!.height - (context!.y + context!.height)).toBeLessThan(60);
+  } else {
+    await expect(hint).toHaveText("Press Esc to close");
+  }
+});
+
 test("menu traps focus and restores it after Escape", async ({ page }) => {
   await page.goto("/");
   const menuButton = page.locator("button[aria-controls='menu-overlay']");

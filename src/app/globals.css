@@ -3394,6 +3394,11 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
     text-shadow: none;
   }
 
+  /* No Esc key on phones and tablets. */
+  .menu-hint {
+    display: none;
+  }
+
   .project-preview-controls,
   .project-preview-action,
   .scroll-cue {
