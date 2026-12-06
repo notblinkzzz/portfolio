@@ -120,9 +120,10 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 - **Contact form on phones (2026-12-07, user decision):**
   - The redundant "Message" micro-label above "Or send a message." was removed.
   - Below 900px and on touch screens, the fields are softly filled rounded boxes (1px `--line-strong` border, 12px radius, no placeholders). Focus brightens the border to `--ink` and adds a soft ring.
-  - On phones (≤680px), Send message is full width.
+  - Send message keeps its natural width. The empty status live region collapses, so the privacy note sits about 14px under the button.
   - Desktop keeps the minimal underline fields.
   - The email stays on two lines, breaking before "@".
+- **Stack treatment (2026-12-07, user decision):** the home "What I build with" band and the About stack stay as wrapped groups on phones, so every skill is visible. Only the projects card's compact Stack row uses the sideways swipe strip.
 - **Menu on touch devices (2026-12-07, user decision):** "Press Esc to close" is hidden under `(hover: none) and (pointer: coarse)` and still shows on desktop. "Based in / Currently" stays anchored to the bottom of the menu (the user considered moving it under the links and chose the bottom).
 - **VENTURA footer word removed for now (2026-12-07, user request):** the `<p className="footer-word" aria-label="Ventura" data-reveal="heading">VENTURA</p>` line after `.footer-meta` in `SiteFooter.tsx` is gone; its CSS is kept. **To restore** (the user may say "bring back ventura footer"): re-add that line as the footer's last child, and change the footer test back to asserting `.footer-word` has opacity 1.
 - **Contact email underline (2026-12-07, user report):** the full-width `border-bottom` on `.contact-email-copy` overshot the text and cut through "@gmail" when wrapped on phones. It's replaced by a text underline on `.copy-email-text` (thickness 0.05em, offset 0.1em, skip-ink), which follows each wrapped line and matches the text width. The button's line-height is now 1.08.

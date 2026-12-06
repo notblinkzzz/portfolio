@@ -976,9 +976,12 @@ test("contact fields are boxes on phones and minimal lines on desktop", async ({
     await expect(field).toHaveCSS("border-top-left-radius", "12px");
     await expect(field).not.toHaveAttribute("placeholder", /.+/);
   }
-  const submit = page.locator(".form-submit-row .button");
-  const [submitBox, formBox] = [await submit.boundingBox(), await page.locator(".contact-form").boundingBox()];
-  expect(Math.abs(submitBox!.width - formBox!.width)).toBeLessThanOrEqual(1);
+  // Send message keeps its natural width, and the privacy note sits just under it.
+  const submitBox = (await page.locator(".form-submit-row .button").boundingBox())!;
+  const formBox = (await page.locator(".contact-form").boundingBox())!;
+  const noteBox = (await page.locator(".privacy-note").boundingBox())!;
+  expect(submitBox.width).toBeLessThan(formBox.width * 0.7);
+  expect(noteBox.y - (submitBox.y + submitBox.height)).toBeLessThanOrEqual(24);
 
   await page.setViewportSize({ width: 1440, height: 900 });
   const isTouch = await page.evaluate(() => matchMedia("(hover: none) and (pointer: coarse)").matches);

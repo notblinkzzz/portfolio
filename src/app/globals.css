@@ -1895,13 +1895,6 @@ html[data-reveal-ready] [data-reveal="paper-stack"]:not([data-revealed="true"]) 
   }
 }
 
-@media (max-width: 680px) {
-  .form-submit-row .button {
-    width: 100%;
-    justify-content: space-between;
-  }
-}
-
 .form-field input:disabled,
 .form-field textarea:disabled {
   cursor: not-allowed;
@@ -1942,13 +1935,19 @@ html[data-reveal-ready] [data-reveal="paper-stack"]:not([data-revealed="true"]) 
   margin: 18px 0 0;
 }
 
+/* Empty, the live region takes no space, so the privacy note sits right under the button. */
+.form-status:empty {
+  min-height: 0;
+  margin: 0;
+}
+
 .form-status[data-status="success"] {
   color: var(--ink);
 }
 
 .privacy-note {
   max-width: 62ch;
-  margin: 12px 0 0;
+  margin: 14px 0 0;
 }
 
 .not-found {
