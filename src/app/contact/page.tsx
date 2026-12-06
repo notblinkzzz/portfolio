@@ -28,7 +28,6 @@ export default function ContactPage() {
       </header>
       <section className="contact-form-section section-rule" aria-labelledby="contact-form-title">
         <div>
-          <p className="micro-label">Message</p>
           <WordCascade id="contact-form-title" lines={["Or send", "a message."]} delay="1" />
         </div>
         <ContactForm email={siteProfile.email} />

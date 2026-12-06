@@ -1871,6 +1871,37 @@ html[data-reveal-ready] [data-reveal="paper-stack"]:not([data-revealed="true"]) 
   resize: vertical;
 }
 
+/* Phones, tablets and touch screens: boxed fields so the form reads as something to fill in. */
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+  .form-field input,
+  .form-field textarea {
+    min-height: 52px;
+    padding: 14px 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+    transition: border-color 200ms ease, box-shadow 200ms ease;
+  }
+
+  .form-field textarea {
+    min-height: 160px;
+  }
+
+  .form-field input:focus-visible,
+  .form-field textarea:focus-visible {
+    outline: none;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+}
+
+@media (max-width: 680px) {
+  .form-submit-row .button {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
 .form-field input:disabled,
 .form-field textarea:disabled {
   cursor: not-allowed;
@@ -2094,7 +2125,6 @@ html[data-reveal-ready] [data-reveal="paper-stack"]:not([data-revealed="true"]) 
 .cert-verify-label,
 .contact-email-label,
 .contact-email-label *,
-.contact-form-section > div > .micro-label,
 .contact-form .form-field label {
   filter: none;
   text-shadow: none;

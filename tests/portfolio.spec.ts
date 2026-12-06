@@ -894,11 +894,11 @@ test("contact hero fits the screen and the email never breaks mid-word", async (
         return line;
       });
       const label = document.querySelector(".contact-email-label") as HTMLElement;
-      const formLabel = document.querySelector(".contact-form-section .micro-label") as HTMLElement;
+      const formHeading = document.querySelector("#contact-form-title .reveal-lw, #contact-form-title") as HTMLElement;
       const firstWord = heading.querySelector(".reveal-lw") ?? heading;
       return {
         lines,
-        edges: [firstWord, label, email, formLabel].map((element) => Math.round(element.getBoundingClientRect().left)),
+        edges: [firstWord, label, email, formHeading].map((element) => Math.round(element.getBoundingClientRect().left)),
         labelText: label.innerText,
         labelCrisp: [label, ...label.querySelectorAll("*")].every((element) => {
           const style = getComputedStyle(element);
@@ -915,10 +915,8 @@ test("contact hero fits the screen and the email never breaks mid-word", async (
     for (const edge of result.edges) expect(Math.abs(edge - result.edges[0]), `left edges ${result.edges} at ${width}px`).toBeLessThanOrEqual(2);
     expect(result.labelText).toMatch(/^EMAIL · (CLICK|TAP) TO COPY$/);
     expect(result.labelCrisp, "copy hint is crisp").toBe(true);
-    const messageLabel = page.locator(".contact-form-section > div > .micro-label");
-    await expect(messageLabel).toHaveText("Message");
-    await expect(messageLabel).toHaveCSS("filter", "none");
-    await expect(messageLabel).toHaveCSS("text-shadow", "none");
+    // The headline says "Or send a message.", so no redundant "Message" label sits above it.
+    await expect(page.locator(".contact-form-section > div > .micro-label")).toHaveCount(0);
     const fieldLabels = page.locator(".contact-form .form-field label");
     await expect(fieldLabels).toHaveText(["Name", "Email", "Message"]);
     for (const label of await fieldLabels.all()) {
@@ -965,6 +963,26 @@ test("contact form sends through Formspree when configured (mocked, never a real
   await expect(page.locator("#form-status")).toContainText("johannejamieson.ventura@gmail.com");
   expect(posts).toHaveLength(2);
   expect(posts[0]).toMatch(/^https:\/\/formspree\.io\/f\/\w+$/);
+});
+
+test("contact fields are boxes on phones and minimal lines on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/contact");
+  const fields = page.locator(".contact-form .form-field input, .contact-form .form-field textarea");
+  await expect(fields).toHaveCount(3);
+  for (const field of await fields.all()) {
+    await expect(field).toHaveCSS("border-top-width", "1px");
+    await expect(field).toHaveCSS("border-left-width", "1px");
+    await expect(field).toHaveCSS("border-top-left-radius", "12px");
+    await expect(field).not.toHaveAttribute("placeholder", /.+/);
+  }
+  const submit = page.locator(".form-submit-row .button");
+  const [submitBox, formBox] = [await submit.boundingBox(), await page.locator(".contact-form").boundingBox()];
+  expect(Math.abs(submitBox!.width - formBox!.width)).toBeLessThanOrEqual(1);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const isTouch = await page.evaluate(() => matchMedia("(hover: none) and (pointer: coarse)").matches);
+  if (!isTouch) await expect(fields.first()).toHaveCSS("border-top-width", "0px");
 });
 
 test("unconfigured contact form is honest and disabled", async ({ page }) => {
