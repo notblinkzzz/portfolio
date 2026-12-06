@@ -223,16 +223,14 @@ canvas:focus-visible {
   padding-inline: 6px;
 }
 
-/* The theme switch is its own round button, placed before the links. */
+/* The theme switch is a borderless 40px icon button, placed before the links (round focus ring). */
 .theme-toggle {
   width: 40px;
   height: 40px;
   min-height: 40px;
   justify-content: center;
   margin-right: 4px;
-  border: 1px solid var(--line-strong);
   border-radius: 999px;
-  transition: border-color 200ms ease;
 }
 
 .theme-toggle:focus-visible {
@@ -240,12 +238,9 @@ canvas:focus-visible {
 }
 
 .header-home:hover,
+.theme-toggle:hover,
 .menu-toggle:hover {
   opacity: 0.62;
-}
-
-.theme-toggle:hover {
-  border-color: var(--ink);
 }
 
 /* Sun shows in dark mode (tap for light), moon in light mode. Keyed off html[data-theme]

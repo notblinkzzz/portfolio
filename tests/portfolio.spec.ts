@@ -279,7 +279,7 @@ for (const width of [390, 1440]) {
     expect(classes).toEqual(["theme-toggle", "header-home", "menu-toggle"]);
     const theme = page.getByRole("button", { name: "Toggle color theme" });
     await expect(theme).toHaveText("");
-    await expect(theme).toHaveCSS("border-top-left-radius", "999px");
+    await expect(theme).toHaveCSS("border-top-width", "0px");
     const boxes = await page.locator(".header-actions > *").evaluateAll((els) =>
       els.map((el) => {
         const { x, width, height } = el.getBoundingClientRect();
