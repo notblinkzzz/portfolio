@@ -677,6 +677,30 @@ test("footer reveals at the end of the page (closing VENTURA word removed for no
   await expect(page.locator(".footer-word")).toHaveCount(0);
 });
 
+test("phone hero kicker is one left-aligned line above the name", async ({ page }) => {
+  const viewport = page.viewportSize();
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const kicker = page.locator(".hero-kicker");
+    await expect(kicker.locator(".hero-location-short")).toBeVisible();
+    await expect(kicker.locator(".hero-location-full")).toBeHidden();
+    await expect(kicker.locator(".hero-kicker-sep")).toBeVisible();
+    const box = await kicker.boundingBox();
+    const name = await page.locator(".hero-name").boundingBox();
+    const lineHeight = await kicker.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect(box && name).toBeTruthy();
+    expect(box!.height, `one line at ${width}px`).toBeLessThan(lineHeight * 2);
+    expect(Math.abs(box!.x - name!.x)).toBeLessThanOrEqual(2);
+    expect(name!.y - (box!.y + box!.height)).toBeLessThanOrEqual(40);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator(".hero-location-full")).toHaveText("Metro Manila, Philippines");
+  await expect(page.locator(".hero-location-short")).toBeHidden();
+  await expect(page.locator(".hero-kicker-sep")).toBeHidden();
+  if (viewport) await page.setViewportSize(viewport);
+});
+
 test("hero shows social links directly", async ({ page }) => {
   await page.goto("/");
   const row = page.getByRole("list", { name: "Elsewhere" });

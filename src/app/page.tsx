@@ -15,7 +15,12 @@ export default function HomePage() {
       <section className="home-hero" aria-labelledby="home-title">
         <div className="hero-kicker">
           <p>{siteProfile.title}</p>
-          <p>{siteProfile.location}</p>
+          {/* Phones show one line: "Title · Metro Manila, PH" (separator and short form are hidden on larger screens). */}
+          <span className="hero-kicker-sep" aria-hidden="true"> · </span>
+          <p>
+            <span className="hero-location-full">{siteProfile.location}</span>
+            <span className="hero-location-short">Metro Manila, PH</span>
+          </p>
         </div>
         <div className="hero-primary">
           <div className="hero-copy">

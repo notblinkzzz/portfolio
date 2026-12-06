@@ -460,6 +460,11 @@ dd,
   margin: 0;
 }
 
+.hero-kicker-sep,
+.hero-location-short {
+  display: none;
+}
+
 .hero-primary {
   display: grid;
   grid-template-columns: minmax(0, 0.82fr) minmax(440px, 1.1fr);
@@ -2270,14 +2275,29 @@ html[data-reveal-ready] [data-reveal="paper-stack"]:not([data-revealed="true"]) 
     min-height: auto;
   }
 
+  /* Phones: one left-aligned caption above the name; it can wrap only at the separator. */
   .hero-kicker {
-    gap: 20px;
-    margin-bottom: 58px;
+    display: block;
+    margin-bottom: 28px;
+    line-height: 1.5;
   }
 
-  .hero-kicker p:last-child {
-    max-width: 14ch;
-    text-align: right;
+  .hero-kicker p {
+    display: inline;
+    white-space: nowrap;
+  }
+
+  .hero-kicker-sep {
+    display: inline;
+    color: var(--muted);
+  }
+
+  .hero-location-full {
+    display: none;
+  }
+
+  .hero-location-short {
+    display: inline;
   }
 
   .hero-name {
