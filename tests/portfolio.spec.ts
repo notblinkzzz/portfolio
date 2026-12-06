@@ -454,6 +454,16 @@ test("View CV pours open the CV image and drains closed", async ({ page }) => {
   await expect(dialog).toHaveJSProperty("open", true);
   await expect(dialog).toHaveJSProperty("open", false);
   await expect(trigger).toBeFocused();
+  // After a click open, the restored focus draws no ring around View CV.
+  await expect(trigger).toHaveCSS("outline-style", "none");
+});
+
+test("the Certiport link reads as a plain inline link, not a button-style link", async ({ page }) => {
+  await page.goto("/credentials");
+  const link = page.locator(".cert-intro a");
+  await expect(link).not.toHaveClass(/text-link/);
+  await expect(link).toHaveCSS("text-transform", "none");
+  await expect(link).toHaveCSS("border-bottom-width", "0px");
 });
 
 test("Tourly Yours case study presents approved ownership, technology, and media", async ({ page }) => {

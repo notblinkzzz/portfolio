@@ -2913,6 +2913,11 @@ html[data-dialog-open="true"] {
   outline-offset: 6px;
 }
 
+/* Focus restored after a tap/click close shows no ring; keyboard users still get one. */
+.cv-viewer-trigger[data-quiet-focus]:focus-visible {
+  outline: none;
+}
+
 .cv-viewer {
   position: fixed;
   inset: 0;

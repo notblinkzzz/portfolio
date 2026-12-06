@@ -42,7 +42,7 @@ export default function CredentialsPage() {
             <WordCascade id="certifications-title" lines={["Certified and", "verifiable."]} />
             <p className="cert-intro">
               Codes can be checked at{" "}
-              <a className="text-link" href="https://verify.certiport.com" target="_blank" rel="noopener noreferrer">
+              <a href="https://verify.certiport.com" target="_blank" rel="noopener noreferrer">
                 verify.certiport.com<span className="visually-hidden"> (opens in a new tab)</span>
               </a>
               . Select a certificate to view it in full.

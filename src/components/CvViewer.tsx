@@ -158,6 +158,7 @@ export function CvViewer({ cvHref }: CvViewerProps) {
   const triggerBeadRef = useRef<HTMLSpanElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const openedByKeyboard = useRef(false);
   const dimRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<SVGSVGElement>(null);
   const gooRef = useRef<SVGFilterElement>(null);
@@ -359,6 +360,7 @@ export function CvViewer({ cvHref }: CvViewerProps) {
     dialog.showModal();
     // showModal() focuses the first link (Download PDF), and on touch that showed a focus box.
     // Keyboard users land on Close; pointer and touch users get focus on the dialog itself, which shows no ring.
+    openedByKeyboard.current = fromKeyboard;
     if (fromKeyboard) closeRef.current?.focus();
     else dialog.focus();
     computeLayout();
@@ -425,7 +427,12 @@ export function CvViewer({ cvHref }: CvViewerProps) {
     document.documentElement.removeAttribute("data-dialog-open");
     phase.current = "closed";
     cancelAnimationFrame(frameRequest.current);
-    triggerRef.current?.focus();
+    // Focus returns to View CV either way; after a tap or click it carries no ring (cleared on blur).
+    const trigger = triggerRef.current;
+    if (trigger) {
+      if (!openedByKeyboard.current) trigger.dataset.quietFocus = "true";
+      trigger.focus({ focusVisible: openedByKeyboard.current } as FocusOptions);
+    }
   }
 
   function handleDialogClick(event: React.MouseEvent<HTMLDialogElement>) {
@@ -436,7 +443,15 @@ export function CvViewer({ cvHref }: CvViewerProps) {
 
   return (
     <>
-      <button ref={triggerRef} type="button" className="cv-viewer-trigger" onClick={(event) => void open(event.detail === 0)} aria-haspopup="dialog">
+      <button
+        ref={triggerRef}
+        type="button"
+        className="cv-viewer-trigger"
+        onBlur={(event) => delete event.currentTarget.dataset.quietFocus}
+        onKeyDown={(event) => delete event.currentTarget.dataset.quietFocus}
+        onClick={(event) => void open(event.detail === 0)}
+        aria-haspopup="dialog"
+      >
         <span className="cv-trigger-label">
           View CV <ArrowUpRightIcon />
         </span>
