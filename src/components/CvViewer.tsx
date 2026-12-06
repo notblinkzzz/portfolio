@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { animate } from "motion/react";
+import { animate, cancelFrame, frame, type FrameData } from "motion/react";
 import { useEffect, useId, useRef } from "react";
 import { ArrowDownIcon, ArrowUpRightIcon, CloseIcon } from "@/components/Icon";
 
@@ -140,6 +140,16 @@ function dripPath(cx: number, edge: number, width: number, length: number) {
   ].join(" ");
 }
 
+/** Appends a circle to a path as two arcs. Every circle winds the same way, so with the nonzero rule
+ * the path fills the union of the circles, exactly like separate <circle> elements. */
+function circleTo(d: string, cx: number, cy: number, r: number) {
+  if (r <= 0.05) return d;
+  const x = (cx - r).toFixed(1);
+  const rr = r.toFixed(1);
+  const dd = (r * 2).toFixed(1);
+  return `${d}M${x} ${cy.toFixed(1)}a${rr} ${rr} 0 1 0 ${dd} 0a${rr} ${rr} 0 1 0 -${dd} 0`;
+}
+
 /** Writes an attribute only when its value changes, to keep per-frame DOM work low (notably on iOS). */
 function setAttr(element: Element, name: string, value: string) {
   if (element.getAttribute(name) !== value) element.setAttribute(name, value);
@@ -167,10 +177,10 @@ export function CvViewer({ cvHref }: CvViewerProps) {
   const liquidRef = useRef<SVGPathElement>(null);
   const clipRef = useRef<SVGPathElement>(null);
   const svgImageRef = useRef<SVGImageElement>(null);
-  const beadRef = useRef<SVGCircleElement>(null);
-  const beadDropRef = useRef<SVGCircleElement>(null);
-  const ropeRefs = useRef<(SVGCircleElement | null)[]>([]);
-  const ropeActive = useRef(0);
+  /** The drop and the whole stream are drawn as one path: one attribute write per frame instead of hundreds. */
+  const streamRef = useRef<SVGPathElement>(null);
+  /** Level last written to the liquid and clip paths, so the empty container isn't redrawn every frame. */
+  const drawnLevel = useRef(-1);
   const dripLayerRef = useRef<SVGSVGElement>(null);
   const dripRefs = useRef<(SVGPathElement | null)[]>([]);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -178,7 +188,7 @@ export function CvViewer({ cvHref }: CvViewerProps) {
   const phase = useRef<Phase>("closed");
   const layoutRef = useRef<Layout | null>(null);
   const scene = useRef<Scene>({ bead: 0, head: 0, tail: 0, level: 0, drips: 0, settled: false });
-  const frameRequest = useRef(0);
+  const tickRef = useRef<((data: FrameData) => void) | null>(null);
   const titleId = useId();
   const idBase = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const gooId = `cv-goo-${idBase}`;
@@ -255,7 +265,8 @@ export function CvViewer({ cvHref }: CvViewerProps) {
     const { frame, curve, scale, start, spacing } = layout;
     const ropeScale = scale === 1 ? 1 : 0.8;
 
-    if (!settled) {
+    if (!settled && !(level === 0 && drawnLevel.current === 0)) {
+      drawnLevel.current = level;
       const amplitude = layout.waveAmplitude * Math.sqrt(Math.max(0, 1 - level)) * Math.min(1, level * 5);
       const d = liquidPath(frame, level, amplitude, time);
       liquidRef.current!.setAttribute("d", d);
@@ -263,37 +274,23 @@ export function CvViewer({ cvHref }: CvViewerProps) {
     }
 
     // The drop gathers under the arrow and stretches down before it pinches off into the stream.
-    const beadRadius = 14 * bead * ropeScale;
-    setAttr(beadRef.current!, "cx", start.x.toFixed(1));
-    setAttr(beadRef.current!, "cy", start.y.toFixed(1));
-    setAttr(beadRef.current!, "r", beadRadius.toFixed(1));
-    setAttr(beadDropRef.current!, "cx", start.x.toFixed(1));
-    setAttr(beadDropRef.current!, "cy", (start.y + 18 * bead * ropeScale).toFixed(1));
-    setAttr(beadDropRef.current!, "r", (10 * bead * ropeScale).toFixed(1));
+    let stream = circleTo("", start.x, start.y, 14 * bead * ropeScale);
+    stream = circleTo(stream, start.x, start.y + 18 * bead * ropeScale, 10 * bead * ropeScale);
 
     // Rope: circles from the head back to the tail, evenly spaced by arc length.
     const headS = head * curve.total;
     const tailS = tail * curve.total;
     const count = head > tail ? Math.min(ROPE_POOL, Math.floor((headS - tailS) / spacing) + 1) : 0;
-    const circles = ropeRefs.current;
     for (let index = 0; index < count; index += 1) {
-      const circle = circles[index];
-      if (!circle) continue;
       const s = headS - index * spacing;
       const point = pointAt(curve, s);
       const along = curve.total ? s / curve.total : 0;
       const taper = 0.72 + 0.28 * along;
       const wobble = 2.6 * Math.sin(time * 0.011 + index * 0.75);
       const base = index === 0 ? HEAD_RADIUS * Math.max(0.3, Math.min(1, headS / HEAD_RAMP)) : ROPE_RADIUS * taper;
-      circle.setAttribute("cx", point.x.toFixed(1));
-      circle.setAttribute("cy", point.y.toFixed(1));
-      circle.setAttribute("r", Math.max(0, (base + wobble) * ropeScale).toFixed(1));
+      stream = circleTo(stream, point.x, point.y, Math.max(0, (base + wobble) * ropeScale));
     }
-    for (let index = count; index < ropeActive.current; index += 1) {
-      const circle = circles[index];
-      if (circle) circle.setAttribute("r", "0");
-    }
-    ropeActive.current = count;
+    setAttr(streamRef.current!, "d", stream || "M0 0Z");
 
     // Drips hang from the bottom edge and slowly stretch and relax, but never fall.
     dripRefs.current.forEach((drip, index) => {
@@ -310,13 +307,17 @@ export function CvViewer({ cvHref }: CvViewerProps) {
     });
   }
 
+  /** Draws in Motion's frame loop, after it has updated the tweened values, so no frame shows stale values. */
   function startLoop() {
-    cancelAnimationFrame(frameRequest.current);
-    const tick = (time: number) => {
-      render(time);
-      if (phase.current !== "closed") frameRequest.current = requestAnimationFrame(tick);
-    };
-    frameRequest.current = requestAnimationFrame(tick);
+    stopLoop();
+    const tick = (data: FrameData) => render(data.timestamp);
+    tickRef.current = tick;
+    frame.render(tick, true);
+  }
+
+  function stopLoop() {
+    if (tickRef.current) cancelFrame(tickRef.current);
+    tickRef.current = null;
   }
 
   /** Settled: the crisp HTML image replaces the clipped SVG copy, and the liquid layer is switched off. */
@@ -345,7 +346,7 @@ export function CvViewer({ cvHref }: CvViewerProps) {
     return () => {
       window.removeEventListener("resize", relayout);
       window.removeEventListener("orientationchange", relayout);
-      cancelAnimationFrame(frameRequest.current);
+      stopLoop();
       document.documentElement.removeAttribute("data-dialog-open");
       document.documentElement.removeAttribute("data-cv-viewer");
     };
@@ -357,6 +358,9 @@ export function CvViewer({ cvHref }: CvViewerProps) {
     phase.current = "opening";
 
     document.documentElement.setAttribute("data-dialog-open", "true");
+    // Pause the page's text grain before anything moves: the one-time restyle of the whole page used to
+    // land mid-pour and cause a hitch. The page is about to sit under the dim anyway.
+    document.documentElement.setAttribute("data-cv-viewer", "open");
     dialog.showModal();
     // showModal() focuses the first link (Download PDF), and on touch that showed a focus box.
     // Keyboard users land on Close; pointer and touch users get focus on the dialog itself, which shows no ring.
@@ -369,7 +373,7 @@ export function CvViewer({ cvHref }: CvViewerProps) {
     const htmlImage = frameRef.current!.querySelector("img");
     svgImageRef.current!.setAttribute("href", htmlImage?.currentSrc || htmlImage?.src || CV_IMAGE.src);
     scene.current = { bead: 0, head: 0, tail: 0, level: 0, drips: 0, settled: false };
-    ropeActive.current = ROPE_POOL;
+    drawnLevel.current = -1;
     setSettled(false);
     render(performance.now());
     startLoop();
@@ -378,9 +382,7 @@ export function CvViewer({ cvHref }: CvViewerProps) {
     await Promise.all([
       // Once the page is fully dimmed, pause its text-grain filters: re-filtering the page under the
       // animation every frame was the main cause of stutter on iOS.
-      animate(dimRef.current!, { opacity: [0, 1] }, { duration: 0.35 }).then(() => {
-        if (phase.current === "opening") document.documentElement.setAttribute("data-cv-viewer", "open");
-      }),
+      animate(dimRef.current!, { opacity: [0, 1] }, { duration: 0.35 }),
       // 0. A drop gathers under the arrow, then shrinks away as it pinches off into the stream.
       tween("bead", 1, { duration: 0.35, ease: [0.3, 0, 0.3, 1.25] }).then(() =>
         tween("bead", 0, { duration: 0.3, delay: 0.05, ease: "easeIn" }),
@@ -419,14 +421,14 @@ export function CvViewer({ cvHref }: CvViewerProps) {
         tween("bead", 0, { duration: 0.25, ease: "easeIn" }),
       ),
       animate(dimRef.current!, { opacity: 0 }, { duration: 0.3, delay: 1.25 }),
-      // Restore the page's grain just before the dim lifts.
-      new Promise<void>((resolve) => window.setTimeout(resolve, 1200)).then(() => document.documentElement.removeAttribute("data-cv-viewer")),
     ]);
 
     dialog.close();
     document.documentElement.removeAttribute("data-dialog-open");
     phase.current = "closed";
-    cancelAnimationFrame(frameRequest.current);
+    stopLoop();
+    // Restore the page's grain only once nothing is animating.
+    document.documentElement.removeAttribute("data-cv-viewer");
     // Focus returns to View CV either way; after a tap or click it carries no ring (cleared on blur).
     const trigger = triggerRef.current;
     if (trigger) {
@@ -486,17 +488,7 @@ export function CvViewer({ cvHref }: CvViewerProps) {
           </defs>
           <g className="cv-viewer-liquid" filter={`url(#${gooId})`}>
             <path ref={liquidRef} d="M0 0Z" />
-            <circle ref={beadRef} r={0} />
-            <circle ref={beadDropRef} r={0} />
-            {Array.from({ length: ROPE_POOL }, (_, index) => (
-              <circle
-                key={index}
-                ref={(element) => {
-                  ropeRefs.current[index] = element;
-                }}
-                r={0}
-              />
-            ))}
+            <path ref={streamRef} className="cv-viewer-stream" d="M0 0Z" />
           </g>
           <image ref={svgImageRef} className="cv-viewer-svg-image" clipPath={`url(#${clipId})`} preserveAspectRatio="none" />
         </svg>

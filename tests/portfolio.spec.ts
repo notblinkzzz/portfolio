@@ -437,6 +437,11 @@ test("View CV pours open the CV image and drains closed", async ({ page }) => {
 
   await trigger.click();
   await expect(dialog).toHaveJSProperty("open", true);
+  // The drop and stream are drawn as one path (cheap per frame), not a pool of circles.
+  await expect(dialog.locator(".cv-viewer-liquid circle")).toHaveCount(0);
+  await expect(dialog.locator(".cv-viewer-stream")).toHaveCount(1);
+  // The page grain is paused from the first frame, never mid-pour.
+  await expect(page.locator("html")).toHaveAttribute("data-cv-viewer", "open");
   await expect(dialog.locator("img")).toHaveAttribute("src", /VENTURA_CV_2026/);
   await expect(dialog.getByRole("link", { name: /Download PDF/ })).toHaveAttribute("download", "");
   // A pointer/touch open focuses the dialog itself, so Download PDF shows no focus box.
