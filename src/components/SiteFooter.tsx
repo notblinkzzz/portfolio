@@ -51,7 +51,6 @@ export function SiteFooter() {
           <span className="footer-top-text">Back to top</span> <ArrowUpIcon />
         </a>
       </div>
-      <p className="footer-word" aria-label="Ventura" data-reveal="heading">VENTURA</p>
     </footer>
   );
 }

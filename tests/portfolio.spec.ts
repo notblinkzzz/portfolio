@@ -647,7 +647,7 @@ test("touch devices autoplay the preview carousel while it is in view", async ({
   await expect.poll(() => pressedDot(page), { timeout: 9000 }).not.toBe("Show Landing");
 });
 
-test("footer and closing word reveal at the end of the page", async ({ page }) => {
+test("footer reveals at the end of the page (closing VENTURA word removed for now)", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => {
     document.documentElement.style.scrollBehavior = "auto";
@@ -656,7 +656,8 @@ test("footer and closing word reveal at the end of the page", async ({ page }) =
   for (const item of await page.locator(".footer-grid [data-reveal]").all()) {
     await expect(item).toHaveCSS("opacity", "1");
   }
-  await expect(page.locator(".footer-word")).toHaveCSS("opacity", "1");
+  // Removed at the user's request (2026-12-07). Restoring it: see HANDOFF.md.
+  await expect(page.locator(".footer-word")).toHaveCount(0);
 });
 
 test("hero shows social links directly", async ({ page }) => {
@@ -702,7 +703,7 @@ test("closing card headline fits on mobile", async ({ page, isMobile }) => {
   if (band) expect(words).toBeLessThanOrEqual(band.x + band.width);
 });
 
-test("footer section labels remain crisp while footer links retain texture", async ({ page }) => {
+test("footer section labels remain crisp while footer links retain texture", async ({ page, isMobile }) => {
   await page.goto("/");
   for (const label of await page.locator(".feature-rail .micro-label, .feature-role .micro-label, .stack-band-rail .micro-label, .home-contact-band .button").all()) {
     await expect(label).toHaveCSS("filter", "none");
@@ -714,12 +715,13 @@ test("footer section labels remain crisp while footer links retain texture", asy
     await expect(label).toHaveCSS("filter", "none");
     await expect(label).toHaveCSS("text-shadow", "none");
   }
-  // On touch devices the grain applies once the footer has revealed and settled.
+  // Footer links keep a light grain on desktop; touch devices render text crisp (no SVG filter).
   await page.evaluate(() => {
     document.documentElement.style.scrollBehavior = "auto";
     window.scrollTo(0, document.documentElement.scrollHeight);
   });
-  await expect(page.locator(".site-footer a").first()).not.toHaveCSS("filter", "none", { timeout: 6000 });
+  if (isMobile) await expect(page.locator(".site-footer a").first()).toHaveCSS("filter", "none");
+  else await expect(page.locator(".site-footer a").first()).not.toHaveCSS("filter", "none", { timeout: 6000 });
 
   // About's section labels ("Background", "Skills") are crisp too.
   await page.goto("/about");
@@ -758,10 +760,19 @@ test("footer leads with availability and groups the link columns", async ({ page
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("display lettering receives the stronger grain treatment", async ({ page }) => {
+test("display lettering receives the stronger grain treatment", async ({ page, isMobile }) => {
   await page.goto("/");
-  await expect(page.locator(".hero-name")).not.toHaveCSS("filter", "none");
-  await expect(page.locator(".hero-intro > p").first()).not.toHaveCSS("filter", "none");
+  if (isMobile) {
+    // Touch devices: static speckle texture on display type, crisp body text (no SVG filters).
+    await expect(page.locator(".hero-name")).toHaveCSS("filter", "none");
+    expect(await page.locator(".hero-name").evaluate((el) => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage)).toContain("data:image/svg");
+    await expect(page.locator(".hero-intro > p").first()).toHaveCSS("filter", "none");
+    await expect(page.locator(".hero-intro > p").first()).toHaveCSS("text-shadow", "none");
+  } else {
+    await expect(page.locator(".hero-name")).not.toHaveCSS("filter", "none");
+    await expect(page.locator(".hero-name")).toHaveCSS("mask-image", "none");
+    await expect(page.locator(".hero-intro > p").first()).not.toHaveCSS("filter", "none");
+  }
   await expect(page.getByRole("link", { name: /See my work/ })).toHaveCSS("filter", "none");
   await expect(page.getByRole("link", { name: /See my work/ })).toHaveCSS("text-shadow", "none");
   await expect(page.getByRole("link", { name: /Contact me/ })).toHaveCSS("filter", "none");
@@ -1210,21 +1221,21 @@ test("no Unicode arrows render as text; SVG icons are used instead", async ({ pa
   await expect(page.locator(".project-preview-action svg.icon").first()).toBeVisible();
 });
 
-test("on touch devices text grain waits until a reveal has settled", async ({ page, isMobile }) => {
+test("on touch devices headings use a static texture, never the SVG grain filter", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Touch-device rendering rule.");
   await page.goto("/");
   await page.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; });
   await expect(page.locator("html")).toHaveAttribute("data-reveal-ready", "true");
   const heading = page.locator("#featured-title");
-  const line = heading.locator("[data-lines]").last();
   await heading.evaluate((element) => element.scrollIntoView({ block: "center" }));
-  await expect(line.locator(".reveal-lw").first()).toHaveAttribute("data-line", "in");
-  // While animating: no grain filter on the heading.
-  await expect(line).not.toHaveAttribute("data-settled", "true");
+  // Before, during and after the reveal the filter stays off (re-applying it was a costly repaint on phones).
   await expect(heading).toHaveCSS("filter", "none");
-  // Once every line has settled, the grain returns.
   await expect(heading.locator("[data-lines]:not([data-settled='true'])")).toHaveCount(0, { timeout: 4000 });
-  await expect(heading).not.toHaveCSS("filter", "none");
+  await expect(heading).toHaveCSS("filter", "none");
+  expect(await heading.evaluate((el) => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage)).toContain("data:image/svg");
+  // Nothing on the page uses the SVG grain on touch devices.
+  const grained = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((el) => getComputedStyle(el).filter.includes("text-grain")).length);
+  expect(grained).toBe(0);
 });
 
 test("clicking Email copies the address and briefly shows Copied!", async ({ page, context, browserName }) => {
