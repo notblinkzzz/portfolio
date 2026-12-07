@@ -3004,7 +3004,7 @@ html[data-dialog-open="true"] {
 
 /* ── CV viewer: liquid pour-out dialog ───────────────────────── */
 
-/* "View CV": a liquid underline that slowly ripples. */
+/* "View CV": a liquid underline that slowly ripples. Hover/focus speeds it via playback rate (CvViewer), not duration. */
 .cv-viewer-trigger {
   position: relative;
   display: inline-flex;
@@ -3172,11 +3172,6 @@ html[data-dialog-open="true"] {
   100% {
     transform: scaleY(1);
   }
-}
-
-.cv-viewer-trigger:hover .cv-trigger-line path,
-.cv-viewer-trigger:focus-visible .cv-trigger-line path {
-  animation-duration: 1.8s;
 }
 
 .cv-viewer-trigger:hover .cv-trigger-label .icon,
@@ -3698,11 +3693,6 @@ section.contact-form-section h2 {
   .cv-trigger-line path {
     animation-duration: 3.2s !important;
     animation-iteration-count: infinite !important;
-  }
-
-  .cv-viewer-trigger:hover .cv-trigger-line path,
-  .cv-viewer-trigger:focus-visible .cv-trigger-line path {
-    animation-duration: 1.8s !important;
   }
 
   .cv-trigger-label .icon,

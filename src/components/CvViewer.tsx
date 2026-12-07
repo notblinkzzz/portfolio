@@ -44,6 +44,10 @@ function ripplePath(amplitude: number, period: number, length: number) {
 }
 const RIPPLE_LINK = ripplePath(0.9, 24, 640);
 const RIPPLE_HEADING = ripplePath(2.2, 44, 1400);
+/** Hover/focus speeds the ripple from its 3.2s loop to 1.8s; via playback rate, so it never jumps or stalls. */
+const RIPPLE_FAST_RATE = 3.2 / 1.8;
+/** The heading's surge waits until the row has been in view this long, so visitors take it in first. */
+const SURGE_DELAY_MS = 2000;
 
 type TweenOptions = {
   duration: number;
@@ -204,17 +208,35 @@ export function CvViewer({ cvHref, variant = "link" }: CvViewerProps) {
   useEffect(() => {
     const trigger = triggerRef.current;
     if (variant !== "heading" || !trigger || !("IntersectionObserver" in window)) return;
+    let timer: number | undefined;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting) || phase.current !== "closed") return;
-        observer.disconnect();
-        trigger.dataset.surge = "play";
+        const visible = entries.some((entry) => entry.isIntersecting);
+        window.clearTimeout(timer);
+        timer = undefined;
+        // Only after 2 continuous seconds in view; leaving early re-arms it for the next visit.
+        if (!visible) return;
+        timer = window.setTimeout(() => {
+          if (phase.current !== "closed") return;
+          observer.disconnect();
+          trigger.dataset.surge = "play";
+        }, SURGE_DELAY_MS);
       },
       { threshold: 0.6 },
     );
     observer.observe(trigger);
-    return () => observer.disconnect();
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
   }, [variant]);
+
+  /** Changes the ripple's speed without restarting it: changing animation-duration would jump its phase. */
+  function setRippleSpeed(fast: boolean) {
+    const path = triggerRef.current?.querySelector(".cv-trigger-line path");
+    const ripple = path?.getAnimations().find((animation) => (animation as CSSAnimation).animationName === "cv-ripple");
+    ripple?.updatePlaybackRate(fast ? RIPPLE_FAST_RATE : 1);
+  }
 
   /** Sizes the frame so the bar, the whole CV and its drips fit in the viewport, and plans the stream's curve. */
   function computeLayout() {
@@ -471,7 +493,19 @@ export function CvViewer({ cvHref, variant = "link" }: CvViewerProps) {
         ref={triggerRef}
         type="button"
         className="cv-viewer-trigger"
-        onBlur={(event) => delete event.currentTarget.dataset.quietFocus}
+        onBlur={(event) => {
+          delete event.currentTarget.dataset.quietFocus;
+          setRippleSpeed(false);
+        }}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible")) setRippleSpeed(true);
+        }}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== "touch") setRippleSpeed(true);
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== "touch" && !event.currentTarget.matches(":focus-visible")) setRippleSpeed(false);
+        }}
         onKeyDown={(event) => delete event.currentTarget.dataset.quietFocus}
         onClick={(event) => void open(event.detail === 0)}
         aria-haspopup="dialog"

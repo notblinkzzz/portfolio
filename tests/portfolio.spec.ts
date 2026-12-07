@@ -441,12 +441,45 @@ test("CV heading opens the viewer and surges once on entry", async ({ page }) =>
     document.documentElement.style.scrollBehavior = "auto";
     document.querySelector(".cv-section")!.scrollIntoView({ block: "center" });
   });
-  await expect(trigger).toHaveAttribute("data-surge", /play|done/);
-  await expect(trigger).toHaveAttribute("data-surge", "done", { timeout: 4000 });
+  // The drop waits until the row has been in view for 2 seconds.
+  await page.waitForTimeout(1000);
+  await expect(trigger).not.toHaveAttribute("data-surge", /.+/);
+  await expect(trigger).toHaveAttribute("data-surge", /play|done/, { timeout: 3000 });
+  await expect(trigger).toHaveAttribute("data-surge", "done", { timeout: 6000 });
   // The button covers the whole heading: clicking the heading text opens the viewer.
   const heading = (await page.locator("#cv-title").boundingBox())!;
   await page.mouse.click(heading.x + heading.width / 2, heading.y + heading.height / 2);
   await expect(page.locator("dialog.cv-viewer")).toHaveJSProperty("open", true);
+});
+
+test("hovering the CV heading speeds the wave without stopping it", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Hover is a desktop interaction.");
+  await page.goto("/about");
+  const heading = page.locator("#cv-title");
+  await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = "auto";
+    document.querySelector(".cv-section")!.scrollIntoView({ block: "center" });
+  });
+  const ripple = () =>
+    page.evaluate(() => {
+      const path = document.querySelector(".cv-section .cv-trigger-line path")!;
+      const animation = path.getAnimations().find((item) => (item as CSSAnimation).animationName === "cv-ripple")!;
+      return { time: Number(animation.currentTime), rate: animation.playbackRate, state: animation.playState };
+    });
+  const before = await ripple();
+  expect(before.rate).toBe(1);
+  const box = (await heading.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect.poll(async () => (await ripple()).rate).toBeGreaterThan(1);
+  // Still running and moving forward: no stall, no jump back.
+  const first = await ripple();
+  await page.waitForTimeout(150);
+  const second = await ripple();
+  expect(first.state).toBe("running");
+  expect(first.time).toBeGreaterThan(before.time);
+  expect(second.time).toBeGreaterThan(first.time + 100);
+  await page.mouse.move(5, 5);
+  await expect.poll(async () => (await ripple()).rate).toBe(1);
 });
 
 test("View CV pours open the CV image and drains closed", async ({ page }) => {

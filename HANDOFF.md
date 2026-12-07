@@ -163,6 +163,9 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
   - The heading has a large arrow and a larger wave underline (`ripplePath(2.2, 44)` with `--ripple-shift`). Download PDF stays a small text link on the right.
   - On first entry an `IntersectionObserver` (60%) sets `data-surge="play"`: the drop falls (700ms), then the wave swells (1s). `animationend` of `cv-swell` sets `done`, so it plays once per page load. It plays under reduced motion too, like the ripple.
   - The pour logic is unchanged; its anchor sits under the big arrow.
+- **CV surge delay and hover fix (2026-12-08, user request):**
+  - The drop now waits until the row has been in view for 2 continuous seconds (`SURGE_DELAY_MS`). Scrolling away earlier re-arms it.
+  - The wave used to stall for a moment on hover: switching CSS `animation-duration` from 3.2s to 1.8s mid-loop jumped its phase. Hover and keyboard focus now call `updatePlaybackRate(3.2 / 1.8)` on the ripple's CSS animation, which keeps its position. The CSS hover-duration rules were removed. A test checks that the wave keeps moving forward while hovered.
   - The 01–06 section numbers were removed (the screenshot captions keep 01–03). Above 900px the section columns are 1fr/2fr, and body text is capped at about 70ch.
   - The About scroll cue used to point at `#featured-work`, which exists only on Home. It now jumps to `#background`.
   - The "double line" the user saw under the header was the section's own top rule at that scroll position, not a duplicate border, so it was left as is.
