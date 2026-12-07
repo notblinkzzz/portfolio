@@ -594,6 +594,14 @@ test("case study screens fit one desktop screen and sections use a narrow headin
   expect(head.width / body.width).toBeLessThan(0.75);
 });
 
+test("case study Screens heading has no label and the Results label is crisp", async ({ page }) => {
+  await page.goto("/projects/tourly-yours");
+  await expect(page.locator(".case-media-heading .micro-label")).toHaveCount(0);
+  const label = page.locator(".case-results-band .micro-label");
+  await expect(label).toHaveCSS("filter", "none");
+  await expect(label).toHaveCSS("text-shadow", "none");
+});
+
 test("case study screenshots open in an in-page viewer", async ({ page, isMobile }) => {
   await page.goto("/projects/tourly-yours");
   const frames = page.locator(".case-shot-frame");

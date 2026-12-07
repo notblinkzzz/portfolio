@@ -2357,6 +2357,7 @@ section.case-section .case-section-head h2 {
 .project-card .text-link,
 .project-card .text-link *,
 .credential-section > .micro-label,
+.case-results-band .micro-label,
 .credential-facts dt,
 .credential-facts dd,
 .cert-verify-label,
