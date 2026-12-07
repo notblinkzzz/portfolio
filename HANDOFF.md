@@ -158,6 +158,11 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
   - The paper-stack entrance, the hover lift and the card CSS were removed. One column at 900px and below.
   - There is no label above the heading. The spec asked for "Résumé", but the site uses "CV" naming only and the user chose no label.
   - The `CvViewer` pour is unchanged and still starts from the View CV arrow.
+- **CV heading opens the viewer (2026-12-08, user decisions):**
+  - The user wanted View CV to catch the eye when the row scrolls in, so "ONE-PAGE CV ↗" is now the trigger. `CvViewer` gained `variant="heading"`: an invisible button stretched over the h2, keeping the "View CV" name visually hidden. The h2 keeps the name "One-page CV".
+  - The heading has a large arrow and a larger wave underline (`ripplePath(2.2, 44)` with `--ripple-shift`). Download PDF stays a small text link on the right.
+  - On first entry an `IntersectionObserver` (60%) sets `data-surge="play"`: the drop falls (700ms), then the wave swells (1s). `animationend` of `cv-swell` sets `done`, so it plays once per page load. It plays under reduced motion too, like the ripple.
+  - The pour logic is unchanged; its anchor sits under the big arrow.
   - The 01–06 section numbers were removed (the screenshot captions keep 01–03). Above 900px the section columns are 1fr/2fr, and body text is capped at about 70ch.
   - The About scroll cue used to point at `#featured-work`, which exists only on Home. It now jumps to `#background`.
   - The "double line" the user saw under the header was the section's own top rule at that scroll position, not a duplicate border, so it was left as is.

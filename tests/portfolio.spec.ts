@@ -428,6 +428,27 @@ test("about CV has stable download and browser-view actions", async ({ page }) =
   }
 });
 
+test("CV heading opens the viewer and surges once on entry", async ({ page }) => {
+  await page.goto("/about");
+  const trigger = page.locator(".cv-section").getByRole("button", { name: "View CV" });
+  await expect(trigger).toHaveAttribute("data-variant", "heading");
+  await expect(page.locator(".cv-section").getByRole("heading", { name: "One-page CV" })).toBeAttached();
+  await expect(trigger.locator(".cv-trigger-drop")).toHaveAttribute("aria-hidden", "true");
+  await expect(trigger.locator(".cv-trigger-bead")).toHaveCount(0);
+  await expect(trigger).not.toHaveAttribute("data-surge", /.+/);
+  // Scrolling the row into view plays the surge once, then marks it done.
+  await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = "auto";
+    document.querySelector(".cv-section")!.scrollIntoView({ block: "center" });
+  });
+  await expect(trigger).toHaveAttribute("data-surge", /play|done/);
+  await expect(trigger).toHaveAttribute("data-surge", "done", { timeout: 4000 });
+  // The button covers the whole heading: clicking the heading text opens the viewer.
+  const heading = (await page.locator("#cv-title").boundingBox())!;
+  await page.mouse.click(heading.x + heading.width / 2, heading.y + heading.height / 2);
+  await expect(page.locator("dialog.cv-viewer")).toHaveJSProperty("open", true);
+});
+
 test("View CV pours open the CV image and drains closed", async ({ page }) => {
   await page.goto("/about");
   const trigger = page.locator(".cv-section").getByRole("button", { name: "View CV" });

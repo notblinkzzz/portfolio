@@ -7,6 +7,9 @@ import { ArrowDownIcon, ArrowUpRightIcon, CloseIcon } from "@/components/Icon";
 
 interface CvViewerProps {
   cvHref: string;
+  /** "link": small "View CV ↗" text link. "heading": an invisible button stretched over the CV heading,
+   * with the arrow at its end and a larger liquid underline. */
+  variant?: "link" | "heading";
 }
 
 const CV_IMAGE = { src: "/assets/images/VENTURA_CV_2026.jpg", width: 1275, height: 1650 };
@@ -32,13 +35,15 @@ const DRIPS = [
 const DRIP_ROOM_DESKTOP = 86;
 const DRIP_ROOM_MOBILE = 52;
 
-/** A long, gentle sine for the trigger's liquid underline; the CSS loop shifts it by one period. */
-const RIPPLE_PERIOD = 24;
-const RIPPLE_PATH = (() => {
-  let d = "M0 3";
-  for (let x = 2; x <= 640; x += 2) d += ` L${x} ${(3 + 0.9 * Math.sin((x / RIPPLE_PERIOD) * Math.PI * 2)).toFixed(2)}`;
+/** A long, gentle sine for the trigger's liquid underline; the CSS loop shifts it by one period (--ripple-shift). */
+function ripplePath(amplitude: number, period: number, length: number) {
+  const mid = amplitude + 2;
+  let d = `M0 ${mid}`;
+  for (let x = 2; x <= length; x += 2) d += ` L${x} ${(mid + amplitude * Math.sin((x / period) * Math.PI * 2)).toFixed(2)}`;
   return d;
-})();
+}
+const RIPPLE_LINK = ripplePath(0.9, 24, 640);
+const RIPPLE_HEADING = ripplePath(2.2, 44, 1400);
 
 type TweenOptions = {
   duration: number;
@@ -163,7 +168,7 @@ function setAttr(element: Element, name: string, value: string) {
  * reverses it. The whole CV always fits on screen without scrolling. By user decision all of this
  * plays even with reduced motion.
  */
-export function CvViewer({ cvHref }: CvViewerProps) {
+export function CvViewer({ cvHref, variant = "link" }: CvViewerProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const triggerBeadRef = useRef<HTMLSpanElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -193,6 +198,23 @@ export function CvViewer({ cvHref }: CvViewerProps) {
   const idBase = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const gooId = `cv-goo-${idBase}`;
   const clipId = `cv-clip-${idBase}`;
+
+  // Heading variant: once per page load, when the row first comes into view, a drop falls from the
+  // arrow into the underline and the wave swells (CSS, keyed on data-surge), then it ripples as usual.
+  useEffect(() => {
+    const trigger = triggerRef.current;
+    if (variant !== "heading" || !trigger || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting) || phase.current !== "closed") return;
+        observer.disconnect();
+        trigger.dataset.surge = "play";
+      },
+      { threshold: 0.6 },
+    );
+    observer.observe(trigger);
+    return () => observer.disconnect();
+  }, [variant]);
 
   /** Sizes the frame so the bar, the whole CV and its drips fit in the viewport, and plans the stream's curve. */
   function computeLayout() {
@@ -453,13 +475,29 @@ export function CvViewer({ cvHref }: CvViewerProps) {
         onKeyDown={(event) => delete event.currentTarget.dataset.quietFocus}
         onClick={(event) => void open(event.detail === 0)}
         aria-haspopup="dialog"
+        data-variant={variant}
+        onAnimationEnd={(event) => {
+          // The surge ends with the underline's swell; mark it done so it never replays.
+          if (event.animationName === "cv-swell") event.currentTarget.dataset.surge = "done";
+        }}
       >
-        <span className="cv-trigger-label">
-          View CV <ArrowUpRightIcon />
-        </span>
+        {variant === "heading" ? (
+          <>
+            <span className="visually-hidden">View CV</span>
+            <span className="cv-trigger-arrow" aria-hidden="true">
+              <ArrowUpRightIcon />
+            </span>
+            {/* The one-time surge's drop. */}
+            <span className="cv-trigger-drop" aria-hidden="true" />
+          </>
+        ) : (
+          <span className="cv-trigger-label">
+            View CV <ArrowUpRightIcon />
+          </span>
+        )}
         {/* Decorative liquid underline that slowly ripples. */}
         <svg className="cv-trigger-line" aria-hidden="true" focusable="false">
-          <path d={RIPPLE_PATH} />
+          <path d={variant === "heading" ? RIPPLE_HEADING : RIPPLE_LINK} />
         </svg>
         {/* Invisible anchor under the arrow where the pour's drop forms. */}
         <span ref={triggerBeadRef} className="cv-trigger-anchor" aria-hidden="true" />
