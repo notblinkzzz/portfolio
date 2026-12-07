@@ -72,7 +72,14 @@ export interface ProjectScreenshot {
 
 export interface ProjectSection {
   heading: string;
-  body: string[];
+  body?: string[];
+  /** Optional subsections, each with its own small heading. */
+  parts?: { heading: string; body: string[] }[];
+}
+
+export interface ProjectMetric {
+  value: string;
+  label: string;
 }
 
 export interface ProjectSystemFact {
@@ -89,7 +96,6 @@ export interface Project {
   summary: string;
   status: "pending-public-content" | "published";
   featured: boolean;
-  sourceNote: string;
   role: string;
   period: string;
   team: string;
@@ -101,5 +107,6 @@ export interface Project {
   sections: ProjectSection[];
   screenshots: ProjectScreenshot[];
   systemFacts: ProjectSystemFact[];
-  results?: string[];
+  /** Verified results, worded as on the CV. */
+  metrics?: ProjectMetric[];
 }

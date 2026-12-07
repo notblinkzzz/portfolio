@@ -10,7 +10,6 @@ export const projects: Project[] = [
       "A community-driven web and mobile tourism platform for CALABARZON. Travelers get AI-assisted itineraries built from their profiles and recommendations for local tour agencies, while the community adds destinations, itineraries, and reviews.",
     status: "published",
     featured: true,
-    sourceNote: "Private, client-owned repository · No public demo",
     role:
       "I built the complete React web app and the Laravel backend behind it: the shared REST API, authentication, dashboards, admin tools, and the AI itinerary workflow.",
     period: "2025–2026",
@@ -57,46 +56,50 @@ export const projects: Project[] = [
     ],
     sections: [
       {
-        heading: "The problem",
+        heading: "The problem & who it's for",
         body: [
           "Tourism information and service management were fragmented across different sources and workflows. Travelers needed a clearer way to discover destinations and plan trips, while travel agencies and administrators needed structured tools for managing records and platform activity.",
           "Tourly Yours brings those user-facing and operational needs into one platform without forcing every role through the same interface.",
-        ],
-      },
-      {
-        heading: "Users and workflow",
-        body: [
           "The platform serves travelers, travel agencies, staff, and administrators, each with their own experience. A traveler can register, explore real destination information, build an itinerary, and track the status of what they submit.",
           "Staff and administrators work from separate dashboards to review activity, manage records and users, and keep the tourism content behind the traveler experience accurate.",
         ],
       },
       {
-        heading: "System architecture",
-        body: [
-          "The system uses a decoupled React single-page application and Laravel REST API backed by MySQL. Stateless JWT access and refresh tokens protect role-specific routes, while a centralized Axios layer handles API communication, token attachment, and automatic refresh behavior.",
-          "The same backend API supports the web and mobile clients. Database queues handle asynchronous work, Cloudflare R2 stores media through an S3-compatible integration, and Leaflet, OpenStreetMap, Nominatim, OSRM, and OpenRouteService provide location and routing capabilities.",
+        heading: "How it works",
+        parts: [
+          {
+            heading: "Architecture",
+            body: [
+              "The system uses a decoupled React single-page application and Laravel REST API backed by MySQL. Stateless JWT access and refresh tokens protect role-specific routes, while a centralized Axios layer handles API communication, token attachment, and automatic refresh behavior.",
+              "The same backend API supports the web and mobile clients. Database queues handle asynchronous work, Cloudflare R2 stores media through an S3-compatible integration, and Leaflet, OpenStreetMap, Nominatim, OSRM, and OpenRouteService provide location and routing capabilities.",
+            ],
+          },
+          {
+            heading: "AI-assisted planning",
+            body: [
+              "The itinerary generator accepts personalized planning inputs and supports Google Gemini, OpenAI, and local Ollama providers. Generation runs as queued backend work while the client polls for status, keeping longer AI operations outside the immediate request cycle.",
+              "Generated itineraries are validated and persisted, with retry and truncation handling, completion notifications, rule-based fallbacks, and automated backend coverage for the workflow.",
+            ],
+          },
         ],
       },
       {
-        heading: "AI-assisted planning",
-        body: [
-          "The itinerary generator accepts personalized planning inputs and supports Google Gemini, OpenAI, and local Ollama providers. Generation runs as queued backend work while the client polls for status, keeping longer AI operations outside the immediate request cycle.",
-          "Generated itineraries are validated and persisted, with retry and truncation handling, completion notifications, rule-based fallbacks, and automated backend coverage for the workflow.",
-        ],
-      },
-      {
-        heading: "Challenges and decisions",
+        heading: "Challenges & decisions",
         body: [
           "The main challenge was keeping authentication, protected navigation, role behavior, and data consistent across a separate frontend, backend, and mobile integration. A shared API layer and centralized authentication behavior reduced duplication, while backend validation kept the server authoritative.",
           "Reusable interface components and responsive layout rules made the growing application manageable across traveler and administrative screens.",
         ],
       },
       {
-        heading: "Outcome and learning",
+        heading: "Outcome & learning",
         body: [
           "The project sharpened how I structure a modern frontend and backend, design REST workflows, model relational data, and keep a growing full-stack system consistent.",
         ],
       },
+    ],
+    metrics: [
+      { value: "4.57/5.00", label: "System rating from 50 evaluation participants (Excellent)" },
+      { value: "128", label: "Unique API routes in the platform's shared backend" },
     ],
     screenshots: [
       {

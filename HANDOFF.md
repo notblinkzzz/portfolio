@@ -132,6 +132,14 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
   - The page-grain pause (`data-cv-viewer`) is set before the first frame and cleared after close, instead of mid-animation.
   - The empty liquid isn't redrawn.
   - Measured in Chromium: script and style time per open/close dropped about 25%. The rest is the goo filter's rasterization, which can't drop further without changing the look.
+- **Case study restructure (2026-12-07, user decisions):**
+  - Screens moved right after the intro.
+  - The six narrative sections were regrouped into four, with the user's paragraphs unchanged.
+  - A Results band shows the CV's own figures: 4.57/5.00 from 50 participants, and 128 unique API routes. The routes label says "in the platform's shared backend", matching the CV's scope.
+  - Section headings sit sticky in the left column on desktop.
+  - Role is on its own line, and the Access fact and `sourceNote` field were removed.
+  - The closing CTA is the shared `.inline-cta` row.
+  - The unused `results` list and `.case-footer` styles were removed.
 - **Menu on touch devices (2026-12-07, user decision):** "Press Esc to close" is hidden under `(hover: none) and (pointer: coarse)` and still shows on desktop. "Based in / Currently" stays anchored to the bottom of the menu (the user considered moving it under the links and chose the bottom).
 - **VENTURA footer word removed for now (2026-12-07, user request):** the `<p className="footer-word" aria-label="Ventura" data-reveal="heading">VENTURA</p>` line after `.footer-meta` in `SiteFooter.tsx` is gone; its CSS is kept. **To restore** (the user may say "bring back ventura footer"): re-add that line as the footer's last child, and change the footer test back to asserting `.footer-word` has opacity 1.
 - **Contact email underline (2026-12-07, user report):** the full-width `border-bottom` on `.contact-email-copy` overshot the text and cut through "@gmail" when wrapped on phones. It's replaced by a text underline on `.copy-email-text` (thickness 0.05em, offset 0.1em, skip-ink), which follows each wrapped line and matches the text width. The button's line-height is now 1.08.

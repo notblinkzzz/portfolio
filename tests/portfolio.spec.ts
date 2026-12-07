@@ -506,11 +506,46 @@ test("Tourly Yours case study presents approved ownership, technology, and media
   await expect(page.getByText(/complete React 19 and TypeScript web application/i)).toBeVisible();
   await expect(page.getByText(/the mobile app itself was built by my teammates/i)).toBeVisible();
   await expect(page.getByText("2025–2026", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "AI-assisted planning" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "AI-assisted planning" })).toBeVisible();
   await expect(page.locator(".case-shot")).toHaveCount(3);
   await expect(page.getByText("Traveler dashboard with itinerary summaries and featured destinations from across CALABARZON.")).toBeVisible();
   await expect(page.getByText(/test-account|development records/i)).toHaveCount(0);
   await expect(page.getByText(/public narrative pending review/i)).toHaveCount(0);
+});
+
+test("case study leads with the product, results, then six numbered sections", async ({ page, isMobile }) => {
+  await page.goto("/projects/tourly-yours");
+  // Role on its own line; the short facts are Team, Period, Status (Access removed).
+  await expect(page.locator(".case-role")).toContainText("I built the complete React web app");
+  await expect(page.locator(".case-facts > div > span")).toHaveText(["Team", "Period", "Status"]);
+  await expect(page.getByText(/Access|Private, client-owned repository/)).toHaveCount(0);
+  // Screens come before the numbered sections.
+  const order = await page.evaluate(() => {
+    const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().top;
+    return { screens: top(".case-media-section"), results: top(".case-results-band"), built: top("#contribution-title") };
+  });
+  expect(order.screens).toBeLessThan(order.results);
+  expect(order.results).toBeLessThan(order.built);
+  // Results, worded as on the CV.
+  const band = page.getByRole("region", { name: "Results" });
+  await expect(band.locator("dt")).toHaveText(["4.57/5.00", "128"]);
+  await expect(band).toContainText("50 evaluation participants");
+  await expect(page.locator(".case-section .case-section-head .micro-label")).toHaveText(["01", "02", "03", "04", "05", "06"]);
+  for (const name of ["What I built", "Tech stack", "The problem & who it's for", "How it works", "Challenges & decisions", "Outcome & learning"]) {
+    await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+  }
+  // Closing row matches the other pages.
+  await expect(page.locator(".case-footer")).toHaveCount(0);
+  await expect(page.locator(".inline-cta").getByRole("link", { name: /Get in touch/ })).toHaveAttribute("href", "/contact");
+  if (!isMobile) {
+    // Desktop: the heading sits in the left column and stays in view while reading.
+    const section = page.locator(".case-section").nth(2);
+    const head = section.locator(".case-section-head");
+    await expect(head).toHaveCSS("position", "sticky");
+    const headBox = (await head.boundingBox())!;
+    const bodyBox = (await section.locator(".case-section-body").boundingBox())!;
+    expect(headBox.x + headBox.width).toBeLessThan(bodyBox.x);
+  }
 });
 
 test("featured capstone forms one complete desktop frame and a clean mobile stack", async ({ page }) => {

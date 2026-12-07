@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { PendingAsset } from "@/components/PendingAsset";
 import { WordCascade } from "@/components/WordCascade";
 import { getProject, projects } from "@/content/projects";
-import { ArrowUpRightIcon } from "@/components/Icon";
+import { ArrowRightIcon } from "@/components/Icon";
 
 interface ProjectPageProps {
   params: Promise<{ slug: string }>;
@@ -27,72 +27,31 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const project = getProject(slug);
   if (!project) notFound();
   const approvedScreenshots = project.screenshots.filter(({ approvedForPublicDisplay }) => approvedForPublicDisplay);
-  const sectionNumberOffset = project.results?.length ? 4 : 3;
+  const label = (index: number) => String(index + 1).padStart(2, "0");
 
   return (
     <article className="case-study">
       <header className="case-hero">
         <h1>{project.title}</h1>
-        <p className="case-summary">{project.summary}</p>
+        <div className="case-intro">
+          <p className="case-summary">{project.summary}</p>
+          <div className="case-role">
+            <p className="micro-label">My role</p>
+            <p>{project.role}</p>
+          </div>
+        </div>
         <div className="case-facts">
-          <div><span>Role</span><p>{project.role}</p></div>
           <div><span>Team</span><p>{project.team}</p></div>
           <div><span>Period</span><p>{project.period}</p></div>
-          <div><span>Project status</span><p>{project.statusLabel}</p></div>
-          <div><span>Access</span><p>{project.sourceNote}</p></div>
+          <div><span>Status</span><p>{project.statusLabel}</p></div>
         </div>
       </header>
 
-      <section className="case-section section-rule" aria-labelledby="contribution-title">
-        <p className="micro-label">01 · Contribution</p>
-        <div>
-          <WordCascade id="contribution-title" lines={["What I built"]} />
-          <ul className="contribution-list">
-            {project.contributions.map((contribution) => <li key={contribution}>{contribution}</li>)}
-          </ul>
-        </div>
-      </section>
-
-      <section className="case-section section-rule" aria-labelledby="technology-title">
-        <p className="micro-label">02 · Technology</p>
-        <div>
-          <WordCascade id="technology-title" lines={["Tech stack"]} />
-          <ul className="case-tech-list">
-            {project.technologies.map((technology) => <li key={technology}>{technology}</li>)}
-          </ul>
-        </div>
-      </section>
-
-      {project.results?.length ? (
-        <section className="case-section section-rule" aria-labelledby="results-title">
-          <p className="micro-label">03 · Delivered</p>
-          <div>
-            <WordCascade id="results-title" lines={["What shipped"]} />
-            <ul className="case-results">
-              {project.results.map((result, index) => (
-                <li key={result}><span>0{index + 1}</span>{result}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      ) : null}
-
-      {project.sections.map((section, index) => (
-        <section className="case-section section-rule" key={section.heading}>
-          <p className="micro-label">{String(index + sectionNumberOffset).padStart(2, "0")}</p>
-          <div>
-            <WordCascade lines={[section.heading]} />
-            {section.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-          </div>
-        </section>
-      ))}
-
+      {/* The product first: screens come straight after the intro. */}
       {approvedScreenshots.length ? (
         <section className="case-media-section section-rule" aria-labelledby="interface-title">
-          <div className="case-media-heading">
-            <p className="micro-label">
-              {String(project.sections.length + sectionNumberOffset).padStart(2, "0")} · Screens
-            </p>
+          <div className="case-media-heading case-section-head">
+            <p className="micro-label">Screens</p>
             <WordCascade id="interface-title" lines={["The platform", "in use."]} delay="1" />
           </div>
           <div className="case-gallery">
@@ -121,6 +80,58 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </section>
       ) : null}
 
+      {project.metrics?.length ? (
+        <section className="case-results-band section-rule" aria-labelledby="results-title">
+          <h2 id="results-title" className="micro-label">Results</h2>
+          <dl>
+            {project.metrics.map((metric) => (
+              <div key={metric.label}>
+                <dt>{metric.value}</dt>
+                <dd>{metric.label}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
+      <section className="case-section section-rule" aria-labelledby="contribution-title">
+        <div className="case-section-head">
+          <p className="micro-label">{label(0)}</p>
+          <WordCascade id="contribution-title" lines={["What I built"]} />
+        </div>
+        <ul className="contribution-list">
+          {project.contributions.map((contribution) => <li key={contribution}>{contribution}</li>)}
+        </ul>
+      </section>
+
+      <section className="case-section section-rule" aria-labelledby="technology-title">
+        <div className="case-section-head">
+          <p className="micro-label">{label(1)}</p>
+          <WordCascade id="technology-title" lines={["Tech stack"]} />
+        </div>
+        <ul className="case-tech-list">
+          {project.technologies.map((technology) => <li key={technology}>{technology}</li>)}
+        </ul>
+      </section>
+
+      {project.sections.map((section, index) => (
+        <section className="case-section section-rule" key={section.heading}>
+          <div className="case-section-head">
+            <p className="micro-label">{label(index + 2)}</p>
+            <WordCascade lines={[section.heading]} />
+          </div>
+          <div className="case-section-body">
+            {section.body?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            {section.parts?.map((part) => (
+              <div className="case-part" key={part.heading}>
+                <h3>{part.heading}</h3>
+                {part.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+
       {project.sections.length === 0 ? (
         <section className="case-pending section-rule" aria-labelledby="pending-title">
           <div>
@@ -132,10 +143,10 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </section>
       ) : null}
 
-      <footer className="case-footer">
+      <section className="inline-cta">
         <p>Want to talk through how it was built?</p>
-        <Link className="button button-dark" href="/contact">Get in touch <ArrowUpRightIcon /></Link>
-      </footer>
+        <Link className="text-link" href="/contact">Get in <span className="nowrap">touch <ArrowRightIcon /></span></Link>
+      </section>
     </article>
   );
 }

@@ -34,7 +34,12 @@ All text, headlines included, reveals line by line as described under scroll rev
 - **Home:** utility header; three-line name; title rail; portrait; first-person stack-forward pitch; visible social row; grouped "What I build with" stack band (label column + spaced item list, no separators); single-viewport Tourly Yours editorial spread; contact prompt.
 - **About:** full-first-screen intro: "Hi, I'm Jamie." heading, a lead paragraph in the same column, a quick-facts rail in the left column (Graduating, Certifications link, CV download), and the "Scroll to explore" cue. Below the fold: Background ("Building the work, leading the team.", covering capstone and TICAP leadership), facts; grouped "Tools I work with" stack list (same component as Home); bounded résumé paper stage; education cue.
 - **Projects:** page marker; craft-and-systems introduction; Tourly Yours title/summary; clean muted-color project preview; contribution and confidentiality note.
-- **Case study:** title and facts; editorial sections; captioned media; results only when verified; next/contact close.
+- **Case study** (restructured 2026-12-07, user decisions):
+  - **Hero:** title, summary, a full-width "My role" line, and a Team · Period · Status row. "Access" was removed.
+  - **Screens:** the captioned gallery, placed straight after the intro.
+  - **Results band:** the CV's verified figures, 4.57/5.00 from 50 evaluation participants and 128 unique API routes.
+  - **Six numbered sections:** What I built, Tech stack, The problem & who it's for, How it works (Architecture and AI-assisted planning subheads), Challenges & decisions, Outcome & learning. On desktop, each number and a compact heading sit sticky in the left column.
+  - **Close:** the shared inline "Get in touch →" row.
 - **Credentials:** education timeline; certification list (newest first) with native-colour issuer logos on off-white chips (a small 72×32 badge beside the title on phones), title, issuer, date, and Certiport verification code; a certificate thumbnail opens the full image in a native modal dialog (Escape/backdrop/close button, focus returns to the trigger, no motion under reduced motion); CV/contact close.
 - **Contact:** invitation, email/form, contact status, compact navigation/social columns, monumental `VENTURA` close.
 
