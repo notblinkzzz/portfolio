@@ -6,6 +6,7 @@ import { WordCascade } from "@/components/WordCascade";
 import { getProject, projects } from "@/content/projects";
 import { ArrowRightIcon, ArrowUpRightIcon } from "@/components/Icon";
 import { ImageViewer } from "@/components/ImageViewer";
+import { ScrollCue } from "@/components/ScrollCue";
 
 interface ProjectPageProps {
   params: Promise<{ slug: string }>;
@@ -27,7 +28,6 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const project = getProject(slug);
   if (!project) notFound();
   const approvedScreenshots = project.screenshots.filter(({ approvedForPublicDisplay }) => approvedForPublicDisplay);
-  const label = (index: number) => String(index + 1).padStart(2, "0");
 
   return (
     <article className="case-study">
@@ -43,14 +43,15 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
             <p>{project.role}</p>
           </div>
         </div>
+        {approvedScreenshots.length ? <ScrollCue href="#screens" /> : null}
       </header>
 
       {/* The product first: screens come straight after the intro. */}
       {approvedScreenshots.length ? (
-        <section className="case-media-section section-rule" aria-labelledby="interface-title">
+        <section id="screens" className="case-media-section section-rule" aria-labelledby="interface-title">
           <div className="case-media-heading case-section-head">
             <p className="micro-label">Screens</p>
-            <WordCascade id="interface-title" lines={["The platform", "in use."]} delay="1" />
+            <WordCascade id="interface-title" lines={["The platform in use."]} delay="1" />
           </div>
           <div className="case-gallery">
             {approvedScreenshots.map((screenshot, index) => (
@@ -89,17 +90,20 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
 
       <section className="case-section section-rule" aria-labelledby="contribution-title">
         <div className="case-section-head">
-          <p className="micro-label">{label(0)}</p>
           <WordCascade id="contribution-title" lines={["What I built"]} />
         </div>
         <ul className="contribution-list">
-          {project.contributions.map((contribution) => <li key={contribution}>{contribution}</li>)}
+          {project.contributions.map((contribution) => (
+            <li key={contribution.label}>
+              <span className="contribution-label">{contribution.label}</span>
+              <p>{contribution.text}</p>
+            </li>
+          ))}
         </ul>
       </section>
 
       <section className="case-section section-rule" aria-labelledby="technology-title">
         <div className="case-section-head">
-          <p className="micro-label">{label(1)}</p>
           <WordCascade id="technology-title" lines={["Tech stack"]} />
         </div>
         <ul className="case-tech-list">
@@ -107,10 +111,9 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </ul>
       </section>
 
-      {project.sections.map((section, index) => (
+      {project.sections.map((section) => (
         <section className="case-section section-rule" key={section.heading}>
           <div className="case-section-head">
-            <p className="micro-label">{label(index + 2)}</p>
             <WordCascade lines={[section.heading]} />
           </div>
           <div className="case-section-body">

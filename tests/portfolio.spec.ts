@@ -513,7 +513,7 @@ test("Tourly Yours case study presents approved ownership, technology, and media
   await expect(page.getByText(/public narrative pending review/i)).toHaveCount(0);
 });
 
-test("case study leads with the product, results, then six numbered sections", async ({ page, isMobile }) => {
+test("case study leads with the product, results, then six unnumbered sections", async ({ page, isMobile }) => {
   await page.goto("/projects/tourly-yours");
   // Team, period and status sit on one meta line under the title (Access removed).
   await expect(page.locator(".case-role")).toContainText("I built the complete React web app");
@@ -531,7 +531,9 @@ test("case study leads with the product, results, then six numbered sections", a
   const band = page.getByRole("region", { name: "Results" });
   await expect(band.locator("dt")).toHaveText(["4.57/5.00", "128"]);
   await expect(band).toContainText("50 evaluation participants");
-  await expect(page.locator(".case-section .case-section-head .micro-label")).toHaveText(["01", "02", "03", "04", "05", "06"]);
+  // No section numbers: each heading starts its column.
+  await expect(page.locator(".case-section .case-section-head .micro-label")).toHaveCount(0);
+  await expect(page.locator(".contribution-label")).toHaveText(["Web app", "REST API", "AI itineraries", "Shared API", "Integrations"]);
   for (const name of ["What I built", "Tech stack", "The problem & who it's for", "How it works", "Challenges & decisions", "Outcome & learning"]) {
     await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
   }
@@ -549,19 +551,47 @@ test("case study leads with the product, results, then six numbered sections", a
   }
 });
 
-test("case study intro fits the first screen on laptop and desktop", async ({ page, isMobile }) => {
+test("case study intro fills the first screen on laptop and desktop", async ({ page, isMobile }) => {
   test.skip(isMobile, "Desktop viewports only.");
   for (const size of [{ width: 1440, height: 900 }, { width: 1910, height: 956 }]) {
     await page.setViewportSize(size);
     await page.goto("/projects/tourly-yours");
     const bottoms = await page.evaluate(() => ({
-      meta: document.querySelector(".case-meta")!.getBoundingClientRect().bottom,
+      hero: document.querySelector(".case-hero")!.getBoundingClientRect().bottom,
       role: document.querySelector(".case-role")!.getBoundingClientRect().bottom,
       height: window.innerHeight,
     }));
-    expect(bottoms.meta).toBeLessThanOrEqual(bottoms.height);
+    expect(Math.abs(bottoms.hero - bottoms.height)).toBeLessThanOrEqual(2);
     expect(bottoms.role).toBeLessThanOrEqual(bottoms.height);
+    await expect(page.locator(".case-hero .scroll-cue")).toBeVisible();
   }
+  await page.locator(".case-hero .scroll-cue").click();
+  await expect(page).toHaveURL(/#screens$/);
+  await expect.poll(() => page.evaluate(() => Math.round(document.querySelector("#screens")!.getBoundingClientRect().top))).toBeLessThanOrEqual(64);
+});
+
+test("case study screens fit one desktop screen and sections use a narrow heading column", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Desktop viewports only.");
+  for (const size of [{ width: 1910, height: 956 }, { width: 1440, height: 900 }, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(size);
+    await page.goto("/projects/tourly-yours");
+    const fit = await page.evaluate(() => {
+      document.documentElement.style.scrollBehavior = "auto";
+      const screens = document.querySelector("#screens")!;
+      window.scrollTo(0, screens.getBoundingClientRect().top + window.scrollY - 62);
+      const captions = [...document.querySelectorAll(".case-shot figcaption")];
+      const frames = [...document.querySelectorAll(".case-shot-frame")].map((element) => element.getBoundingClientRect().width);
+      return { bottom: Math.max(...captions.map((element) => element.getBoundingClientRect().bottom)), height: window.innerHeight, ratio: frames[0] / frames[1] };
+    });
+    expect(fit.bottom).toBeLessThanOrEqual(fit.height);
+    expect(fit.ratio).toBeGreaterThan(1.7);
+    expect(fit.ratio).toBeLessThan(2.3);
+  }
+  const section = page.locator(".case-section").first();
+  const head = (await section.locator(".case-section-head").boundingBox())!;
+  const body = (await section.locator(".contribution-list").boundingBox())!;
+  expect(head.width / body.width).toBeGreaterThan(0.4);
+  expect(head.width / body.width).toBeLessThan(0.75);
 });
 
 test("case study screenshots open in an in-page viewer", async ({ page, isMobile }) => {

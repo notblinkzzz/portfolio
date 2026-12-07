@@ -31,12 +31,13 @@ export default function AboutPage() {
     <>
       <PageIntro
         fill
+        cueHref="#background"
         title="Hi, I'm Jamie."
         description={`I'm a full-stack developer in Metro Manila, finishing my BS in Information Technology at FEU Institute of Technology, specializing in Web and Mobile Application. With ${certificationCount} industry certifications across networking, cybersecurity, cloud, AI, and project management, I'm looking for an internship where I can build real products alongside an experienced team.`}
         facts={facts}
       />
 
-      <section className="about-grid section-rule" aria-labelledby="background-title">
+      <section id="background" className="about-grid section-rule" aria-labelledby="background-title">
         <div>
           <p className="micro-label">Background</p>
           <WordCascade id="background-title" lines={["Building the work,", "leading the team."]} delay="1" />

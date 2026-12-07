@@ -17,10 +17,12 @@ interface PageIntroProps {
   facts?: PageIntroFact[];
   /** Fill the first screen and show the "Scroll to explore" cue. */
   fill?: boolean;
+  /** Where the scroll cue jumps to. */
+  cueHref?: string;
 }
 
 /** Page heading. The page number and name live in the site header, so no in-page label repeats it. */
-export function PageIntro({ title, description, facts, fill = false }: PageIntroProps) {
+export function PageIntro({ title, description, facts, fill = false, cueHref }: PageIntroProps) {
   return (
     <header className={fill ? "page-intro page-intro--fill" : "page-intro"}>
       <h1>{title}</h1>
@@ -47,7 +49,7 @@ export function PageIntro({ title, description, facts, fill = false }: PageIntro
           ))}
         </dl>
       ) : null}
-      {fill ? <ScrollCue /> : null}
+      {fill ? <ScrollCue href={cueHref} /> : null}
     </header>
   );
 }

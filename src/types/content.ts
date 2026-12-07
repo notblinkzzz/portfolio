@@ -77,6 +77,12 @@ export interface ProjectSection {
   parts?: { heading: string; body: string[] }[];
 }
 
+/** One "What I built" row: a short scannable label and the full sentence. */
+export interface ProjectContribution {
+  label: string;
+  text: string;
+}
+
 export interface ProjectMetric {
   value: string;
   label: string;
@@ -100,7 +106,7 @@ export interface Project {
   period: string;
   team: string;
   statusLabel: string;
-  contributions: string[];
+  contributions: ProjectContribution[];
   technologies: string[];
   /** `technologies` without versions, shown as a sideways-scrolling row on the /projects card. */
   stackHighlights: string[];

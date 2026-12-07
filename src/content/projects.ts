@@ -16,11 +16,11 @@ export const projects: Project[] = [
     team: "Four-person capstone team",
     statusLabel: "Complete",
     contributions: [
-      "Developed the complete React 19 and TypeScript web application, including responsive traveler, travel-agency, staff, and administrator interfaces.",
-      "Built the Laravel 13 REST API, MySQL data layer, validation, authentication, authorization, and administrative workflows.",
-      "Implemented the AI-assisted itinerary system with multiple model providers, queued generation, and automated backend tests.",
-      "Created and maintained the shared API that both the web app and the team-built mobile app use; the mobile app itself was built by my teammates.",
-      "Integrated maps, route services, Cloudflare R2 media storage, image processing, email workflows, and local Docker development services.",
+      { label: "Web app", text: "Developed the complete React 19 and TypeScript web application, including responsive traveler, travel-agency, staff, and administrator interfaces." },
+      { label: "REST API", text: "Built the Laravel 13 REST API, MySQL data layer, validation, authentication, authorization, and administrative workflows." },
+      { label: "AI itineraries", text: "Implemented the AI-assisted itinerary system with multiple model providers, queued generation, and automated backend tests." },
+      { label: "Shared API", text: "Created and maintained the shared API that both the web app and the team-built mobile app use; the mobile app itself was built by my teammates." },
+      { label: "Integrations", text: "Integrated maps, route services, Cloudflare R2 media storage, image processing, email workflows, and local Docker development services." },
     ],
     technologies: [
       "React 19",

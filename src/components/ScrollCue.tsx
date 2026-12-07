@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { ArrowDownIcon } from "@/components/Icon";
 
-export function ScrollCue() {
+/** "Scroll to explore" link; `href` names the section it jumps to. */
+export function ScrollCue({ href = "#featured-work" }: { href?: string }) {
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
@@ -18,7 +19,7 @@ export function ScrollCue() {
       className="scroll-cue"
       data-line-reveal="off"
       data-hidden={hidden}
-      href="#featured-work"
+      href={href}
       aria-hidden={hidden}
       tabIndex={hidden ? -1 : 0}
     >
