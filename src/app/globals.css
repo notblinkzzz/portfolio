@@ -1573,15 +1573,28 @@ html[data-reveal-ready] [data-reveal="paper-stack"]:not([data-revealed="true"]) 
   padding-top: clamp(48px, 7vw, 110px);
 }
 
+/* Compact so the title, meta line, summary and role fit in the first screen. */
+.case-hero {
+  padding-top: clamp(48px, 6vw, 96px);
+  padding-bottom: clamp(48px, 6vw, 80px);
+}
+
 .case-hero h1 {
   max-width: 100%;
-  margin-top: 45px;
+  margin-top: 0;
+}
+
+.case-meta {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: clamp(0.95rem, 1.2vw, 1.15rem);
+  font-weight: 600;
 }
 
 /* Summary and role share one column, so their left edges line up. */
 .case-intro {
   max-width: 62ch;
-  margin: clamp(40px, 6vw, 90px) 0 0 auto;
+  margin: clamp(32px, 4vw, 64px) 0 0 auto;
   font-size: clamp(1.2rem, 2.3vw, 2rem);
 }
 
@@ -1596,7 +1609,7 @@ html[data-reveal-ready] [data-reveal="paper-stack"]:not([data-revealed="true"]) 
 /* "My role" gets its own full-width line, aligned with the summary column. */
 .case-role {
   max-width: 44rem;
-  margin-top: clamp(36px, 4vw, 60px);
+  margin-top: clamp(28px, 3vw, 44px);
 }
 
 .case-role .micro-label {
@@ -1610,25 +1623,11 @@ html[data-reveal-ready] [data-reveal="paper-stack"]:not([data-revealed="true"]) 
   line-height: 1.3;
 }
 
-.case-facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  margin-top: clamp(65px, 9vw, 130px);
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
-}
-
-.case-facts span,
 .credential-facts dt {
   color: var(--muted);
   text-transform: uppercase;
   font-size: 0.65rem;
   font-weight: 800;
-}
-
-.case-facts p {
-  margin: 8px 0 0;
 }
 
 .case-section h2,
@@ -1777,10 +1776,12 @@ section.case-section .case-section-head h2 {
   text-transform: uppercase;
 }
 
+/* Landing page leads at 2/3 width; the other two screens stack on the right. */
 .case-gallery {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(30px, 4vw, 64px) clamp(18px, 2.3vw, 36px);
+  grid-template-columns: 2fr 1fr;
+  align-items: start;
+  gap: clamp(24px, 3vw, 44px) clamp(18px, 2.3vw, 36px);
 }
 
 .case-shot {
@@ -1789,15 +1790,77 @@ section.case-section .case-section-head h2 {
 }
 
 .case-shot[data-featured="true"] {
-  grid-column: 1 / -1;
+  grid-column: 1;
+  grid-row: 1 / span 2;
 }
 
+/* A button that opens the full screenshot in an in-page viewer, framed as a minimal browser window. */
 .case-shot-frame {
+  position: relative;
   display: block;
+  width: 100%;
+  padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: clamp(12px, 1.5vw, 22px);
+  border-radius: clamp(10px, 1.2vw, 16px);
+  color: inherit;
   background: var(--surface-raised);
+  text-align: left;
+  cursor: zoom-in;
+}
+
+.case-shot-frame:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.case-shot-chrome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding-inline: 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+
+.case-shot-chrome span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+.case-shot-hint {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  color: #f2f1ed;
+  background: rgba(8, 8, 8, 0.78);
+  text-transform: uppercase;
+  font-size: 0.6rem;
+  font-weight: 850;
+  filter: none;
+  text-shadow: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.case-shot-frame:hover .case-shot-hint,
+.case-shot-frame:focus-visible .case-shot-hint {
+  opacity: 1;
+}
+
+/* Touch screens have no hover: keep the cue visible. */
+@media (hover: none) and (pointer: coarse) {
+  .case-shot-hint {
+    opacity: 1;
+  }
 }
 
 .case-shot-frame img {
@@ -2548,6 +2611,11 @@ section.case-section .case-section-head h2 {
 
   .case-shot[data-featured="true"] {
     grid-column: 1;
+    grid-row: auto;
+  }
+
+  .case-shot-chrome {
+    height: 22px;
   }
 
   .cv-strip {
@@ -2564,14 +2632,8 @@ section.case-section .case-section-head h2 {
     align-self: center;
   }
 
-  .case-facts,
   .contact-form {
     grid-template-columns: 1fr;
-  }
-
-  .case-facts div {
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--line);
   }
 
   .contact-email-row {
@@ -2886,6 +2948,10 @@ html[data-dialog-open="true"] {
 .cert-dialog[open] {
   opacity: 1;
   transform: none;
+}
+
+.cert-dialog[data-wide] {
+  width: min(94vw, 1500px);
 }
 
 @starting-style {

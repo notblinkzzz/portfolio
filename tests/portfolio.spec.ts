@@ -502,22 +502,23 @@ test("the Certiport link reads as a plain inline link, not a button-style link",
 test("Tourly Yours case study presents approved ownership, technology, and media", async ({ page }) => {
   await page.goto("/projects/tourly-yours");
   await expect(page.getByRole("heading", { level: 1, name: "Tourly Yours" })).toBeVisible();
-  await expect(page.getByText("Four-person capstone team", { exact: true })).toBeVisible();
+  await expect(page.locator(".case-meta")).toContainText("Four-person capstone team");
   await expect(page.getByText(/complete React 19 and TypeScript web application/i)).toBeVisible();
   await expect(page.getByText(/the mobile app itself was built by my teammates/i)).toBeVisible();
-  await expect(page.getByText("2025–2026", { exact: true })).toBeVisible();
+  await expect(page.locator(".case-meta")).toContainText("2025–2026");
   await expect(page.getByRole("heading", { level: 3, name: "AI-assisted planning" })).toBeVisible();
   await expect(page.locator(".case-shot")).toHaveCount(3);
-  await expect(page.getByText("Traveler dashboard with itinerary summaries and featured destinations from across CALABARZON.")).toBeVisible();
+  await expect(page.locator(".case-shot figcaption").getByText("Traveler dashboard with itinerary summaries and featured destinations from across CALABARZON.")).toBeVisible();
   await expect(page.getByText(/test-account|development records/i)).toHaveCount(0);
   await expect(page.getByText(/public narrative pending review/i)).toHaveCount(0);
 });
 
 test("case study leads with the product, results, then six numbered sections", async ({ page, isMobile }) => {
   await page.goto("/projects/tourly-yours");
-  // Role on its own line; the short facts are Team, Period, Status (Access removed).
+  // Team, period and status sit on one meta line under the title (Access removed).
   await expect(page.locator(".case-role")).toContainText("I built the complete React web app");
-  await expect(page.locator(".case-facts > div > span")).toHaveText(["Team", "Period", "Status"]);
+  await expect(page.locator(".case-meta")).toHaveText("Four-person capstone team · 2025–2026 · Complete");
+  await expect(page.locator(".case-facts")).toHaveCount(0);
   await expect(page.getByText(/Access|Private, client-owned repository/)).toHaveCount(0);
   // Screens come before the numbered sections.
   const order = await page.evaluate(() => {
@@ -546,6 +547,49 @@ test("case study leads with the product, results, then six numbered sections", a
     const bodyBox = (await section.locator(".case-section-body").boundingBox())!;
     expect(headBox.x + headBox.width).toBeLessThan(bodyBox.x);
   }
+});
+
+test("case study intro fits the first screen on laptop and desktop", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Desktop viewports only.");
+  for (const size of [{ width: 1440, height: 900 }, { width: 1910, height: 956 }]) {
+    await page.setViewportSize(size);
+    await page.goto("/projects/tourly-yours");
+    const bottoms = await page.evaluate(() => ({
+      meta: document.querySelector(".case-meta")!.getBoundingClientRect().bottom,
+      role: document.querySelector(".case-role")!.getBoundingClientRect().bottom,
+      height: window.innerHeight,
+    }));
+    expect(bottoms.meta).toBeLessThanOrEqual(bottoms.height);
+    expect(bottoms.role).toBeLessThanOrEqual(bottoms.height);
+  }
+});
+
+test("case study screenshots open in an in-page viewer", async ({ page, isMobile }) => {
+  await page.goto("/projects/tourly-yours");
+  const frames = page.locator(".case-shot-frame");
+  await expect(frames).toHaveCount(3);
+  await expect(frames.first().locator(".case-shot-chrome")).toHaveCount(1);
+  await expect(page.locator(".case-shot-frame[href], .case-gallery a")).toHaveCount(0);
+  if (!isMobile) {
+    const boxes = await frames.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().toJSON()));
+    // Landing page takes about two thirds; dashboard and sign-in stack in the right column.
+    expect(boxes[0].width / boxes[1].width).toBeGreaterThan(1.7);
+    expect(boxes[0].width / boxes[1].width).toBeLessThan(2.3);
+    expect(Math.abs(boxes[1].left - boxes[2].left)).toBeLessThan(2);
+    expect(boxes[2].top).toBeGreaterThan(boxes[1].bottom);
+    expect(boxes[1].left).toBeGreaterThan(boxes[0].right);
+  }
+  const trigger = page.getByRole("button", { name: /View full screenshot: Traveler dashboard/ });
+  await trigger.scrollIntoViewIfNeeded();
+  await trigger.click();
+  await expect(page).toHaveURL(/\/projects\/tourly-yours$/);
+  const dialog = page.getByRole("dialog", { name: /Traveler dashboard/ });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("img")).toHaveAttribute("alt", /.+/);
+  await expect(dialog.getByRole("button", { name: /Close/ })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
 });
 
 test("featured capstone forms one complete desktop frame and a clean mobile stack", async ({ page }) => {

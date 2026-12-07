@@ -140,6 +140,12 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
   - Role is on its own line, and the Access fact and `sourceNote` field were removed.
   - The closing CTA is the shared `.inline-cta` row.
   - The unused `results` list and `.case-footer` styles were removed.
+- **Case study intro and gallery (2026-12-07, user decisions):**
+  - The facts row is replaced by one meta line under the title, "Four-person capstone team · 2025–2026 · Complete" (`.case-meta`). The hero spacing is tightened so the meta line and "My role" fit the first screen at 1440×900 and 1910×956 (a test checks this).
+  - Gallery: on desktop the landing page takes 2/3 width, with the dashboard and sign-in stacked at 1/3. Phones show a single column.
+  - Each screenshot sits in a minimal browser-window frame (a 26px bar with three dots). An "Expand ↗" pill appears on hover/focus and always shows on touch screens.
+  - Clicking a screenshot opens the full image in an in-page dialog instead of linking to the file. `ImageViewer.tsx` is the shared viewer (native `<dialog>`, Escape/backdrop/Close, focus return), and `CertificationViewer` is now a thin wrapper around it. Screenshots use the wide variant (`data-wide`, up to 1500px).
+  - The Results band keeps plain numbers.
 - **Menu on touch devices (2026-12-07, user decision):** "Press Esc to close" is hidden under `(hover: none) and (pointer: coarse)` and still shows on desktop. "Based in / Currently" stays anchored to the bottom of the menu (the user considered moving it under the links and chose the bottom).
 - **VENTURA footer word removed for now (2026-12-07, user request):** the `<p className="footer-word" aria-label="Ventura" data-reveal="heading">VENTURA</p>` line after `.footer-meta` in `SiteFooter.tsx` is gone; its CSS is kept. **To restore** (the user may say "bring back ventura footer"): re-add that line as the footer's last child, and change the footer test back to asserting `.footer-word` has opacity 1.
 - **Contact email underline (2026-12-07, user report):** the full-width `border-bottom` on `.contact-email-copy` overshot the text and cut through "@gmail" when wrapped on phones. It's replaced by a text underline on `.copy-email-text` (thickness 0.05em, offset 0.1em, skip-ink), which follows each wrapped line and matches the text width. The button's line-height is now 1.08.

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PendingAsset } from "@/components/PendingAsset";
 import { WordCascade } from "@/components/WordCascade";
 import { getProject, projects } from "@/content/projects";
-import { ArrowRightIcon } from "@/components/Icon";
+import { ArrowRightIcon, ArrowUpRightIcon } from "@/components/Icon";
+import { ImageViewer } from "@/components/ImageViewer";
 
 interface ProjectPageProps {
   params: Promise<{ slug: string }>;
@@ -33,17 +33,15 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
     <article className="case-study">
       <header className="case-hero">
         <h1>{project.title}</h1>
+        <p className="case-meta">
+          {project.team}<span aria-hidden="true"> · </span>{project.period}<span aria-hidden="true"> · </span>{project.statusLabel}
+        </p>
         <div className="case-intro">
           <p className="case-summary">{project.summary}</p>
           <div className="case-role">
             <p className="micro-label">My role</p>
             <p>{project.role}</p>
           </div>
-        </div>
-        <div className="case-facts">
-          <div><span>Team</span><p>{project.team}</p></div>
-          <div><span>Period</span><p>{project.period}</p></div>
-          <div><span>Status</span><p>{project.statusLabel}</p></div>
         </div>
       </header>
 
@@ -56,23 +54,18 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           </div>
           <div className="case-gallery">
             {approvedScreenshots.map((screenshot, index) => (
-              <figure className="case-shot" data-featured={index === 0} key={screenshot.src}>
-                <a
-                  className="case-shot-frame"
-                  data-reveal="media"
-                  href={screenshot.src}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Open ${project.title} screenshot ${index + 1} at full size`}
-                >
-                  <Image
-                    src={screenshot.src}
-                    width={screenshot.width}
-                    height={screenshot.height}
-                    sizes={index === 0 ? "100vw" : "(max-width: 680px) 100vw, 50vw"}
-                    alt={screenshot.alt}
-                  />
-                </a>
+              <figure className="case-shot" data-featured={index === 0} data-reveal="media" key={screenshot.src}>
+                {/* Opens the full screenshot in an in-page viewer instead of navigating to the file. */}
+                <ImageViewer
+                  title={screenshot.caption}
+                  image={screenshot}
+                  triggerLabel={`View full screenshot: ${screenshot.caption}`}
+                  triggerClassName="case-shot-frame"
+                  thumbSizes={index === 0 ? "(max-width: 680px) 100vw, 66vw" : "(max-width: 680px) 100vw, 33vw"}
+                  chrome
+                  wide
+                  hint={<span className="case-shot-hint" aria-hidden="true">Expand <ArrowUpRightIcon /></span>}
+                />
                 <figcaption><span>0{index + 1}</span><p>{screenshot.caption}</p></figcaption>
               </figure>
             ))}
