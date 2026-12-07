@@ -50,6 +50,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       {approvedScreenshots.length ? (
         <section id="screens" className="case-media-section section-rule" aria-labelledby="interface-title">
           <div className="case-media-heading case-section-head">
+            <p className="micro-label">Screens</p>
             <WordCascade id="interface-title" lines={["A look inside."]} delay="1" />
           </div>
           <div className="case-gallery">

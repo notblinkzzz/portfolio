@@ -148,9 +148,9 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
   - The Results band keeps plain numbers.
 - **Case study full-screen intro and tighter sections (2026-12-07, user decisions):**
   - On desktop (above 680px) the intro fills the screen below the header. The summary and role sit centred in the space, and the shared "Scroll to explore" cue (`ScrollCue`, now with an `href` prop) jumps to `#screens`. Phones keep their natural height. The "My role" text stays bright: the user asked whether it was too bright and chose to keep it.
-  - The Screens section has no label (removed by user decision) and fits one desktop screen: one-line heading "A look inside." (renamed from "The platform in use." by user decision, since "in use" implied live adoption), tighter padding, and the gallery width capped at `max(720px, calc(300svh - 1190px))` (the shots are about 2:1). A test checks 1910×956, 1440×900 and 1280×800.
+  - The Screens section keeps its crisp "Screens" label (briefly removed, then restored by user decision) and fits one desktop screen: one-line heading "A look inside." (renamed from "The platform in use." by user decision, since "in use" implied live adoption), tighter padding, and the gallery width capped at `max(720px, calc(300svh - 1190px))` (the shots are about 2:1). A test checks 1910×956, 1440×900 and 1280×800.
   - "What I built" rows have a bold label column (Web app, REST API, AI itineraries, Shared API, Integrations) with the sentence in muted grey. `contributions` is now `{ label, text }[]`, and the sentences are unchanged in résumé voice (the user kept it over first person).
-  - The "Results" label is crisp (no grain filter or inherited text-shadow).
+  - The "Screens" and "Results" labels are crisp (no grain filter or inherited text-shadow).
   - The 01–06 section numbers were removed (the screenshot captions keep 01–03). Above 900px the section columns are 1fr/2fr, and body text is capped at about 70ch.
   - The About scroll cue used to point at `#featured-work`, which exists only on Home. It now jumps to `#background`.
   - The "double line" the user saw under the header was the section's own top rule at that scroll position, not a duplicate border, so it was left as is.
