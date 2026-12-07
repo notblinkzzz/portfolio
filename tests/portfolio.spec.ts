@@ -401,7 +401,11 @@ test("about CV has stable download and browser-view actions", async ({ page }) =
   const download = cvSection.getByRole("link", { name: /Download PDF/ });
   await expect(download).toHaveAttribute("href", "/assets/documents/johanne-ventura-cv.pdf");
   await expect(download).toHaveAttribute("download", "");
+  // A plain text link now, not the old pill button.
+  expect((await download.getAttribute("class"))!.split(" ")).toEqual(["text-link"]);
+  // Type-led row: heading only, no label, no illustrated paper thumbnail.
   await expect(cvSection.locator(".micro-label")).toHaveCount(0);
+  await expect(cvSection.locator(".cv-thumb")).toHaveCount(0);
   const strip = page.locator(".cv-strip");
   await strip.scrollIntoViewIfNeeded();
   await expect(strip).toBeVisible();

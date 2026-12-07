@@ -31,7 +31,7 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 - In-page "/0x · Page" labels were removed from every page; the header already shows them. The About heading is now "Hi, I'm Johanne." `WordCascade` now renders real spaces between words, which fixes copied text and screen-reader output.
 - The About intro is now `PageIntro` with a lead paragraph (`.page-description`). The oversized `.manifesto-section` statement and its CSS were removed.
 - About intro: "Hi, I'm Jamie." (nickname confirmed). `PageIntro` gained `facts` and `fill` props for a full-screen intro with a facts rail and scroll cue. The lead is longer and includes the specialization and the certification count, computed from data. Background was rewritten and adds the TICAP leadership role from the CV. `.page-description` is brighter and slightly larger on every page.
-- **CV section (2026-12-06):** replaced the 1,100px paper stage and "One page, ready to download." heading with a compact CV strip (`CvPaperStack.tsx`): small paper thumbnail, "One-page CV" plus a summary matching the PDF, Download PDF / View CV. Section is about 380px on desktop; the phone name overflow is gone. The strip is now full width with no "CV" label, and "View CV" opens `CvViewer.tsx`: a dialog where a watery stream flows from the button into a container that fills up to reveal `public/assets/images/VENTURA_CV_2026.jpg`. **Re-export that JPG whenever the CV PDF changes.**
+- **CV section (2026-12-06; superseded 2026-12-08 by the type-led CV row below):** replaced the 1,100px paper stage and "One page, ready to download." heading with a compact CV strip (`CvPaperStack.tsx`): small paper thumbnail, "One-page CV" plus a summary matching the PDF, Download PDF / View CV. Section is about 380px on desktop; the phone name overflow is gone. The strip is now full width with no "CV" label, and "View CV" opens `CvViewer.tsx`: a dialog where a watery stream flows from the button into a container that fills up to reveal `public/assets/images/VENTURA_CV_2026.jpg`. **Re-export that JPG whenever the CV PDF changes.**
 - **CV viewer refinements (2026-12-06/07):**
   - The trigger reads "View CV" with a looping liquid wavy underline. The idle drop was removed at the user's request.
   - The pour starts from under the arrow.
@@ -151,6 +151,13 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
   - The Screens section keeps its crisp "Screens" label (briefly removed, then restored by user decision) and fits one desktop screen: one-line heading "A look inside." (renamed from "The platform in use." by user decision, since "in use" implied live adoption), tighter padding, and the gallery width capped at `max(720px, calc(300svh - 1190px))` (the shots are about 2:1). A test checks 1910×956, 1440×900 and 1280×800.
   - "What I built" rows have a bold label column (Web app, REST API, AI itineraries, Shared API, Integrations) with the sentence in muted grey. `contributions` is now `{ label, text }[]`, and the sentences are unchanged in résumé voice (the user kept it over first person).
   - The "Screens" and "Results" labels are crisp (no grain filter or inherited text-shadow).
+- **About CV row (2026-12-08, user request):**
+  - The illustrated paper thumbnail card is gone. `CvPaperStack.tsx` was renamed to `CvStrip.tsx`.
+  - It's now a type-led row on the skills grid (0.8fr / 1.2fr): the display heading "One-page CV" on the left, lined up with "Tools I work with"; the muted summary and the actions on the right, aligned to the bottom.
+  - Download PDF is now a plain text link, followed by View CV. The `cv-pending` fallback is kept.
+  - The paper-stack entrance, the hover lift and the card CSS were removed. One column at 900px and below.
+  - There is no label above the heading. The spec asked for "Résumé", but the site uses "CV" naming only and the user chose no label.
+  - The `CvViewer` pour is unchanged and still starts from the View CV arrow.
   - The 01–06 section numbers were removed (the screenshot captions keep 01–03). Above 900px the section columns are 1fr/2fr, and body text is capped at about 70ch.
   - The About scroll cue used to point at `#featured-work`, which exists only on Home. It now jumps to `#background`.
   - The "double line" the user saw under the header was the section's own top rule at that scroll position, not a duplicate border, so it was left as is.
@@ -222,7 +229,7 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 - Made the sticky header opaque and rebuilt the menu as a blurred editorial overlay with correct keyboard behavior.
 - Redesigned the Home hero around Johanne's name and approved portrait with matched outer gutters and responsive cropping.
 - Built the scratch interaction so the grayscale portrait erases pixel by pixel into color and each social action becomes clickable only after its own area is uncovered.
-- Added direct CV download and browser-view actions with an animated paper-stack presentation.
+- Added direct CV download and browser-view actions with an animated paper-stack presentation (paper stack later removed; see the 2026-12-08 CV row).
 - Replaced the old CRT-style capstone frame with a clean editorial project preview.
 - Added verified Tourly Yours client, period, role, architecture, system-scope facts, screenshots, captions, and disclosure-safe copy.
 - Removed scarcity-focused phrases such as `One project. The full story.` and changed project-page messaging to focus on work, decisions, and systems.

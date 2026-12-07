@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CvPaperStack } from "@/components/CvPaperStack";
+import { CvStrip } from "@/components/CvStrip";
 import { PageIntro, type PageIntroFact } from "@/components/PageIntro";
 import { TechStack } from "@/components/TechStack";
 import { WordCascade } from "@/components/WordCascade";
@@ -57,7 +57,7 @@ export default function AboutPage() {
       </section>
 
       <section className="cv-section section-rule" aria-labelledby="cv-title">
-        <CvPaperStack cvHref={siteProfile.cvHref} />
+        <CvStrip cvHref={siteProfile.cvHref} />
       </section>
 
       <section className="inline-cta">

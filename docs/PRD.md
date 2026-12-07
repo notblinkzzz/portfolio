@@ -13,14 +13,14 @@ The core journey is: understand Johanne's identity quickly, inspect the capstone
 - Responsive editorial layouts for mobile, tablet, laptop, and wide screens.
 - One real academic project only: Tourly Yours, a 2026 four-person capstone developed during 2025–2026 for capstone client Jazgot Tour Services. Source remains private because it is client-owned.
 - Repository-maintained content; no CMS, database, authentication, admin panel, or blog.
-- Two restrained tactile interactions—scratch-away portrait and unstacking CV papers—plus a muted-color editorial project preview.
+- Two restrained tactile interactions—scratch-away portrait and the View CV liquid pour—plus a muted-color editorial project preview.
 - Visible email and verified social links; the contact form remains disabled until its delivery provider is configured.
 - WCAG 2.2 AA-oriented semantics, contrast, keyboard support, focus visibility, and reduced motion.
 
 ## Page and content needs
 
 - **Home:** three-line name, Full Stack Developer title, verified introduction, guided portrait interaction, a single-viewport editorial Tourly Yours feature, project and contact actions. Availability remains available elsewhere in the site rather than repeating in the hero.
-- **About:** background, confirmed skills, an animated paper stack, and direct CV download/browser viewing.
+- **About:** background, confirmed skills, a type-led CV row, and direct CV download/browser viewing.
 - **Projects:** selected work presented through product thinking, architecture, engineering decisions, and detailed case-study evidence, with room for future entries without redesign.
 - **Capstone project:** overview, problem, users, solution, role, contributions, technologies, features, flows, approved architecture, decisions, challenges, screenshots, verified results, and lessons.
 - **Credentials:** education and supplied certifications.
