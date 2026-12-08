@@ -8,7 +8,7 @@ import {
   motion,
   type PanInfo,
 } from "motion/react";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { ArrowUpRightIcon } from "@/components/Icon";
 
 export interface PreviewSlide {
@@ -28,7 +28,7 @@ interface InteractiveProjectPreviewProps {
 }
 
 const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
-const AUTOPLAY_INTERVAL_MS = 2400;
+const AUTOPLAY_INTERVAL_MS = 3200;
 const SWIPE_DISTANCE = 60;
 const SWIPE_VELOCITY = 400;
 
@@ -46,7 +46,8 @@ const slideTransition = { x: { type: "tween", duration: 0.6, ease: [0.32, 0.72, 
  * Screenshot carousel for the capstone preview.
  * - The image and CTA are one link to the capstone project page.
  * - Dots are real buttons (with Left/Right arrow keys) that switch screens.
- * - Autoplays whenever the card is mostly in view (all devices), pausing while hovered.
+ * - Autoplays every 3.2s whenever the card is mostly in view (all devices), pausing while hovered.
+ *   Each dot is a progress segment; the active one fills over the interval while playing.
  * - Any manual choice stops autoplay until the card leaves the viewport. Touch can swipe.
  * - Screens change with a swipe-style slide. By the user's decision (2026-12-06) the slide
  *   plays for everyone, including reduced-motion visitors (MotionConfig reducedMotion="never").
@@ -153,6 +154,7 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
           ref={stageRef}
           className="project-preview-stage"
           data-playing={playing ? "true" : "false"}
+          style={{ "--autoplay-ms": `${AUTOPLAY_INTERVAL_MS}ms` } as CSSProperties}
           onPointerEnter={(event) => {
             if (event.pointerType === "mouse" || event.pointerType === "pen") setHovering(true);
           }}
@@ -210,7 +212,13 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
           {count > 1 ? (
             <div className="project-preview-controls" role="group" aria-label="Choose a screen to preview">
               <span className="project-preview-label" aria-live={manual ? "polite" : "off"}>
-                {current?.label}
+                <span className="project-preview-count">
+                  {String(active + 1).padStart(2, "0")}
+                  <span aria-hidden="true">/</span>
+                  <span className="visually-hidden"> of </span>
+                  {String(count).padStart(2, "0")}
+                </span>
+                <span className="project-preview-name">{current?.label}</span>
               </span>
               <span className="project-preview-dots">
                 {slides.map((slide, index) => (

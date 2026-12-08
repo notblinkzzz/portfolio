@@ -1,0 +1,323 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import type { ProjectFilm as Film } from "@/types/content";
+import { ArrowUpRightIcon, CloseIcon, ExpandIcon, PauseIcon, PlayIcon } from "@/components/Icon";
+
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+/** The smaller encode is served here; keep in step with the layout's own breakpoint. */
+const MOBILE_SOURCE_MEDIA = "(max-width: 900px)";
+const IN_VIEW_THRESHOLD = 0.6;
+
+type ProjectFilmProps =
+  | { film: Film; variant: "hero" }
+  | { film: Film; variant: "preview"; href: string; linkLabel: string };
+
+/** null = no choice yet (autoplay rules apply); otherwise the visitor's last explicit choice. */
+type Choice = "play" | "pause" | null;
+
+/**
+ * Silent product film (no audio track).
+ * - Autoplays muted and loops while at least 60% visible; pauses off screen and in hidden tabs.
+ * - A visible Pause/Play button (WCAG 2.2.2); an explicit pause sticks until the visitor plays again.
+ * - Reduced motion: never autoplays; the poster shows until the visitor presses Play.
+ * - "hero": chapter rail that seeks the film and tracks playback, plus a full-size dialog with controls.
+ * - "preview": the film and CTA are one link to the case study; the toggle sits outside the link.
+ */
+export function ProjectFilm(props: ProjectFilmProps) {
+  const { film, variant } = props;
+  const { chapters } = film;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialogVideoRef = useRef<HTMLVideoElement>(null);
+  const chapterRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const descriptionId = useId();
+  const dialogTitleId = useId();
+  const [reduced, setReduced] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [choice, setChoice] = useState<Choice>(null);
+  const [playing, setPlaying] = useState(false);
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    const query = window.matchMedia(REDUCED_MOTION_QUERY);
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const latest = entries[entries.length - 1];
+        setInView(latest.intersectionRatio >= IN_VIEW_THRESHOLD);
+        // Fully off screen: stop even a film the visitor started while it was partly visible.
+        if (!latest.isIntersecting) videoRef.current?.pause();
+      },
+      { threshold: [0, IN_VIEW_THRESHOLD] },
+    );
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const update = () => setPageVisible(document.visibilityState !== "hidden");
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+
+  const wantPlay = inView && pageVisible && !dialogOpen && (choice === "play" || (choice === null && !reduced));
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    // React sets `muted` as a property only after hydration; autoplay policies need it before play().
+    video.muted = true;
+    if (wantPlay) {
+      video.play().catch(() => setPlaying(false));
+    } else {
+      video.pause();
+    }
+  }, [wantPlay]);
+
+  // Chapter state: the active index re-renders; per-chapter progress is written straight to CSS.
+  const syncChapters = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const time = video.currentTime;
+    const end = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : film.duration;
+    let index = 0;
+    chapters.forEach((chapter, i) => {
+      if (time >= chapter.start) index = i;
+      const stop = chapters[i + 1]?.start ?? end;
+      const progress = Math.min(1, Math.max(0, (time - chapter.start) / (stop - chapter.start)));
+      chapterRefs.current[i]?.style.setProperty("--progress", progress.toFixed(3));
+    });
+    setActive((current) => (current === index ? current : index));
+  }, [chapters, film.duration]);
+
+  // Smooth chapter bars while the hero film plays (timeupdate alone ticks only ~4 times a second).
+  useEffect(() => {
+    if (!playing || variant !== "hero") return;
+    let frame = 0;
+    const tick = () => {
+      syncChapters();
+      frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [playing, variant, syncChapters]);
+
+  function play() {
+    setChoice("play");
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = true;
+    video.play().catch(() => setPlaying(false));
+  }
+
+  function pause() {
+    setChoice("pause");
+    videoRef.current?.pause();
+  }
+
+  function seek(index: number) {
+    const video = videoRef.current;
+    const chapter = chapters[index];
+    if (!video || !chapter) return;
+    video.currentTime = chapter.start;
+    syncChapters();
+    play();
+  }
+
+  function handleChapterKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const next = (index + (event.key === "ArrowRight" ? 1 : -1) + chapters.length) % chapters.length;
+    seek(next);
+    chapterRefs.current[next]?.focus();
+  }
+
+  // Full-size dialog (hero only): carries the current time across in both directions.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const handleClose = () => {
+      document.documentElement.removeAttribute("data-dialog-open");
+      const big = dialogVideoRef.current;
+      const inline = videoRef.current;
+      if (big) {
+        big.pause();
+        if (inline && Number.isFinite(big.currentTime)) inline.currentTime = big.currentTime;
+      }
+      setDialogOpen(false);
+    };
+    dialog.addEventListener("close", handleClose);
+    return () => {
+      dialog.removeEventListener("close", handleClose);
+      document.documentElement.removeAttribute("data-dialog-open");
+    };
+  }, []);
+
+  function openDialog() {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open) return;
+    setDialogOpen(true);
+    document.documentElement.setAttribute("data-dialog-open", "true");
+    dialog.showModal();
+    const big = dialogVideoRef.current;
+    if (big) {
+      big.muted = true;
+      big.currentTime = videoRef.current?.currentTime ?? 0;
+      big.play().catch(() => undefined);
+    }
+  }
+
+  function closeDialog() {
+    dialogRef.current?.close();
+  }
+
+  const state = playing ? "playing" : "paused";
+  const toggleLabel = playing ? "Pause film" : "Play film";
+  const ToggleIcon = playing ? PauseIcon : PlayIcon;
+
+  const video = (className: string, describe: boolean) => (
+    <video
+      ref={videoRef}
+      className={className}
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      poster={film.poster}
+      width={film.width}
+      height={film.height}
+      aria-label={describe ? film.label : undefined}
+      aria-describedby={describe ? descriptionId : undefined}
+      aria-hidden={describe ? undefined : true}
+      tabIndex={-1}
+      disablePictureInPicture
+      onPlay={() => setPlaying(true)}
+      onPause={() => setPlaying(false)}
+      onTimeUpdate={syncChapters}
+      onSeeked={syncChapters}
+    >
+      <source src={film.srcMobile} type="video/mp4" media={MOBILE_SOURCE_MEDIA} />
+      <source src={film.src} type="video/mp4" />
+    </video>
+  );
+
+  if (variant === "preview") {
+    return (
+      <div className="project-preview project-film-preview" data-variant="featured" data-reveal="media" data-line-reveal="off">
+        <div ref={rootRef} className="project-preview-stage" data-playing={state}>
+          <Link href={props.href} className="project-preview-media" aria-label={props.linkLabel}>
+            <span className="project-preview-frame">{video("project-preview-video", false)}</span>
+            <span className="project-preview-action">
+              View capstone project <span className="project-preview-action-icon" aria-hidden="true"><ArrowUpRightIcon /></span>
+            </span>
+          </Link>
+          <div className="project-preview-controls" role="group" aria-label="Film playback">
+            <span className="project-preview-label">{chapters[active]?.label}</span>
+            <button
+              type="button"
+              className="project-preview-dot project-film-toggle"
+              aria-label={toggleLabel}
+              onClick={playing ? pause : play}
+            >
+              <ToggleIcon />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="case-film" data-reveal="media" data-line-reveal="off" data-playing={state}>
+      <div ref={rootRef} className="case-film-frame">
+        {video("case-film-video", true)}
+        <button type="button" className="case-film-pill case-film-toggle" aria-label={toggleLabel} onClick={playing ? pause : play}>
+          <ToggleIcon />
+          <span aria-hidden="true">{playing ? "Pause" : "Play"}</span>
+        </button>
+        <button
+          type="button"
+          className="case-film-pill case-film-expand"
+          aria-haspopup="dialog"
+          aria-label="Expand film"
+          onClick={openDialog}
+        >
+          <span aria-hidden="true">Expand</span>
+          <ExpandIcon />
+        </button>
+      </div>
+
+      <ol className="case-film-chapters" aria-label="Film chapters" style={{ "--chapters": chapters.length } as CSSProperties}>
+        {chapters.map((chapter, index) => (
+          <li key={chapter.label}>
+            <button
+              ref={(element) => {
+                chapterRefs.current[index] = element;
+              }}
+              type="button"
+              className="case-film-chapter"
+              aria-current={index === active ? "step" : undefined}
+              tabIndex={index === active ? 0 : -1}
+              onClick={() => seek(index)}
+              onKeyDown={(event) => handleChapterKeyDown(event, index)}
+            >
+              <span className="case-film-bar" aria-hidden="true"><span /></span>
+              <span className="case-film-chapter-number">{String(index + 1).padStart(2, "0")}</span>{" "}
+              <span className="case-film-chapter-label">{chapter.label}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      <p id={descriptionId} className="visually-hidden">{film.description}</p>
+
+      <dialog
+        ref={dialogRef}
+        className="cert-dialog case-film-dialog"
+        data-wide="true"
+        aria-labelledby={dialogTitleId}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeDialog();
+        }}
+      >
+        <div className="cert-dialog-panel">
+          <div className="cert-dialog-bar">
+            <p id={dialogTitleId} className="cert-dialog-title">{film.label}</p>
+            <button type="button" className="cert-dialog-close text-button" onClick={closeDialog} autoFocus>
+              Close <CloseIcon />
+            </button>
+          </div>
+          <video
+            ref={dialogVideoRef}
+            className="case-film-dialog-video"
+            controls
+            muted
+            loop
+            playsInline
+            preload="none"
+            poster={film.poster}
+            width={film.width}
+            height={film.height}
+            aria-describedby={descriptionId}
+          >
+            <source src={film.src} type="video/mp4" />
+          </video>
+        </div>
+      </dialog>
+    </div>
+  );
+}

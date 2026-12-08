@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ArrowRightIcon } from "@/components/Icon";
 import { PageIntro } from "@/components/PageIntro";
 import { ProjectPreview } from "@/components/ProjectPreview";
-import { StackScroller } from "@/components/StackScroller";
 import { WordCascade } from "@/components/WordCascade";
 import { projects } from "@/content/projects";
 
@@ -34,7 +33,17 @@ export default function ProjectsPage() {
             <div>
               <dt>Stack</dt>
               <dd>
-                <StackScroller items={project.stackHighlights} label="Tech stack (scrolls sideways)" />
+                {/* The whole stack wraps onto as many lines as it needs: nothing hidden, no sideways scroll. */}
+                <ul className="project-card-stack">
+                  {project.stackHighlights.map((item, index) => (
+                    <li key={item}>
+                      {item}
+                      {index < project.stackHighlights.length - 1 ? (
+                        <span className="project-card-stack-sep" aria-hidden="true">·</span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
               </dd>
             </div>
           </dl>

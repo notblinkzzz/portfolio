@@ -1079,6 +1079,9 @@ html[data-reveal-ready="true"] .reveal-lw {
 }
 
 .project-preview-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   text-transform: uppercase;
   font-size: 0.58rem;
   font-weight: 700;
@@ -1108,13 +1111,50 @@ html[data-reveal-ready="true"] .reveal-lw {
   filter: none;
 }
 
+.project-preview-count {
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* Each dot is a progress segment: the active one fills over the autoplay interval while playing. */
 .project-preview-dot span {
+  position: relative;
   display: block;
   width: 12px;
   height: 2px;
+  overflow: hidden;
   border-radius: 999px;
   background: rgba(242, 241, 237, 0.4);
   transition: width 260ms ease, background-color 260ms ease;
+}
+
+.project-preview-dot span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.project-preview-dot[aria-pressed="true"] span::after {
+  transform: scaleX(1);
+}
+
+.project-preview-stage[data-playing="true"] .project-preview-dot[aria-pressed="true"] span::after {
+  animation: preview-fill var(--autoplay-ms, 3200ms) linear both;
+}
+
+@keyframes preview-fill {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
 }
 
 .project-preview-dot:hover span {
@@ -1123,7 +1163,7 @@ html[data-reveal-ready="true"] .reveal-lw {
 
 .project-preview-dot[aria-pressed="true"] span {
   width: 18px;
-  background: #f2f1ed;
+  color: #f2f1ed;
 }
 
 .project-preview-dot:focus-visible {
@@ -1415,44 +1455,10 @@ html[data-reveal-ready] [data-reveal="media"][data-reveal-from="above"]:not([dat
 }
 
 /* Stack: one line that scrolls sideways; the edge with more content fades out. */
-.stack-scroller {
-  --fade-start: 0px;
-  --fade-end: 0px;
-  min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  cursor: grab;
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
-}
-
-.stack-scroller::-webkit-scrollbar {
-  display: none;
-}
-
-.stack-scroller[data-fade-start="true"] {
-  --fade-start: 40px;
-}
-
-.stack-scroller[data-fade-end="true"] {
-  --fade-end: 64px;
-}
-
-.stack-scroller[data-dragging="true"] {
-  cursor: grabbing;
-  user-select: none;
-}
-
-.stack-scroller:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 4px;
-}
-
 .project-card-stack {
   display: flex;
-  flex-wrap: nowrap;
-  width: max-content;
+  flex-wrap: wrap;
+  row-gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1609,6 +1615,17 @@ section.case-section .case-section-head h2 {
   letter-spacing: -0.06em;
 }
 
+@media (min-width: 901px) {
+  /* Five figures: three per row, with the numbers sized to fit a third of the width. */
+  .case-results-band dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .case-results-band dt {
+    font-size: clamp(2.8rem, 4.6vw, 5rem);
+  }
+}
+
 .case-results-band dd {
   max-width: 32ch;
   margin: 14px 0 0;
@@ -1687,22 +1704,64 @@ section.case-section .case-section-head h2 {
   text-transform: uppercase;
 }
 
-/* Landing page leads at 2/3 width; the other two screens stack on the right. */
-.case-gallery {
+/* Journey gallery: one row per step (label + that step's screens), in the film's chapter order. */
+.case-journey {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+}
+
+.case-journey-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.3fr) minmax(0, 1fr);
+  gap: clamp(16px, 2.3vw, 36px);
+  padding-block: clamp(22px, 2.6vw, 36px);
+  border-top: 1px solid var(--line);
+}
+
+.case-journey-row:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.case-journey-step {
+  margin: 0;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  filter: none;
+  text-shadow: none;
+}
+
+.case-journey-step span {
+  margin-right: 6px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.case-journey-shots {
+  display: grid;
+  grid-template-columns: repeat(var(--shots, 1), minmax(0, 1fr));
   align-items: start;
-  gap: clamp(24px, 3vw, 44px) clamp(18px, 2.3vw, 36px);
+  gap: clamp(16px, 2vw, 28px);
+}
+
+.case-journey-row[data-count="2"] .case-journey-shots {
+  --shots: 2;
+}
+
+.case-journey-row[data-count="3"] .case-journey-shots {
+  --shots: 3;
+}
+
+/* A lone screen (Dashboard) spans two of three columns so it doesn't dwarf its neighbours. */
+.case-journey-row[data-count="1"] .case-journey-shots {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
 
 .case-shot {
   min-width: 0;
   margin: 0;
-}
-
-.case-shot[data-featured="true"] {
-  grid-column: 1;
-  grid-row: 1 / span 2;
 }
 
 /* A button that opens the full screenshot in an in-page viewer, framed as a minimal browser window. */
@@ -1763,7 +1822,9 @@ section.case-section .case-section-head h2 {
 }
 
 .case-shot-frame:hover .case-shot-hint,
-.case-shot-frame:focus-visible .case-shot-hint {
+.case-shot-frame:focus-visible .case-shot-hint,
+.case-poster-frame:hover .case-shot-hint,
+.case-poster-frame:focus-visible .case-shot-hint {
   opacity: 1;
 }
 
@@ -1858,12 +1919,6 @@ section.case-section .case-section-head h2 {
     margin-bottom: clamp(16px, 2.4vh, 28px);
   }
 
-  .case-gallery {
-    /* Shots are ~16:9, so the right column's height tracks the gallery width; cap the width by the screen height. */
-    max-width: max(720px, calc(260svh - 900px));
-    gap: clamp(16px, 2.4vh, 28px) clamp(18px, 2.3vw, 36px);
-  }
-
   .case-shot figcaption {
     padding-top: 10px;
   }
@@ -1894,6 +1949,500 @@ section.case-section .case-section-head h2 {
 
   .case-hero .scroll-cue {
     margin-top: 12px;
+  }
+}
+
+/* ── Journey gallery viewer and poster ───────────────────────── */
+
+.case-gallery-bar {
+  align-items: center;
+}
+
+.case-gallery-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.case-gallery-count {
+  color: var(--muted);
+  font-size: 0.78em;
+  font-variant-numeric: tabular-nums;
+}
+
+.case-gallery-nav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.case-gallery-arrow {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+
+.case-gallery-arrow:hover {
+  border-color: var(--ink);
+  color: var(--canvas);
+  background: var(--ink);
+}
+
+.case-gallery-arrow:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.case-gallery-arrow-back {
+  transform: rotate(180deg);
+}
+
+.case-gallery-nav .cert-dialog-close {
+  margin-left: 8px;
+}
+
+.case-gallery-stage {
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.case-gallery-dialog .cert-dialog-image {
+  max-height: calc(92svh - 140px);
+}
+
+.case-gallery-caption {
+  max-width: 72ch;
+  margin: 12px auto 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Project and research posters side by side; one column on phones. */
+.case-poster-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 380px));
+  gap: clamp(24px, 3vw, 48px);
+  align-items: start;
+}
+
+.case-poster-figure {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+}
+
+.case-poster-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  box-shadow: 0 24px 64px color-mix(in srgb, #000 24%, transparent);
+  cursor: zoom-in;
+}
+
+.case-poster-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.case-poster-frame:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.case-poster-figure figcaption {
+  display: grid;
+  gap: 4px;
+  max-width: 40ch;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.case-poster-figure figcaption strong {
+  color: var(--ink);
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  filter: none;
+  text-shadow: none;
+}
+
+@media (max-width: 900px) {
+  .case-journey-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}
+
+@media (max-width: 680px) {
+  /* Phones: multi-screen steps become a sideways snap row, so ten screens don't make a very long page. */
+  .case-journey-row[data-count="2"] .case-journey-shots,
+  .case-journey-row[data-count="3"] .case-journey-shots {
+    display: flex;
+    gap: 14px;
+    margin-inline: calc(-1 * clamp(18px, 2.3vw, 36px));
+    padding-inline: clamp(18px, 2.3vw, 36px);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: clamp(18px, 2.3vw, 36px);
+    scrollbar-width: none;
+  }
+
+  .case-journey-row[data-count="2"] .case-shot,
+  .case-journey-row[data-count="3"] .case-shot {
+    flex: 0 0 86%;
+    scroll-snap-align: start;
+  }
+
+  .case-journey-row[data-count="1"] .case-journey-shots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .case-poster-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .case-gallery-title {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .case-gallery-arrow {
+    width: 36px;
+    height: 36px;
+  }
+
+  .case-gallery-nav .cert-dialog-close {
+    margin-left: 2px;
+  }
+}
+
+/* ── Product film (case-study split hero + Home preview) ───────── */
+
+.case-film {
+  min-width: 0;
+  margin-top: clamp(28px, 4vw, 48px);
+}
+
+.case-film-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: #07111f;
+  box-shadow: 0 24px 64px color-mix(in srgb, #000 28%, transparent);
+  isolation: isolate;
+}
+
+.case-film-video,
+.project-preview-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.project-preview-video {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+}
+
+/* Light bottom gradient keeps the pills legible on bright frames. */
+.case-film-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 62% 0 0;
+  background: linear-gradient(180deg, transparent, rgba(2, 7, 15, 0.55));
+  pointer-events: none;
+}
+
+.case-film-pill {
+  position: absolute;
+  z-index: 3;
+  bottom: clamp(12px, 1.4vw, 20px);
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 13px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  color: #f2f1ed;
+  background: rgba(5, 9, 16, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  text-transform: uppercase;
+  font-size: 0.6rem;
+  font-weight: 850;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  cursor: pointer;
+  filter: none;
+  text-shadow: none;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    color 250ms ease,
+    background-color 250ms ease,
+    border-color 250ms ease;
+}
+
+/* 44px tap area around the 32px pill. */
+.case-film-pill::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.case-film-pill .icon {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.case-film-toggle {
+  left: clamp(12px, 1.4vw, 20px);
+}
+
+.case-film-expand {
+  right: clamp(12px, 1.4vw, 20px);
+}
+
+.case-film-pill:hover,
+.case-film-pill:focus-visible {
+  border-color: #f2f1ed;
+  color: #080808;
+  background: #f2f1ed;
+}
+
+.case-film-pill:focus-visible {
+  outline: 2px solid #f2f1ed;
+  outline-offset: 3px;
+}
+
+/* Chapter rail: one segment per chapter; the bar fills as the film plays (--progress, 0–1). */
+.case-film-chapters {
+  display: grid;
+  grid-template-columns: repeat(var(--chapters, 5), minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 14px);
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.case-film-chapter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 8px 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 0;
+  border: 0;
+  color: var(--muted);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  filter: none;
+  text-shadow: none;
+  transition: color 200ms ease;
+}
+
+.case-film-chapter:hover,
+.case-film-chapter[aria-current="step"] {
+  color: var(--ink);
+}
+
+.case-film-chapter:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.case-film-bar {
+  grid-column: 1 / -1;
+  display: block;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.case-film-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left center;
+}
+
+.case-film-chapter-number,
+.case-film-chapter-label {
+  text-transform: uppercase;
+  font-size: 0.62rem;
+  font-weight: 850;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  -webkit-font-smoothing: antialiased;
+}
+
+.case-film-chapter-number {
+  opacity: 0.6;
+}
+
+.case-film-dialog-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(92svh - 96px);
+  border-radius: 10px;
+  background: #000;
+}
+
+/* Home preview: the film fills the same frame the carousel uses, at its native 16:9. */
+.project-film-preview .project-preview-frame {
+  aspect-ratio: 16 / 9;
+}
+
+.project-film-toggle {
+  color: inherit;
+}
+
+.project-film-toggle .icon {
+  width: 11px;
+  height: 11px;
+}
+
+.project-film-toggle:hover {
+  opacity: 0.75;
+}
+
+@media (min-width: 681px) and (max-width: 1099px) {
+  /* Tablet: title, film, then summary and role, at natural height. */
+  .case-hero[data-film] {
+    grid-template-rows: auto auto auto auto auto;
+    min-height: 0;
+  }
+
+  .case-hero[data-film] .case-intro {
+    align-self: start;
+  }
+}
+
+@media (min-width: 1100px) {
+  /* Split hero: text column on the left, the film and its chapters on the right, one screen tall. */
+  .case-hero[data-film] {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: clamp(40px, 4.5vw, 96px);
+  }
+
+  .case-hero[data-film] h1 {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: clamp(4rem, 6.6vw, 8.6rem);
+  }
+
+  .case-hero[data-film] .case-meta {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .case-hero[data-film] .case-intro {
+    grid-column: 1;
+    grid-row: 3;
+    /* Bottom-aligned with the chapter rail on the right. */
+    align-self: end;
+    max-width: 40rem;
+    margin: clamp(24px, 3.5vh, 44px) 0 0;
+    font-size: clamp(1.08rem, 1.35vw, 1.45rem);
+  }
+
+  .case-hero[data-film] .case-role {
+    margin-top: clamp(18px, 2.6vh, 30px);
+  }
+
+  .case-hero[data-film] .case-role p:last-child {
+    font-size: clamp(0.98rem, 1.05vw, 1.15rem);
+  }
+
+  .case-hero[data-film] .scroll-cue {
+    grid-column: 1;
+    grid-row: 4;
+  }
+
+  .case-hero[data-film] .case-film {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: end;
+    /* Keep film + chapters inside the first screen on short desktop windows. */
+    width: min(100%, calc((100svh - 62px - 190px) * 16 / 9));
+    justify-self: end;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 680px) {
+  .case-film-frame {
+    border-radius: 12px;
+  }
+
+  .case-film-pill {
+    height: 28px;
+    padding: 0 11px;
+    font-size: 0.56rem;
+  }
+
+  .case-film-pill::before {
+    inset: -8px;
+  }
+
+  .case-film-chapters {
+    gap: 6px;
+  }
+
+  .case-film-chapter {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  /* Sentence case is narrower, so each word fits its column down to 320px. */
+  .case-film-chapter-label {
+    text-transform: none;
+    font-size: 0.66rem;
+    font-weight: 750;
+    letter-spacing: 0;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .case-film-pill {
+    background: rgba(5, 9, 16, 0.86);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 
@@ -2535,8 +3084,7 @@ section.case-section .case-section-head h2 {
     grid-template-columns: 1fr;
   }
 
-  .case-pending,
-  .case-gallery {
+  .case-pending {
     grid-template-columns: 1fr;
   }
 
@@ -2597,7 +3145,27 @@ section.case-section .case-section-head h2 {
   }
 
   .project-preview-stage .project-preview-dot[aria-pressed="true"] span {
-    background: var(--ink);
+    color: var(--ink);
+  }
+
+  /* Six segments and the CTA don't fit one phone row: the picker sits right under the screenshot,
+     the CTA on the row below. The screen name is read but not shown; the counter stays. */
+  .project-preview[data-variant="index"] .project-preview-media {
+    padding-bottom: 84px;
+  }
+
+  .project-preview[data-variant="index"] .project-preview-stage .project-preview-controls {
+    bottom: 42px;
+  }
+
+
+  .project-preview-stage .project-preview-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .project-preview-stage .project-preview-dot:focus-visible {
@@ -2622,11 +3190,6 @@ section.case-section .case-section-head h2 {
     border-color: var(--ink);
     color: var(--canvas);
     background: var(--ink);
-  }
-
-  .case-shot[data-featured="true"] {
-    grid-column: 1;
-    grid-row: auto;
   }
 
   .case-shot-chrome {
@@ -2737,6 +3300,10 @@ section.case-section .case-section-head h2 {
   .project-preview-action:hover .project-preview-action-icon,
   .project-preview-media:focus-visible .project-preview-action-icon {
     transform: none;
+  }
+
+  .project-preview-stage[data-playing="true"] .project-preview-dot[aria-pressed="true"] span::after {
+    animation: none;
   }
 
   .scroll-cue-line {

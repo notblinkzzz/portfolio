@@ -565,7 +565,7 @@ test("Tourly Yours case study presents approved ownership, technology, and media
   await expect(page.getByText(/the mobile app itself was built by my teammates/i)).toBeVisible();
   await expect(page.locator(".case-meta")).toContainText("2025–2026");
   await expect(page.getByRole("heading", { level: 3, name: "AI-assisted planning" })).toBeVisible();
-  await expect(page.locator(".case-shot")).toHaveCount(3);
+  await expect(page.locator(".case-shot")).toHaveCount(10);
   await expect(page.locator(".case-shot figcaption").getByText("Traveler dashboard with itinerary summaries and featured destinations from across CALABARZON.")).toBeVisible();
   await expect(page.getByText(/test-account|development records/i)).toHaveCount(0);
   await expect(page.getByText(/public narrative pending review/i)).toHaveCount(0);
@@ -587,8 +587,12 @@ test("case study leads with the product, results, then six unnumbered sections",
   expect(order.results).toBeLessThan(order.built);
   // Results, worded as on the CV.
   const band = page.getByRole("region", { name: "Results" });
-  await expect(band.locator("dt")).toHaveText(["4.57/5.00", "128"]);
-  await expect(band).toContainText("50 evaluation participants");
+  await expect(band.locator("dt")).toHaveText(["4.57/5.00", "4.62/5.00", "100%", "50", "128"]);
+  await expect(band).toContainText("all 8 modules passed");
+  await expect(band).toContainText("42 travelers, 5 IT professionals, and 3 travel agency representatives");
+  await expect(band).not.toContainText("18 modules");
+  // Every figure fits its column.
+  expect(await band.locator("dt").evaluateAll((items) => items.every((item) => item.scrollWidth <= item.clientWidth + 1))).toBe(true);
   // No section numbers: each heading starts its column.
   await expect(page.locator(".case-section .case-section-head .micro-label")).toHaveCount(0);
   await expect(page.locator(".contribution-label")).toHaveText(["Web app", "REST API", "AI itineraries", "Shared API", "Integrations"]);
@@ -600,7 +604,7 @@ test("case study leads with the product, results, then six unnumbered sections",
   await expect(page.locator(".inline-cta").getByRole("link", { name: /Get in touch/ })).toHaveAttribute("href", "/contact");
   if (!isMobile) {
     // Desktop: the heading sits in the left column and stays in view while reading.
-    const section = page.locator(".case-section").nth(2);
+    const section = page.locator(".case-section:not(.case-poster)").nth(2);
     const head = section.locator(".case-section-head");
     await expect(head).toHaveCSS("position", "sticky");
     const headBox = (await head.boundingBox())!;
@@ -628,24 +632,31 @@ test("case study intro fills the first screen on laptop and desktop", async ({ p
   await expect.poll(() => page.evaluate(() => Math.round(document.querySelector("#screens")!.getBoundingClientRect().top))).toBeLessThanOrEqual(64);
 });
 
-test("case study screens fit one desktop screen and sections use a narrow heading column", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Desktop viewports only.");
-  for (const size of [{ width: 1910, height: 956 }, { width: 1440, height: 900 }, { width: 1280, height: 800 }]) {
-    await page.setViewportSize(size);
-    await page.goto("/projects/tourly-yours");
-    const fit = await page.evaluate(() => {
-      document.documentElement.style.scrollBehavior = "auto";
-      const screens = document.querySelector("#screens")!;
-      window.scrollTo(0, screens.getBoundingClientRect().top + window.scrollY - 62);
-      const captions = [...document.querySelectorAll(".case-shot figcaption")];
-      const frames = [...document.querySelectorAll(".case-shot-frame")].map((element) => element.getBoundingClientRect().width);
-      return { bottom: Math.max(...captions.map((element) => element.getBoundingClientRect().bottom)), height: window.innerHeight, ratio: frames[0] / frames[1] };
-    });
-    expect(fit.bottom).toBeLessThanOrEqual(fit.height);
-    expect(fit.ratio).toBeGreaterThan(1.7);
-    expect(fit.ratio).toBeLessThan(2.3);
+test("case study screens form a journey, one row per step, and sections use a narrow heading column", async ({ page, isMobile }) => {
+  await page.goto("/projects/tourly-yours");
+  await expect(page.locator(".case-journey-step")).toHaveText([
+    "01 Arrive",
+    "02 Traveler profile",
+    "03 Dashboard",
+    "04 Plan with AI",
+    "05 Itinerary",
+  ]);
+  const perRow = await page.locator(".case-journey-row").evaluateAll((rows) => rows.map((row) => row.querySelectorAll(".case-shot").length));
+  expect(perRow).toEqual([2, 3, 1, 2, 2]);
+  await expect(page.locator(".case-shot figcaption > span")).toHaveText(["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (isMobile) {
+    // Phones: multi-screen steps scroll sideways instead of stacking.
+    await expect(page.locator(".case-journey-row").nth(1).locator(".case-journey-shots")).toHaveCSS("overflow-x", "auto");
+    return;
   }
-  const section = page.locator(".case-section").first();
+  // Desktop: the step label sits left of its screens, and a row's screens share one line.
+  const row = page.locator(".case-journey-row").nth(1);
+  const label = (await row.locator(".case-journey-step").boundingBox())!;
+  const shots = await row.locator(".case-shot-frame").evaluateAll((frames) => frames.map((frame) => frame.getBoundingClientRect().toJSON()));
+  expect(label.x + label.width).toBeLessThan(shots[0].left);
+  expect(Math.abs(shots[0].top - shots[2].top)).toBeLessThan(2);
+  const section = page.locator(".case-section:not(.case-poster)").first();
   const head = (await section.locator(".case-section-head").boundingBox())!;
   const body = (await section.locator(".contribution-list").boundingBox())!;
   expect(head.width / body.width).toBeGreaterThan(0.4);
@@ -661,21 +672,12 @@ test("case study Screens and Results labels are crisp", async ({ page }) => {
   }
 });
 
-test("case study screenshots open in an in-page viewer", async ({ page, isMobile }) => {
+test("case study screenshots open in an in-page viewer", async ({ page }) => {
   await page.goto("/projects/tourly-yours");
   const frames = page.locator(".case-shot-frame");
-  await expect(frames).toHaveCount(3);
+  await expect(frames).toHaveCount(10);
   await expect(frames.first().locator(".case-shot-chrome")).toHaveCount(1);
   await expect(page.locator(".case-shot-frame[href], .case-gallery a")).toHaveCount(0);
-  if (!isMobile) {
-    const boxes = await frames.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().toJSON()));
-    // Landing page takes about two thirds; dashboard and sign-in stack in the right column.
-    expect(boxes[0].width / boxes[1].width).toBeGreaterThan(1.7);
-    expect(boxes[0].width / boxes[1].width).toBeLessThan(2.3);
-    expect(Math.abs(boxes[1].left - boxes[2].left)).toBeLessThan(2);
-    expect(boxes[2].top).toBeGreaterThan(boxes[1].bottom);
-    expect(boxes[1].left).toBeGreaterThan(boxes[0].right);
-  }
   const trigger = page.getByRole("button", { name: /View full screenshot: Traveler dashboard/ });
   await trigger.scrollIntoViewIfNeeded();
   await trigger.click();
@@ -687,6 +689,160 @@ test("case study screenshots open in an in-page viewer", async ({ page, isMobile
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
+});
+
+test("the screenshot viewer steps through all ten screens", async ({ page }) => {
+  await page.goto("/projects/tourly-yours");
+  const second = page.getByRole("button", { name: /View full screenshot: Sign-in page/ });
+  await second.scrollIntoViewIfNeeded();
+  await second.click();
+  const dialog = page.locator(".case-gallery-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator(".case-gallery-count")).toHaveText("02 / 10");
+  await dialog.getByRole("button", { name: "Next screen" }).click();
+  await expect(dialog.locator(".case-gallery-count")).toHaveText("03 / 10");
+  await expect(dialog.locator(".case-gallery-title")).toContainText("Traveler profile");
+  await expect(dialog.getByRole("img")).toHaveAttribute("alt", /Travel style/);
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(dialog.locator(".case-gallery-count")).toHaveText("10 / 10");
+  await expect(page.getByRole("dialog", { name: /The day plan/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  // Focus lands on the thumbnail of the screen last shown.
+  await expect(page.getByRole("button", { name: /View full screenshot: The day plan/ })).toBeFocused();
+});
+
+test("the project and research posters sit side by side and open full size", async ({ page, isMobile }) => {
+  await page.goto("/projects/tourly-yours");
+  const section = page.getByRole("region", { name: "Exhibit posters" });
+  await expect(section).toBeVisible();
+  await expect(section.locator("figcaption strong")).toHaveText(["Project poster", "Research poster"]);
+  const order = await page.evaluate(() => ({
+    screens: document.querySelector("#screens")!.getBoundingClientRect().top,
+    poster: document.querySelector(".case-poster")!.getBoundingClientRect().top,
+    results: document.querySelector(".case-results-band")!.getBoundingClientRect().top,
+  }));
+  expect(order.screens).toBeLessThan(order.poster);
+  expect(order.poster).toBeLessThan(order.results);
+  const frames = await section.locator(".case-poster-frame").evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().toJSON()));
+  if (isMobile) expect(frames[1].top).toBeGreaterThan(frames[0].bottom);
+  else expect(Math.abs(frames[0].top - frames[1].top)).toBeLessThan(2);
+  for (const [name, alt] of [["Project poster", /four team members and two advisers/], ["Research poster", /Introduction, Objectives, Methodology/]] as const) {
+    const trigger = section.getByRole("button", { name: `View full poster: ${name}` });
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.click();
+    const dialog = page.getByRole("dialog", { name });
+    await expect(dialog).toBeVisible();
+    const image = dialog.getByRole("img");
+    await expect(image).toHaveAttribute("alt", alt);
+    await expect.poll(async () => {
+      const box = await image.boundingBox();
+      return box ? box.height > box.width && box.width > 0 : false;
+    }).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  }
+});
+
+const filmState = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((video: HTMLVideoElement) => ({ paused: video.paused, muted: video.muted, time: video.currentTime, src: video.currentSrc }));
+
+test("case study film autoplays silently beside the intro, with chapters, pause and a full-size view", async ({ page, isMobile }) => {
+  await page.goto("/projects/tourly-yours");
+  const film = page.locator(".case-film");
+  const video = ".case-film-video";
+  await expect(film.locator(video)).toHaveAttribute("poster", "/assets/videos/tourly-yours-film-poster.jpg");
+  await expect.poll(async () => (await filmState(page, video)).paused).toBe(false);
+  const state = await filmState(page, video);
+  expect(state.muted).toBe(true);
+  expect(state.src).toContain(isMobile ? "tourly-yours-film-720.mp4" : "tourly-yours-film.mp4");
+  await expect(page.locator(".case-film-video")).toHaveAttribute("aria-describedby", /.+/);
+
+  if (!isMobile) {
+    // Split hero: the film sits to the right of the summary, and the page still fits the first screen.
+    const intro = (await page.locator(".case-intro").boundingBox())!;
+    const box = (await film.boundingBox())!;
+    expect(box.x).toBeGreaterThan(intro.x + intro.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  }
+
+  // Chapters seek the film and follow playback.
+  const chapters = page.getByRole("list", { name: "Film chapters" }).getByRole("button");
+  await expect(chapters).toHaveText(["01 Landing", "02 Sign in", "03 Traveler profile", "04 Plan with AI", "05 Itinerary"]);
+  await chapters.nth(3).click();
+  await expect(chapters.nth(3)).toHaveAttribute("aria-current", "step");
+  expect((await filmState(page, video)).time).toBeGreaterThanOrEqual(12);
+  await page.keyboard.press("ArrowRight");
+  await expect(chapters.nth(4)).toBeFocused();
+  await expect(chapters.nth(4)).toHaveAttribute("aria-current", "step");
+
+  // Pause sticks.
+  await film.getByRole("button", { name: "Pause film" }).click();
+  await expect.poll(async () => (await filmState(page, video)).paused).toBe(true);
+  await page.waitForTimeout(600);
+  expect((await filmState(page, video)).paused).toBe(true);
+  await film.getByRole("button", { name: "Play film" }).click();
+  await expect.poll(async () => (await filmState(page, video)).paused).toBe(false);
+
+  // Full-size view in an in-page dialog; focus returns to the trigger.
+  const expand = film.getByRole("button", { name: "Expand film" });
+  await expand.click();
+  const dialog = page.getByRole("dialog", { name: "Tourly Yours walkthrough film" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("video")).toHaveAttribute("controls", "");
+  await expect(dialog.getByRole("button", { name: /Close/ })).toBeFocused();
+  expect((await filmState(page, video)).paused).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(expand).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("reduced motion shows the film poster until the visitor presses Play", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects/tourly-yours");
+  const video = ".case-film-video";
+  await page.waitForTimeout(1200);
+  expect((await filmState(page, video)).paused).toBe(true);
+  await page.locator(".case-film").getByRole("button", { name: "Play film" }).click();
+  await expect.poll(async () => (await filmState(page, video)).paused).toBe(false);
+});
+
+test("home preview plays the film in view and links to the case study", async ({ page }) => {
+  await page.goto("/");
+  const section = page.locator("#featured-work");
+  const video = "#featured-work .project-preview-video";
+  await expect(section.locator(".project-preview-dot[aria-pressed]")).toHaveCount(0);
+  await section.evaluate((element) => {
+    document.documentElement.style.scrollBehavior = "auto";
+    element.scrollIntoView({ block: "center", behavior: "instant" });
+  });
+  // Let the media reveal finish first: mid-slide the stage can dip below the 60% in-view line,
+  // which briefly pauses autoplay and flips the button to "Play" under the click.
+  const stageTop = () => section.locator(".project-preview-stage").evaluate((element) => element.getBoundingClientRect().top);
+  await expect
+    .poll(async () => {
+      const a = await stageTop();
+      await page.waitForTimeout(80);
+      return a === (await stageTop());
+    })
+    .toBe(true);
+  await expect.poll(async () => (await filmState(page, video)).paused).toBe(false);
+  // The toggle sits outside the link, so pausing never navigates.
+  const link = section.getByRole("link", { name: /View the full Tourly Yours capstone project/ });
+  await expect(link.getByRole("button")).toHaveCount(0);
+  await section.getByRole("button", { name: "Pause film" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect.poll(async () => (await filmState(page, video)).paused).toBe(true);
+  await expect(section.locator(".project-preview-label")).toHaveText(/Landing|Sign in|Traveler profile|Plan with AI|Itinerary/);
+  // Scrolled away, it stays paused; the link still opens the case study.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  expect((await filmState(page, video)).paused).toBe(true);
+  await link.scrollIntoViewIfNeeded();
+  await link.click({ position: { x: 200, y: 80 } });
+  await expect(page).toHaveURL(/\/projects\/tourly-yours$/);
 });
 
 test("featured capstone forms one complete desktop frame and a clean mobile stack", async ({ page }) => {
@@ -754,7 +910,15 @@ test("projects index uses the clean project preview", async ({ page }) => {
   await expect(page.getByText(/Less work shown/i)).toHaveCount(0);
   await expect(page.getByText(/One academic project receives/i)).toHaveCount(0);
   await expect(preview.locator(".project-preview-image").first()).toHaveAttribute("alt", /Tourly Yours landing page/i);
-  await expect(page.locator(".project-preview-dot")).toHaveCount(3);
+  await expect(page.locator(".project-preview-dot")).toHaveCount(6);
+  expect(await page.locator(".project-preview-dot").evaluateAll((dots) => dots.map((dot) => dot.getAttribute("aria-label")))).toEqual([
+    "Show Landing",
+    "Show Sign in",
+    "Show Traveler profile",
+    "Show Dashboard",
+    "Show Plan with AI",
+    "Show Itinerary",
+  ]);
   await expect(page.locator('[class*="crt-"]')).toHaveCount(0);
 });
 
@@ -768,14 +932,16 @@ test("projects entry is a one-screen card with facts beside the preview", async 
   await expect(facts).toContainText("React");
   await expect(facts).toContainText("Laravel");
   await expect(facts).not.toContainText("React 19");
-  // The full stack sits on one sideways-scrolling line that fades on the side with more.
-  const stack = card.locator(".stack-scroller");
+  // The full stack is visible at once: it wraps, with no sideways scroll or fade.
+  const stack = card.locator(".project-card-stack");
   await expect(stack.locator("li")).toHaveCount(14);
-  await expect(stack).toHaveAttribute("data-fade-start", "false");
-  await expect(stack).toHaveAttribute("data-fade-end", "true");
-  await stack.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
-  await expect(stack).toHaveAttribute("data-fade-start", "true");
-  await expect(stack).toHaveAttribute("data-fade-end", "false");
+  const clipped = await stack.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return [...element.querySelectorAll("li")].filter((item) => item.getBoundingClientRect().right > box.right + 1).length;
+  });
+  expect(clipped).toBe(0);
+  expect(await stack.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  await expect(card.locator(".stack-scroller")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(card.getByRole("link", { name: /Read the case study/ })).toHaveAttribute("href", "/projects/tourly-yours");
   await expect(card.getByText(/Private, client-owned repository/)).toHaveCount(0);
@@ -792,26 +958,29 @@ test("projects entry is a one-screen card with facts beside the preview", async 
   expect(preview!.x).toBeGreaterThan(copy!.x + copy!.width);
 });
 
+// The screenshot carousel lives on /projects; Home plays the product film (2026-12-09).
 const pressedDot = (page: Page) =>
-  page.locator('#featured-work .project-preview-dot[aria-pressed="true"]').getAttribute("aria-label");
+  page.locator('.project-card .project-preview-dot[aria-pressed="true"]').getAttribute("aria-label");
 
 test("preview dots switch screens without leaving the page", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/projects");
   const controls = page.getByRole("group", { name: "Choose a screen to preview" }).first();
   await controls.scrollIntoViewIfNeeded();
   const dots = controls.getByRole("button");
-  await expect(dots).toHaveCount(3);
+  await expect(dots).toHaveCount(6);
   await expect.poll(() => pressedDot(page)).toBe("Show Landing");
 
   await controls.getByRole("button", { name: "Show Dashboard" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/projects$/);
   await expect.poll(() => pressedDot(page)).toBe("Show Dashboard");
-  await expect(page.locator("#featured-work .project-preview-image").last()).toHaveAttribute("alt", /traveler dashboard/i);
-  await expect(controls.locator(".project-preview-label")).toHaveText("Dashboard");
+  await expect(page.locator(".project-card .project-preview-image").last()).toHaveAttribute("alt", /traveler dashboard/i);
+  await expect(controls.locator(".project-preview-name")).toHaveText("Dashboard");
+  await expect(controls.locator(".project-preview-count")).toHaveText("04/ of 06");
 
   await page.keyboard.press("ArrowRight");
-  await expect.poll(() => pressedDot(page)).toBe("Show Sign in");
-  await expect(controls.getByRole("button", { name: "Show Sign in" })).toBeFocused();
+  await expect.poll(() => pressedDot(page)).toBe("Show Plan with AI");
+  await expect(controls.getByRole("button", { name: "Show Plan with AI" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => pressedDot(page)).toBe("Show Landing");
 });
@@ -826,9 +995,9 @@ test("preview image still opens the case study", async ({ page }) => {
 
 test("preview autoplays in view, pauses on hover, and stops after a manual choice", async ({ page, isMobile }) => {
   test.skip(isMobile, "Hover pause is a fine-pointer interaction.");
-  await page.goto("/");
-  const preview = page.getByRole("link", { name: /View the full Tourly Yours capstone project/ });
-  const stage = page.locator("#featured-work .project-preview-stage");
+  await page.goto("/projects");
+  const preview = page.locator(".project-card").getByRole("link", { name: /View the full Tourly Yours capstone project/ });
+  const stage = page.locator(".project-card .project-preview-stage");
   const action = preview.locator(".project-preview-action");
   await preview.evaluate((element) => {
     document.documentElement.style.scrollBehavior = "auto";
@@ -870,30 +1039,32 @@ test("preview label and CTA text are crisp", async ({ page }) => {
 
 test("phones show the whole screenshot with the picker and CTA below it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["/", "/projects"]) {
+  // Home shows the 16:9 film; /projects shows the 3200×1814 screenshots.
+  for (const [path, media, ratio] of [["/", ".project-preview-video", 16 / 9], ["/projects", ".project-preview-image", 3200 / 1814]] as const) {
     await page.goto(path);
     const stage = page.locator(".project-preview-stage").first();
     await stage.scrollIntoViewIfNeeded();
     // Measured in one pass so the scroll-reveal transform can't shift boxes between reads.
-    const { frame, image, controls, action } = await stage.evaluate((el) => {
+    const { frame, image, controls, action } = await stage.evaluate((el, mediaSelector) => {
       const r = (selector: string) => {
         const { x, y, width, height } = el.querySelector(selector)!.getBoundingClientRect();
         return { x, y, width, height };
       };
       return {
         frame: r(".project-preview-frame"),
-        image: r(".project-preview-image"),
+        image: r(mediaSelector),
         controls: r(".project-preview-controls"),
         action: r(".project-preview-action"),
       };
-    });
-    // Native ~16:9 ratio (3200×1814), so object-fit: cover crops nothing.
-    expect(frame.width / frame.height).toBeCloseTo(3200 / 1814, 1);
-    expect(image.width / image.height).toBeCloseTo(3200 / 1814, 1);
+    }, media);
+    // Native ratio, so object-fit: cover crops nothing.
+    expect(frame.width / frame.height).toBeCloseTo(ratio, 1);
+    expect(image.width / image.height).toBeCloseTo(ratio, 1);
     // Both pills sit below the screenshot, never over it, and never over each other.
     expect(controls.y).toBeGreaterThanOrEqual(frame.y + frame.height);
     expect(action.y).toBeGreaterThanOrEqual(frame.y + frame.height);
-    expect(controls.x + controls.width).toBeLessThan(action.x);
+    // Side by side (Home film) or, for the six-screen carousel, picker above the CTA.
+    expect(controls.x + controls.width < action.x || controls.y + controls.height <= action.y).toBe(true);
     expect(action.x + action.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
   }
   // On the light canvas the CTA uses the theme ink, not white-on-glass.
@@ -902,14 +1073,14 @@ test("phones show the whole screenshot with the picker and CTA below it", async 
 });
 
 test("dashboard slide uses the short Dashboard label", async ({ page }) => {
-  await page.goto("/");
-  const dots = page.locator("#featured-work .project-preview-dot");
-  await expect(dots.nth(1)).toHaveAttribute("aria-label", "Show Dashboard");
+  await page.goto("/projects");
+  const dots = page.locator(".project-card .project-preview-dot");
+  await expect(dots.nth(3)).toHaveAttribute("aria-label", "Show Dashboard");
 });
 
 test("touch devices autoplay the preview carousel while it is in view", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Covered for desktop by the in-view autoplay test.");
-  await page.goto("/");
+  await page.goto("/projects");
   const preview = page.getByRole("link", { name: /View the full Tourly Yours capstone project/ });
   await preview.evaluate((element) => {
     document.documentElement.style.scrollBehavior = "auto";
@@ -1311,7 +1482,7 @@ test("certificate viewer opens, traps focus, closes on Escape, and restores focu
 
 test("reduced motion still autoplays and swipes the preview, and dots still work", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/projects");
   const preview = page.getByRole("link", { name: /View the full Tourly Yours capstone project/ });
   await preview.evaluate((element) => {
     document.documentElement.style.scrollBehavior = "auto";
@@ -1319,14 +1490,14 @@ test("reduced motion still autoplays and swipes the preview, and dots still work
   });
   await page.mouse.move(2, 2);
   await expect.poll(() => pressedDot(page), { timeout: 4500 }).not.toBe("Show Landing");
-  await expect(page.locator("#featured-work .project-preview-stage")).toHaveCSS("transform", "none");
+  await expect(page.locator(".project-card .project-preview-stage")).toHaveCSS("transform", "none");
   const controls = page.getByRole("group", { name: "Choose a screen to preview" }).first();
   await controls.getByRole("button", { name: "Show Sign in" }).click();
   await expect.poll(() => pressedDot(page)).toBe("Show Sign in");
   // The swipe plays for everyone by the user's decision, including reduced motion.
   await controls.getByRole("button", { name: "Show Landing" }).click();
   await expect
-    .poll(() => page.locator("#featured-work .project-preview-slide").evaluateAll((elements) =>
+    .poll(() => page.locator(".project-card .project-preview-slide").evaluateAll((elements) =>
       elements.some((element) => Math.abs(new DOMMatrix(getComputedStyle(element).transform).m41) > 1),
     ), { timeout: 2000, intervals: [16, 32, 50] })
     .toBe(true);
@@ -1392,11 +1563,21 @@ test("screen picker is a slim pill that never overlaps the CTA", async ({ page, 
     document.documentElement.style.scrollBehavior = "auto";
     element.scrollIntoView({ block: "center" });
   });
-  const pill = await controls.boundingBox();
-  const cta = await action.boundingBox();
-  expect(pill).not.toBeNull();
-  expect(cta).not.toBeNull();
-  if (!pill || !cta) return;
+  // Measure both in one pass once the media reveal has settled (two readings a frame apart agree).
+  const measure = () =>
+    page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().toJSON() as DOMRect;
+      return { pill: box("#featured-work .project-preview-controls"), cta: box("#featured-work .project-preview-action") };
+    });
+  await expect
+    .poll(async () => {
+      const a = await measure();
+      await page.waitForTimeout(50);
+      const b = await measure();
+      return a.pill.y === b.pill.y && a.cta.y === b.cta.y;
+    })
+    .toBe(true);
+  const { pill, cta } = await measure();
   expect(pill.height).toBeLessThanOrEqual(36);
   // The CTA is the picker's twin: same slim height, and on desktop the same bottom edge.
   expect(cta.height).toBeLessThanOrEqual(36);
@@ -1447,14 +1628,14 @@ test("copy uses CV naming, hyphenated title, and consistent role names", async (
 
 test("preview screens swipe: next enters from the right, previous from the left", async ({ page, isMobile }) => {
   test.skip(isMobile, "Desktop direction check.");
-  await page.goto("/");
+  await page.goto("/projects");
   const controls = page.getByRole("group", { name: "Choose a screen to preview" }).first();
   await controls.evaluate((element) => {
     document.documentElement.style.scrollBehavior = "auto";
     element.scrollIntoView({ block: "center" });
   });
   const slideOffsets = () =>
-    page.locator("#featured-work .project-preview-slide").evaluateAll((elements) =>
+    page.locator(".project-card .project-preview-slide").evaluateAll((elements) =>
       elements.map((element) => ({
         slide: element.getAttribute("data-slide"),
         x: new DOMMatrix(getComputedStyle(element).transform).m41,
@@ -1462,7 +1643,7 @@ test("preview screens swipe: next enters from the right, previous from the left"
     );
 
   // Forward: the incoming slide (2) sits to the right, the outgoing (0) to the left.
-  await controls.getByRole("button", { name: "Show Sign in" }).click();
+  await controls.getByRole("button", { name: "Show Traveler profile" }).click();
   await expect
     .poll(async () => {
       const offsets = await slideOffsets();

@@ -7,6 +7,8 @@ import { getProject, projects } from "@/content/projects";
 import { ArrowRightIcon, ArrowUpRightIcon } from "@/components/Icon";
 import { ImageViewer } from "@/components/ImageViewer";
 import { ScrollCue } from "@/components/ScrollCue";
+import { GalleryViewer } from "@/components/GalleryViewer";
+import { ProjectFilm } from "@/components/ProjectFilm";
 
 interface ProjectPageProps {
   params: Promise<{ slug: string }>;
@@ -31,11 +33,13 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
 
   return (
     <article className="case-study">
-      <header className="case-hero">
+      {/* Split hero: the text on the left, the product film and its chapters on the right. */}
+      <header className="case-hero" data-film={project.film ? "true" : undefined}>
         <h1>{project.title}</h1>
         <p className="case-meta">
           {project.team}<span aria-hidden="true"> · </span>{project.period}<span aria-hidden="true"> · </span>{project.statusLabel}
         </p>
+        {project.film ? <ProjectFilm film={project.film} variant="hero" /> : null}
         <div className="case-intro">
           <p className="case-summary">{project.summary}</p>
           <div className="case-role">
@@ -53,21 +57,32 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
             <p className="micro-label">Screens</p>
             <WordCascade id="interface-title" lines={["A look inside."]} delay="1" />
           </div>
-          <div className="case-gallery">
-            {approvedScreenshots.map((screenshot, index) => (
-              <figure className="case-shot" data-featured={index === 0} data-reveal="media" key={screenshot.src}>
-                {/* Opens the full screenshot in an in-page viewer instead of navigating to the file. */}
+          <GalleryViewer
+            shots={approvedScreenshots.map(({ src, width, height, alt, caption, step }) => ({ src, width, height, alt, caption, step }))}
+          />
+        </section>
+      ) : null}
+
+      {project.posters?.length ? (
+        <section className="case-section case-poster section-rule" aria-labelledby="poster-title">
+          <div className="case-section-head">
+            <WordCascade id="poster-title" lines={[project.posters.length > 1 ? "Exhibit posters" : "Exhibit poster"]} />
+          </div>
+          <div className="case-poster-grid">
+            {project.posters.map((poster) => (
+              <figure className="case-poster-figure" data-reveal="media" key={poster.src}>
                 <ImageViewer
-                  title={screenshot.caption}
-                  image={screenshot}
-                  triggerLabel={`View full screenshot: ${screenshot.caption}`}
-                  triggerClassName="case-shot-frame"
-                  thumbSizes={index === 0 ? "(max-width: 680px) 100vw, 66vw" : "(max-width: 680px) 100vw, 33vw"}
-                  chrome
-                  wide
+                  title={poster.title}
+                  image={poster}
+                  triggerLabel={`View full poster: ${poster.title}`}
+                  triggerClassName="case-poster-frame"
+                  thumbSizes="(max-width: 680px) 90vw, 420px"
                   hint={<span className="case-shot-hint" aria-hidden="true">Expand <ArrowUpRightIcon /></span>}
                 />
-                <figcaption><span>0{index + 1}</span><p>{screenshot.caption}</p></figcaption>
+                <figcaption>
+                  <strong>{poster.title}</strong>
+                  <span>{poster.caption}</span>
+                </figcaption>
               </figure>
             ))}
           </div>

@@ -96,3 +96,31 @@ export function CloseIcon(props: IconProps) {
     </BaseIcon>
   );
 }
+
+export function PlayIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M7 4.5v15l12-7.5-12-7.5Z" fill="currentColor" />
+    </BaseIcon>
+  );
+}
+
+export function PauseIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M8 5v14" />
+      <path d="M16 5v14" />
+    </BaseIcon>
+  );
+}
+
+export function ExpandIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M14 4h6v6" />
+      <path d="M10 20H4v-6" />
+      <path d="M20 4l-7 7" />
+      <path d="M4 20l7-7" />
+    </BaseIcon>
+  );
+}

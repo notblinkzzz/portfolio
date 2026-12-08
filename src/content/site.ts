@@ -133,17 +133,14 @@ export const siteProfile: SiteProfile = {
     {
       label: "LinkedIn",
       href: "https://www.linkedin.com/in/johanne-jamieson-ventura/",
-      iconSrc: "/assets/images/linkedin-logo.png",
     },
     {
       label: "GitHub",
       href: "https://github.com/notblinkzzz",
-      iconSrc: "/assets/images/github-logo.png",
     },
     {
       label: "Instagram",
       href: "https://www.instagram.com/jamie.ventura/",
-      iconSrc: "/assets/images/instagram-logo.png",
     },
   ],
   // Approved for publication 2026-12-06 (CV and Tourly Yours).

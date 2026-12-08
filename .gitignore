@@ -13,3 +13,6 @@ tmp/
 Thumbs.db
 .DS_Store
 assets-source/
+
+# Original, uncompressed film masters (the web encodes live in public/assets/videos)
+/public/assets/vids/

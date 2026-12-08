@@ -3,7 +3,6 @@ export type Theme = "dark" | "light";
 export interface SocialLink {
   label: "GitHub" | "LinkedIn" | "Instagram";
   href: string;
-  iconSrc: string;
 }
 
 export interface SkillGroup {
@@ -67,7 +66,44 @@ export interface ProjectScreenshot {
   caption: string;
   /** Short label shown on the project-preview carousel. */
   previewLabel: string;
+  /** Journey step the case-study gallery groups this screen under (matches the film chapters). */
+  step: string;
+  /** Shown in the /projects carousel; every approved screen appears in the case-study gallery. */
+  carousel?: boolean;
   approvedForPublicDisplay: boolean;
+}
+
+/** A presentation poster shown full size in the case study. */
+export interface ProjectPoster {
+  src: string;
+  width: number;
+  height: number;
+  alt: string;
+  title: string;
+  caption: string;
+}
+
+export interface ProjectFilmChapter {
+  label: string;
+  /** Start time in seconds. */
+  start: number;
+}
+
+/** A silent product walkthrough film (audio is stripped at encode time). */
+export interface ProjectFilm {
+  src: string;
+  /** Smaller encode served at 900px and below. */
+  srcMobile: string;
+  poster: string;
+  width: number;
+  height: number;
+  /** Length in seconds. */
+  duration: number;
+  /** Accessible name for the film. */
+  label: string;
+  /** Plain-text walkthrough of what the film shows, read as its description. */
+  description: string;
+  chapters: ProjectFilmChapter[];
 }
 
 export interface ProjectSection {
@@ -108,10 +144,13 @@ export interface Project {
   statusLabel: string;
   contributions: ProjectContribution[];
   technologies: string[];
-  /** `technologies` without versions, shown as a sideways-scrolling row on the /projects card. */
+  /** `technologies` without versions, shown in full (wrapping) on the /projects card. */
   stackHighlights: string[];
   sections: ProjectSection[];
   screenshots: ProjectScreenshot[];
+  film?: ProjectFilm;
+  /** Exhibit posters, shown side by side in the case study. */
+  posters?: ProjectPoster[];
   systemFacts: ProjectSystemFact[];
   /** Verified results, worded as on the CV. */
   metrics?: ProjectMetric[];

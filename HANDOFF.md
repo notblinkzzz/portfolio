@@ -19,7 +19,8 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 - Tourly Yours is the published capstone case study. Its approved landing, traveler-dashboard, and login screenshots are integrated. Public copy accurately separates Johanne's web/backend/API work from the team-developed mobile application.
 - The Home Tourly Yours feature fits into one desktop frame below the header and stacks naturally on mobile. Its lower rail shows verified system scope: 8 core modules, 4 user roles, and 2 applications.
 - Public project messaging emphasizes product craft, engineering decisions, and system depth rather than the number of published projects.
-- The shared capstone preview (Home and `/projects`) is a Motion carousel in `InteractiveProjectPreview.tsx`.
+- Product film (2026-12-09): a silent 25s Tourly Yours walkthrough (`ProjectFilm.tsx`, encodes in `public/assets/videos/`, master in git-ignored `public/assets/vids/`). The case study uses a split hero (text left, film + chapter rail right, Expand dialog); Home's featured preview plays the film. See DESIGN.md "Product film". The case-study gallery is a 10-screen journey (`GalleryViewer.tsx`, Previous/Next viewer), the project and research posters sit side by side in "Exhibit posters", and the `/projects` carousel has 6 screens. Web copies are 3200×1814 WebP (posters 1600w); 8K masters and poster PNGs live in git-ignored `assets-source/tourly-8k/`. The unused social `iconSrc` fields were removed with the deleted logo PNGs.
+- The `/projects` capstone preview (Home until 2026-12-09) is a Motion carousel in `InteractiveProjectPreview.tsx`.
   - The dots are clickable buttons, with Left/Right arrow-key support.
   - It autoplays every 2.4s while in view on all devices, pauses while hovered, and swipe works on touch.
   - A manual choice stops autoplay until the card leaves view.
@@ -190,7 +191,7 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
   - Left side: "01 / Capstone", the title at a moderate size, the summary, then a facts list (Role, Period, Team, Status, Stack) and "Read the case study →".
   - Right side: the shared carousel at about 53% width.
   - Stack tags come from `project.stackHighlights`: all 14 technologies without versions, by user decision. Exact versions stay in the case study.
-  - The stack is one line in `StackScroller.tsx`, a client component. It scrolls sideways by swipe, trackpad, Shift+wheel, keyboard focus or mouse drag, and the side with more content fades out (`data-fade-start` / `data-fade-end` drive a mask).
+  - The stack wraps onto as many lines as it needs so every item is visible (2026-12-09, user request); the old sideways `StackScroller` was removed.
   - The access note was dropped here; it remains in the case-study hero.
   - Labels and the CTA are crisp. At 900px and below the card is a single column with the preview last.
 - **Portrait load ripple (2026-12-07, user decision):** the first-view light pulse at the face was replaced by an automatic water ripple. It drops at the centre-right (72% / 50%) of the portrait about 350ms after the photo is painted and at least half in view, on every load. It plays under reduced motion too. It is skipped if the pointer is already on the photo or a ripple is running. On phones the portrait is below the fold, so the ripple plays when you scroll to it.
