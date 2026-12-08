@@ -207,7 +207,7 @@ export const projects: Project[] = [
         src: "/assets/images/itinerary-stops.webp",
         width: 3200,
         height: 1814,
-        alt: "Day plan Cultural and Culinary Highlights of Antipolo, listing timed stops with photos, from Pintô Art Museum to an afternoon merienda.",
+        alt: "Day plan Cultural and Culinary Delights in Antipolo, listing timed stops with photos: Pintô Art Museum, lunch at Crescent Moon Cafe and Studio Pottery, and Cloud 9 360° View.",
         caption: "The day plan: timed stops with places, photos and short descriptions.",
         previewLabel: "Day plan",
         step: "Itinerary",

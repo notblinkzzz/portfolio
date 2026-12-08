@@ -69,7 +69,7 @@ Placed on About as a type-led editorial row (2026-12-08, replaced the illustrate
 
 ### Product film
 
-A 25s silent walkthrough of the Tourly Yours web app (landing → sign in → traveler questionnaire → dashboard and AI itinerary setup → generated Antipolo itinerary), added 2026-12-09 (`ProjectFilm.tsx`, native `<video>`, no Motion). Encodes live in `public/assets/videos/`: 1080p30 H.264 (~5 MB), 720p30 for ≤900px (~2 MB), and a poster frame of the landing hero; the audio track is stripped, so the PRD's audio exclusion stands. The 28 MB master in `public/assets/vids/` is git-ignored.
+A 25s silent walkthrough of the Tourly Yours web app (landing → sign in → traveler questionnaire → dashboard and AI itinerary setup → generated Antipolo itinerary), added 2026-12-09 (`ProjectFilm.tsx`, native `<video>`, no Motion). Encodes live in `public/assets/videos/`: 1080p60 H.264 at near-source quality (CRF 18, ~18.7 MB, SSIM 0.996 vs. the master), 720p60 for ≤900px (~6 MB), and a poster frame of the landing hero; the audio track is stripped, so the PRD's audio exclusion stands. Replaced 2026-12-09 with the user's updated cut (`tourlyyours-promo-new.mp4`, same chapter timing, new itinerary footage); the user asked to keep full quality, so 60fps is kept. Masters in `public/assets/vids/` are git-ignored.
 
 - Plays muted and looping only while at least 60% visible; pauses off screen, in hidden tabs, and while its dialog is open. A Pause/Play pill (bottom left) is always present; an explicit pause sticks until the visitor presses Play.
 - Reduced motion: never autoplays; the poster shows until Play is pressed.
