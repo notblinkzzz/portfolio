@@ -1024,7 +1024,7 @@ html[data-reveal-ready="true"] .reveal-lw {
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 1912 / 948;
+  aspect-ratio: 3200 / 1814;
   overflow: hidden;
   border: 1px solid var(--line-strong);
   border-radius: inherit;
@@ -1859,8 +1859,8 @@ section.case-section .case-section-head h2 {
   }
 
   .case-gallery {
-    /* Shots are ~2:1, so the right column's height tracks the gallery width; cap the width by the screen height. */
-    max-width: max(720px, calc(300svh - 1190px));
+    /* Shots are ~16:9, so the right column's height tracks the gallery width; cap the width by the screen height. */
+    max-width: max(720px, calc(260svh - 900px));
     gap: clamp(16px, 2.4vh, 28px) clamp(18px, 2.3vw, 36px);
   }
 

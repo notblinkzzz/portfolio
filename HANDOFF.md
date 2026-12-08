@@ -114,7 +114,7 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 
     The worst scroll frame on /about fell from 246 ms to 97 ms.
 - **Home hero kicker on phones (2026-12-07, user decision):** at ≤680px the two corner labels (where the location used to be forced to wrap by `max-width: 14ch`) became one left-aligned caption, "Full-Stack Developer · Metro Manila, PH", 28px above the name. It can wrap only at the dot. The short form is a fixed string in `src/app/page.tsx`. Desktop and tablet keep the two corners with the full "Metro Manila, Philippines".
-- **Project preview on phones (2026-12-07, user decision):** at ≤680px the screenshot shows whole at its native ~2:1 ratio, replacing the 4/3 crop. The screen picker and "View capstone project" sit in a row below it on the page canvas and follow the theme. The frame look now lives on `.project-preview-frame` inside the link. Desktop and tablet are unchanged.
+- **Project preview on phones (2026-12-07, user decision):** at ≤680px the screenshot shows whole at its native ratio (~2:1 then; ~16:9 since the 2026-12-08 screenshots), replacing the 4/3 crop. The screen picker and "View capstone project" sit in a row below it on the page canvas and follow the theme. The frame look now lives on `.project-preview-frame` inside the link. Desktop and tablet are unchanged.
 - **CV viewer focus (2026-12-07):** `showModal()` used to focus Download PDF, which showed a focus box on phones. A pointer or touch open now focuses the dialog itself (no ring); a keyboard open focuses Close. On close, focus returns to View CV without a ring when it was opened by tap or click (`data-quiet-focus`, cleared on blur or keydown).
 - **Certiport link (2026-12-07):** the `verify.certiport.com` link in the credentials intro dropped the button-style `text-link` class (uppercase, bold, underline that collided with the next line on phones). It now uses the plain inline underline in `.cert-intro a`.
 - **Contact form on phones (2026-12-07, user decision):**
@@ -148,7 +148,7 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
   - The Results band keeps plain numbers.
 - **Case study full-screen intro and tighter sections (2026-12-07, user decisions):**
   - On desktop (above 680px) the intro fills the screen below the header. The summary and role sit centred in the space, and the shared "Scroll to explore" cue (`ScrollCue`, now with an `href` prop) jumps to `#screens`. Phones keep their natural height. The "My role" text stays bright: the user asked whether it was too bright and chose to keep it.
-  - The Screens section keeps its crisp "Screens" label (briefly removed, then restored by user decision) and fits one desktop screen: one-line heading "A look inside." (renamed from "The platform in use." by user decision, since "in use" implied live adoption), tighter padding, and the gallery width capped at `max(720px, calc(300svh - 1190px))` (the shots are about 2:1). A test checks 1910×956, 1440×900 and 1280×800.
+  - The Screens section keeps its crisp "Screens" label (briefly removed, then restored by user decision) and fits one desktop screen: one-line heading "A look inside." (renamed from "The platform in use." by user decision, since "in use" implied live adoption), tighter padding, and the gallery width capped at `max(720px, calc(260svh - 900px))` (retuned 2026-12-08 for the 16:9 shots). A test checks 1910×956, 1440×900 and 1280×800.
   - "What I built" rows have a bold label column (Web app, REST API, AI itineraries, Shared API, Integrations) with the sentence in muted grey. `contributions` is now `{ label, text }[]`, and the sentences are unchanged in résumé voice (the user kept it over first person).
   - The "Screens" and "Results" labels are crisp (no grain filter or inherited text-shadow).
 - **About CV row (2026-12-08, user request):**
@@ -163,6 +163,12 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
   - The heading has a large arrow and a larger wave underline (`ripplePath(2.2, 44)` with `--ripple-shift`). Download PDF stays a small text link on the right.
   - On first entry an `IntersectionObserver` (60%) sets `data-surge="play"`: the drop falls (700ms), then the wave swells (1s). `animationend` of `cv-swell` sets `done`, so it plays once per page load. It plays under reduced motion too, like the ripple.
   - The pour logic is unchanged; its anchor sits under the big arrow.
+- **New Tourly Yours screenshots (2026-12-08, user request):**
+  - The landing, dashboard and sign-in images were replaced with the user's 8K re-captures: `public/assets/images/landing-page.png`, `dashboard.png` and `login.png`.
+  - The user chose web copies: each is cropped 60px on the right to remove the browser scrollbar (done on all three so they share one ratio) and resized to 3200×1814 PNG, about 4 MB each.
+  - The 8K originals live in `assets-source/tourly-8k/`, which is git-ignored (about 92 MB). Re-export from there if needed.
+  - The old `Landing-page.jpg`, `Home-page-traveler.png` and `Login-page.png` were removed. Captions and alt text are unchanged; it's the same screens.
+  - The carousel frame ratio is now 3200 / 1814. The case-study gallery cap was retuned so the Screens section still fits one screen at 1280×800 through 2560×1300.
 - **CV surge delay and hover fix (2026-12-08, user request):**
   - The drop now waits until the row has been in view for 2 continuous seconds (`SURGE_DELAY_MS`). Scrolling away earlier re-arms it.
   - The wave used to stall for a moment on hover: switching CSS `animation-duration` from 3.2s to 1.8s mid-loop jumped its phase. Hover and keyboard focus now call `updatePlaybackRate(3.2 / 1.8)` on the ripple's CSS animation, which keeps its position. The CSS hover-duration rules were removed. A test checks that the wave keeps moving forward while hovered.

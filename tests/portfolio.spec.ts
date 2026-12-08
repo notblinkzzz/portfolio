@@ -887,9 +887,9 @@ test("phones show the whole screenshot with the picker and CTA below it", async 
         action: r(".project-preview-action"),
       };
     });
-    // Native ~2:1 ratio, so object-fit: cover crops nothing.
-    expect(frame.width / frame.height).toBeCloseTo(1912 / 948, 1);
-    expect(image.width / image.height).toBeCloseTo(1898 / 948, 1);
+    // Native ~16:9 ratio (3200×1814), so object-fit: cover crops nothing.
+    expect(frame.width / frame.height).toBeCloseTo(3200 / 1814, 1);
+    expect(image.width / image.height).toBeCloseTo(3200 / 1814, 1);
     // Both pills sit below the screenshot, never over it, and never over each other.
     expect(controls.y).toBeGreaterThanOrEqual(frame.y + frame.height);
     expect(action.y).toBeGreaterThanOrEqual(frame.y + frame.height);
