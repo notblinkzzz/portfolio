@@ -1,8 +1,9 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 
 interface WordCascadeProps {
   as?: "h1" | "h2" | "p";
-  lines: string[];
+  /** Authored lines; a line may contain markup (e.g. the Home band's marker underline). */
+  lines: ReactNode[];
   id?: string;
   className?: string;
   /** Kept for existing call sites; line reveals are timed by scroll position instead. */
@@ -17,7 +18,7 @@ export function WordCascade({ as: Tag = "h2", lines, id, className }: WordCascad
   return (
     <Tag id={id} className={className}>
       {lines.map((line, index) => (
-        <Fragment key={`${line}-${index}`}>
+        <Fragment key={index}>
           <span className="reveal-line">{line}</span>
           {/* Real spaces keep copied text and screen-reader output readable. */}
           {index < lines.length - 1 ? " " : null}

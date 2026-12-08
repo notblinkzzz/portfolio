@@ -23,6 +23,36 @@ test("dark is the default and an explicit theme choice persists", async ({ page 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 
+test("dark keeps its grain overlay; light paints a fine grain under the content", async ({ page }) => {
+  await page.goto("/");
+  const grain = () =>
+    page.evaluate(() => {
+      const frame = document.querySelector(".site-frame")!;
+      const overlay = getComputedStyle(frame, "::after");
+      return {
+        overlayOn: overlay.content !== "none" && overlay.backgroundImage.includes("url("),
+        frame: getComputedStyle(frame).backgroundImage,
+      };
+    });
+  const dark = await grain();
+  expect(dark.overlayOn).toBe(true);
+  expect(dark.frame).not.toContain("url(");
+  await page.getByRole("button", { name: "Toggle color theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const light = await grain();
+  expect(light.overlayOn).toBe(false);
+  expect(light.frame).toContain("url(");
+});
+
+test("light mode media shadows stay short so they are never clipped into a box", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("johanne-portfolio-theme", "light"));
+  await page.goto("/projects/tourly-yours");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const shadow = await page.locator(".case-film-frame").evaluate((element) => getComputedStyle(element).boxShadow);
+  expect(shadow).not.toContain("64px");
+  expect(shadow).toContain("28px");
+});
+
 test("mobile menu exposes navigation and closes after routing", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -1169,6 +1199,29 @@ test("closing card headline fits on mobile", async ({ page, isMobile }) => {
   if (band) expect(words).toBeLessThanOrEqual(band.x + band.width);
 });
 
+test("a marker underline draws under 'useful' once the closing headline reveals", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const heading = page.locator(".home-contact-band h2");
+  const stroke = page.locator(".home-contact-band .marker-stroke");
+  const pass = page.locator(".home-contact-band .marker-pass-1");
+  await expect(heading).toHaveAccessibleName("Let's build something useful together.");
+  await expect(stroke).toHaveAttribute("aria-hidden", "true");
+  await heading.scrollIntoViewIfNeeded();
+  await expect.poll(() => pass.evaluate((element) => parseFloat(getComputedStyle(element).strokeDashoffset))).toBe(0);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("reduced motion shows the marker underline without the draw", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const pass = page.locator(".home-contact-band .marker-pass-1");
+  await page.locator(".home-contact-band h2").scrollIntoViewIfNeeded();
+  await expect(pass).toHaveCSS("animation-name", "none");
+  await expect.poll(() => pass.evaluate((element) => parseFloat(getComputedStyle(element).strokeDashoffset))).toBe(0);
+});
+
 test("footer section labels remain crisp while footer links retain texture", async ({ page, isMobile }) => {
   await page.goto("/");
   for (const label of await page.locator(".feature-rail .micro-label, .feature-role .micro-label, .stack-band-rail .micro-label, .home-contact-band .button").all()) {
@@ -1558,7 +1611,6 @@ test("case study uses first-person copy", async ({ page }) => {
 test("screen picker is a slim pill that never overlaps the CTA", async ({ page, isMobile }) => {
   await page.goto("/");
   const controls = page.locator("#featured-work .project-preview-controls");
-  const action = page.locator("#featured-work .project-preview-action");
   await controls.evaluate((element) => {
     document.documentElement.style.scrollBehavior = "auto";
     element.scrollIntoView({ block: "center" });

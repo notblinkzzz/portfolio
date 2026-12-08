@@ -110,7 +110,23 @@ export default function HomePage() {
       </section>
 
       <section className="home-contact-band">
-        <WordCascade lines={["Let's build something", "useful together."]} delay="1" />
+        <WordCascade
+          lines={[
+            "Let's build something",
+            <>
+              {/* A rough marker stroke draws itself under "useful" once its line has revealed (CSS only). */}
+              <span className="marker-word">
+                useful
+                <svg className="marker-stroke" aria-hidden="true" focusable="false" viewBox="0 0 300 20" preserveAspectRatio="none">
+                  <path className="marker-pass marker-pass-1" pathLength={1} d="M5 11.3 C 40 7.3, 78 13.3, 118 10 S 196 6.7, 236 10 S 282 11.3, 295 8" />
+                  <path className="marker-pass marker-pass-2" pathLength={1} d="M22 15.3 C 70 12, 130 16.7, 182 13.3 S 250 12, 284 14" />
+                </svg>
+              </span>{" "}
+              together.
+            </>,
+          ]}
+          delay="1"
+        />
         <Link className="button button-dark" href="/contact">Start a conversation <ArrowUpRightIcon /></Link>
       </section>
     </>

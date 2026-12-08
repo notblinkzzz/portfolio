@@ -22,6 +22,8 @@ html[data-theme="dark"] {
   --focus: #ffffff;
   --portrait-cover: #ecebe5;
   --portrait-fleck: #111111;
+  /* Dark keeps its original grain overlay (.site-frame::after); only light paints grain under the content. */
+  --page-grain: none;
 }
 
 html[data-theme="light"] {
@@ -38,6 +40,8 @@ html[data-theme="light"] {
   --focus: #000000;
   --portrait-cover: #171717;
   --portrait-fleck: #ffffff;
+  /* Fine paper tooth: only small dark specks (luminance mapped to alpha), no grey wash. */
+  --page-grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' width='120' height='120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3 0 0 0 1.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E");
 }
 
 * {
@@ -143,7 +147,8 @@ canvas:focus-visible {
   margin: 0;
   overflow: clip;
   border-radius: 0;
-  background: var(--surface);
+  /* Light mode's grain is this background layer (none in dark, which uses the ::after overlay). */
+  background: var(--page-grain), var(--surface);
   box-shadow: none;
 }
 
@@ -161,6 +166,19 @@ canvas:focus-visible {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 140 140' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E");
 }
 
+/* Light mode: no overlay. Its fine grain is a background (--page-grain), so images and video stay clean. */
+html[data-theme="light"] .site-frame::after {
+  content: none;
+}
+
+/* Light mode: the deep media shadows (built for the dark canvas) read as grey smudges on paper, and an
+   ancestor clips their tails into a hard-edged box. Paper gets a short, soft lift that ends before the clip. */
+html[data-theme="light"] .project-preview-frame,
+html[data-theme="light"] .case-film-frame,
+html[data-theme="light"] .case-poster-frame {
+  box-shadow: 0 14px 28px -16px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
 .site-header {
   position: sticky;
   z-index: 100;
@@ -171,7 +189,7 @@ canvas:focus-visible {
   min-height: 62px;
   padding: 0 22px;
   border-bottom: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--page-grain), var(--surface);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent);
   text-transform: uppercase;
   font-size: 0.72rem;
@@ -1272,6 +1290,72 @@ html[data-reveal-ready] [data-reveal="media"][data-reveal-from="above"]:not([dat
   min-width: 220px;
   justify-self: start;
   align-self: end;
+}
+
+/* Hand-drawn marker under "useful": two rough passes draw left to right once the word's line has
+   revealed, and reset with it (lineReveal.ts toggles data-line). currentColor follows the band in both
+   themes, and the headline's grain filter roughens the stroke like real ink. */
+.marker-word {
+  position: relative;
+  display: inline-block;
+}
+
+.marker-stroke {
+  position: absolute;
+  left: -3%;
+  bottom: -0.14em;
+  width: 106%;
+  height: 0.28em;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.marker-pass {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* User units: the viewBox roughly matches the word's proportions, so the stroke scales with the type.
+     (No non-scaling-stroke: it measures dashes in screen pixels and breaks the pathLength draw.) */
+  stroke-width: 6;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.marker-pass-2 {
+  stroke-width: 3.5;
+  opacity: 0.85;
+}
+
+/* Without the reveal script (no JS, or before setup) the stroke is simply there. */
+html:not([data-reveal-ready]) .marker-pass {
+  stroke-dashoffset: 0;
+}
+
+html[data-reveal-ready] .marker-word:has(.reveal-lw[data-line="in"]) .marker-pass-1 {
+  animation: marker-draw 650ms cubic-bezier(0.65, 0, 0.35, 1) 450ms forwards;
+}
+
+html[data-reveal-ready] .marker-word:has(.reveal-lw[data-line="in"]) .marker-pass-2 {
+  animation: marker-draw 420ms cubic-bezier(0.65, 0, 0.35, 1) 980ms forwards;
+}
+
+@keyframes marker-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No drawing: the stroke is just shown with its line. */
+  html[data-reveal-ready] .marker-word:has(.reveal-lw[data-line="in"]) .marker-pass {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
 }
 
 .page-intro {
@@ -2913,6 +2997,20 @@ section.case-section .case-section-head h2 {
     min-width: 0;
     font-size: clamp(2.2rem, 10vw, 4.4rem);
     overflow-wrap: anywhere;
+  }
+
+  /* Tighter phone leading: sit the stroke a little higher and ink it heavier so the grain keeps it. */
+  .marker-stroke {
+    bottom: -0.06em;
+    height: 0.24em;
+  }
+
+  .marker-pass-1 {
+    stroke-width: 10;
+  }
+
+  .marker-pass-2 {
+    stroke-width: 5.5;
   }
 
   .home-contact-band .button {

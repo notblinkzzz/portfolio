@@ -12,6 +12,7 @@ The supplied Propagande references contribute atmosphere and composition cues on
 - Display text uses Archivo Black; body/UI uses Inter. Helvetica Neue remains pending license review.
 - Small text receives a clearly visible medium rough edge; display lettering uses stronger static erosion, displacement, and speckling modeled on the supplied texture reference. Both remain selectable, and paragraph legibility takes priority over texture strength.
 - Grain is static and layered at page and type levels. It never captures pointer events or animates continuously.
+- Page grain (2026-12-09, user decisions): dark mode keeps its original fixed overlay (`.site-frame::after`, faint light specks), unchanged by user instruction. Light mode turns the overlay off and paints a fine paper tooth under the content instead (`--page-grain` on `.site-frame` and `.site-header`: high-frequency noise mapped to small dark specks only, about 120px tile), so screenshots, the film and the portrait stay clean on paper. In light mode the media frames (preview, film, posters) use a short, soft shadow, because the deep dark-mode shadow read as a grey smudge and was clipped into a box.
 - The Home hero's capstone-project and contact actions remain crisp and texture-free so their compact labels stay immediately readable.
 - Text grain is desktop-only. On touch devices (iPhone and Android) the SVG grain filters are off for speed: display headings and menu words carry a static speckle texture (a mask image), and body text, links and labels are crisp.
 - The large closing "VENTURA" footer word is removed for now (user request, 2026-12-07); its styles are kept so it can return.
@@ -60,6 +61,8 @@ The Home hero portrait is a "colour flashlight" (approved 2026-12-06), replacing
 ### Home contact prompt
 
 The Home contact prompt is an inset rounded paper card with generous internal spacing. Its action remains a compact pill rather than stretching across the card or viewport.
+
+A hand-drawn marker underline (approved 2026-12-09, chosen over a highlighter swipe and a scribbled circle) draws itself under "useful" once that line has revealed. It is two rough strokes drawn left to right (650ms, then a thinner 420ms return), in pure CSS: an `aria-hidden` inline SVG keyed to the line's `data-line="in"`, so it resets and replays with the line. It uses `currentColor` (correct in both themes) and the headline's grain filter. On phones the stroke sits higher and heavier to suit the tighter leading. Reduced motion shows it already drawn, fading in with its line. Without JS it simply shows.
 
 ### CV row
 
