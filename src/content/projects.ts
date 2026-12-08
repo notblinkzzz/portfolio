@@ -224,7 +224,7 @@ export const projects: Project[] = [
         caption: "The project poster our team presented for Tourly Yours.",
       },
       {
-        src: "/assets/images/tourly-yours-research-poster.webp",
+        src: "/assets/images/tourly-yours-research-poster-v2.webp",
         width: 1600,
         height: 2264,
         alt: "Tourly Yours research poster with the full study title and sections for Introduction, Objectives, Methodology, Results, and Conclusion & Recommendation, beside screenshots of the landing page and traveler dashboard.",
