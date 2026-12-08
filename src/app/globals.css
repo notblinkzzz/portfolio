@@ -1298,14 +1298,17 @@ html[data-reveal-ready] [data-reveal="media"][data-reveal-from="above"]:not([dat
 .marker-word {
   position: relative;
   display: inline-block;
+  /* An inline-block's margin grows its line box: the line holding "useful" gets its own gap below,
+     so the stroke never touches "useful" or the next line (the headline's leading is only 0.88). */
+  margin-bottom: 0.2em;
 }
 
 .marker-stroke {
   position: absolute;
   left: -3%;
-  bottom: -0.14em;
+  bottom: -0.22em;
   width: 106%;
-  height: 0.28em;
+  height: 0.22em;
   overflow: visible;
   pointer-events: none;
 }
@@ -1318,8 +1321,10 @@ html[data-reveal-ready] [data-reveal="media"][data-reveal-from="above"]:not([dat
   /* User units: the viewBox roughly matches the word's proportions, so the stroke scales with the type.
      (No non-scaling-stroke: it measures dashes in screen pixels and breaks the pathLength draw.) */
   stroke-width: 6;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
+  /* Dash 1, gap 2, starting mid-gap: nothing is painted before the draw. (With "1" / offset 1 a
+     zero-length dash sat at each path end and the round caps showed it as a dot.) */
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.5;
 }
 
 .marker-pass-2 {
@@ -1342,7 +1347,7 @@ html[data-reveal-ready] .marker-word:has(.reveal-lw[data-line="in"]) .marker-pas
 
 @keyframes marker-draw {
   from {
-    stroke-dashoffset: 1;
+    stroke-dashoffset: 1.5;
   }
 
   to {
@@ -2999,12 +3004,7 @@ section.case-section .case-section-head h2 {
     overflow-wrap: anywhere;
   }
 
-  /* Tighter phone leading: sit the stroke a little higher and ink it heavier so the grain keeps it. */
-  .marker-stroke {
-    bottom: -0.06em;
-    height: 0.24em;
-  }
-
+  /* Phones: ink the stroke heavier so the grain texture keeps it. */
   .marker-pass-1 {
     stroke-width: 10;
   }

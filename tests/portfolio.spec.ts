@@ -1207,10 +1207,24 @@ test("a marker underline draws under 'useful' once the closing headline reveals"
   const pass = page.locator(".home-contact-band .marker-pass-1");
   await expect(heading).toHaveAccessibleName("Let's build something useful together.");
   await expect(stroke).toHaveAttribute("aria-hidden", "true");
+  // Nothing is painted before the draw (no round-cap dots at the path ends).
+  await expect.poll(() => pass.evaluate((element) => parseFloat(getComputedStyle(element).strokeDashoffset))).toBe(1.5);
   await heading.scrollIntoViewIfNeeded();
   await expect.poll(() => pass.evaluate((element) => parseFloat(getComputedStyle(element).strokeDashoffset))).toBe(0);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+  // The "useful" line has its own gap: the stroke sits below the word and above the next line.
+  const gap = await page.evaluate(() => {
+    const word = document.querySelector(".marker-word .reveal-lw")!.getBoundingClientRect();
+    const svg = document.querySelector(".marker-stroke")!.getBoundingClientRect();
+    const fontSize = parseFloat(getComputedStyle(document.querySelector(".home-contact-band h2")!).fontSize);
+    const next = [...document.querySelectorAll(".home-contact-band h2 .reveal-lw")]
+      .map((element) => element.getBoundingClientRect())
+      .find((rect) => rect.top > word.top + 5)!;
+    return { below: (svg.top - word.top) / fontSize, room: (next.top - word.top) / fontSize };
+  });
+  expect(gap.room).toBeGreaterThan(1.0);
+  expect(gap.below).toBeGreaterThan(0.8);
 });
 
 test("reduced motion shows the marker underline without the draw", async ({ page }) => {
