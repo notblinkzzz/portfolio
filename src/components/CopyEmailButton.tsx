@@ -72,6 +72,8 @@ export function CopyEmailButton({ email, label = "Email", className, icon }: Cop
       type="button"
       className={className ? `copy-email ${className}` : "copy-email"}
       data-state={state}
+      // Revealed whole with its line (lineReveal.ts); its text is never split, so "Copied!" still swaps in.
+      data-line-unit=""
       onClick={() => void copy()}
       aria-label={`Copy email address ${email}`}
       title="Copy email address"

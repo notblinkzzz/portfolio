@@ -686,12 +686,16 @@ a > .reveal-lw {
 }
 
 /* 16px for body text; large headlines lift a quarter of their size so the motion reads. */
-html[data-reveal-ready] .reveal-lw[data-line="out"] {
+/* Units (icons, the copy-email button, back-to-top, the CV heading's marks) reveal whole with their
+   line, same motion as words but keeping their own display. */
+html[data-reveal-ready] .reveal-lw[data-line="out"],
+html[data-reveal-ready] .reveal-unit[data-line="out"] {
   opacity: 0;
   translate: 0 max(16px, 0.25em);
 }
 
-html[data-reveal-ready] .reveal-lw[data-line="out"][data-line-from="above"] {
+html[data-reveal-ready] .reveal-lw[data-line="out"][data-line-from="above"],
+html[data-reveal-ready] .reveal-unit[data-line="out"][data-line-from="above"] {
   translate: 0 min(-16px, -0.25em);
 }
 
@@ -700,6 +704,24 @@ html[data-reveal-ready="true"] .reveal-lw {
   transition-duration: 500ms;
   transition-delay: var(--line-delay, 0ms);
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Units keep their own hover transitions (the CV arrow's nudge, the email's colour and border)
+   alongside the reveal, which is the only part that waits for the line's delay. */
+html[data-reveal-ready="true"] .reveal-unit {
+  transition-property: opacity, translate, transform, color, border-color, background-color;
+  transition-duration: 500ms, 500ms, 260ms, 200ms, 200ms, 200ms;
+  transition-delay: var(--line-delay, 0ms), var(--line-delay, 0ms), 0ms, 0ms, 0ms, 0ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Link underlines fade in with their words and reset with them. */
+html[data-reveal-ready] :is(.text-link, .text-button):has(.reveal-lw[data-line="out"]) {
+  border-bottom-color: transparent;
+}
+
+html[data-reveal-ready="true"] :is(.text-link, .text-button) {
+  transition: border-color 500ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms ease;
 }
 
 .hero-intro {
@@ -1637,6 +1659,7 @@ html[data-reveal-ready] .marker-word:has(.reveal-lw[data-line="in"]) .marker-pas
 }
 
 .case-section h2,
+.case-results-band h2,
 .case-pending h2,
 .credential-section h2 {
   margin: 0 0 28px;
@@ -1649,9 +1672,8 @@ html[data-reveal-ready] .marker-word:has(.reveal-lw[data-line="in"]) .marker-pas
 }
 
 /* Numbered sections: number and heading sit in the left column and stay in view while reading. */
+/* Headings scroll with their section (sticky removed by user decision, 2026-12-09). */
 .case-section-head {
-  position: sticky;
-  top: 94px;
   align-self: start;
 }
 
@@ -1659,7 +1681,8 @@ html[data-reveal-ready] .marker-word:has(.reveal-lw[data-line="in"]) .marker-pas
   margin: 0 0 14px;
 }
 
-section.case-section .case-section-head h2 {
+section.case-section .case-section-head h2,
+.case-results-band .case-section-head h2 {
   margin: 0;
   font-size: clamp(2rem, 3.6vw, 3.8rem);
   line-height: 0.9;
@@ -1683,43 +1706,50 @@ section.case-section .case-section-head h2 {
 }
 
 .case-results-band {
-  padding: clamp(56px, 7vw, 100px) clamp(18px, 2.3vw, 36px);
+  /* Laid out like .case-section: big heading in the left column, figures on the right. */
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: clamp(40px, 8vw, 130px);
+  padding: clamp(66px, 9vw, 130px) clamp(18px, 2.3vw, 36px);
 }
 
-.case-results-band h2 {
-  margin: 0 0 clamp(24px, 3vw, 40px);
-}
-
+/* Ruled figure grid: two per row, each figure under its own hairline (the ratings lead). */
 .case-results-band dl {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(28px, 4vw, 64px);
+  gap: clamp(22px, 2.6vw, 36px) clamp(24px, 3vw, 44px);
   margin: 0;
+}
+
+.case-results-band dl > div {
+  min-width: 0;
+  padding-top: clamp(14px, 1.4vw, 20px);
+  border-top: 1px solid var(--line);
 }
 
 .case-results-band dt {
   font-family: var(--font-display), Arial, sans-serif;
-  font-size: clamp(3rem, 7vw, 6.5rem);
+  font-size: clamp(2.2rem, 9vw, 3rem);
   line-height: 0.9;
   letter-spacing: -0.06em;
 }
 
 @media (min-width: 901px) {
-  /* Five figures: three per row, with the numbers sized to fit a third of the width. */
-  .case-results-band dl {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .case-results-band {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
 
+  /* Compact figures (user request): clearly above the labels without filling the screen. */
   .case-results-band dt {
-    font-size: clamp(2.8rem, 4.6vw, 5rem);
+    font-size: clamp(2.1rem, 3vw, 3.2rem);
   }
 }
 
 .case-results-band dd {
-  max-width: 32ch;
-  margin: 14px 0 0;
+  max-width: 36ch;
+  margin: 10px 0 0;
   color: var(--muted);
-  font-size: clamp(0.95rem, 1.2vw, 1.1rem);
+  font-size: clamp(0.9rem, 1vw, 1rem);
 }
 
 .contribution-list {
@@ -1735,24 +1765,9 @@ section.case-section .case-section-head h2 {
   font-size: clamp(1.1rem, 2vw, 1.6rem);
 }
 
-.case-tech-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.case-tech-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.case-tech-list li {
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--muted);
-  font-size: 0.78rem;
+/* Case-study Tech stack: Home's grouped band design (TechStack variant="band") in the right column. */
+.case-section .tech-stack {
+  align-self: start;
 }
 
 .case-shot figcaption > span {
@@ -2019,8 +2034,7 @@ section.case-section .case-section-head h2 {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
 
-  .case-section-body,
-  .case-tech-list {
+  .case-section-body {
     max-width: 70ch;
   }
 
@@ -2416,17 +2430,97 @@ section.case-section .case-section-head h2 {
   aspect-ratio: 16 / 9;
 }
 
-.project-film-toggle {
-  color: inherit;
+/* The whole film is the Pause/Play control (the CTA pill sits above it and is the only link). */
+.project-film-hit {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  color: #f2f1ed;
+  background: transparent;
+  cursor: pointer;
 }
 
-.project-film-toggle .icon {
-  width: 11px;
-  height: 11px;
+.project-film-hit:focus-visible {
+  outline: 2px solid #f2f1ed;
+  outline-offset: -4px;
 }
 
-.project-film-toggle:hover {
-  opacity: 0.75;
+/* Centred icon: flashes after a click, then gets out of the way. */
+.project-film-flash {
+  display: grid;
+  place-items: center;
+  width: clamp(52px, 5vw, 68px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  background: rgba(5, 9, 16, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.project-film-flash .icon {
+  width: 38%;
+  height: 38%;
+}
+
+.project-film-flash[data-flash="on"] {
+  animation: film-flash 650ms ease-out both;
+}
+
+/* The film can't start on its own (reduced motion, blocked autoplay): the Play badge stays put. */
+.project-film-flash[data-cue="play"] {
+  opacity: 1;
+}
+
+@keyframes film-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-film-flash[data-flash="on"] {
+    animation-name: film-flash-fade;
+  }
+
+  @keyframes film-flash-fade {
+    0%,
+    100% {
+      opacity: 0;
+    }
+
+    20% {
+      opacity: 1;
+    }
+  }
+}
+
+/* The Home CTA is its own link (not inside a linked media block), so it needs its own focus look. */
+.project-film-preview .project-preview-action:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-color: #f2f1ed;
+  color: #080808;
+  background: #f2f1ed;
 }
 
 @media (min-width: 681px) and (max-width: 1099px) {
@@ -2907,7 +3001,6 @@ section.case-section .case-section-head h2 {
 .project-card .text-link *,
 .credential-section > .micro-label,
 .case-media-heading .micro-label,
-.case-results-band .micro-label,
 .credential-facts dt,
 .credential-facts dd,
 .cert-verify-label,
@@ -2939,11 +3032,8 @@ section.case-section .case-section-head h2 {
 }
 
 @media (max-width: 900px) {
-  .case-section-head {
-    position: static;
-  }
-
-  section.case-section .case-section-head h2 {
+  section.case-section .case-section-head h2,
+  .case-results-band .case-section-head h2 {
     font-size: clamp(2rem, 9vw, 3rem);
   }
 
@@ -2952,6 +3042,7 @@ section.case-section .case-section-head h2 {
   .skills-section,
   .cv-strip,
   .case-section,
+  .case-results-band,
   .credential-section,
   .contact-form-section {
     grid-template-columns: 1fr;
@@ -3417,7 +3508,8 @@ section.case-section .case-section-head h2 {
     transition-duration: 300ms !important;
   }
 
-  html[data-reveal-motion="reduced"] .reveal-lw {
+  html[data-reveal-motion="reduced"] .reveal-lw,
+  html[data-reveal-motion="reduced"] .reveal-unit {
     translate: none !important;
     transition-property: opacity !important;
     transition-duration: 300ms !important;

@@ -35,7 +35,19 @@ const EXCLUDED = [
   "[data-reveal='copy']",
   "[data-reveal='label']",
   "[data-line-reveal='off']",
+  "[data-line-unit]",
 ].join(",");
+
+/**
+ * Non-text pieces revealed whole with the line they sit on (never split, so React keeps its DOM):
+ * arrow icons beside link text, and anything marked data-line-unit (the copy-email button,
+ * back-to-top, the CV heading's arrow and wavy line). Pill buttons (.button) stay excluded.
+ */
+const UNIT_SELECTOR = "svg.icon, [data-line-unit]";
+/** Like EXCLUDED, but a marked unit may sit inside a plain button (e.g. the CV heading's arrow). */
+const UNIT_BLOCKERS = EXCLUDED.split(",")
+  .filter((selector) => selector !== "button" && selector !== "svg" && selector !== "[data-line-unit]")
+  .join(",");
 
 const ENTER_RATIO = 0.88;
 const STAGGER_MS = 70;
@@ -45,7 +57,7 @@ const TRANSITION_MS = 500;
 const SPACE_SPLIT = /([ \t\n\r\f]+)/;
 
 interface Line {
-  words: HTMLElement[];
+  words: Element[];
   top: number;
   bottom: number;
   state: "in" | "out" | null;
@@ -54,7 +66,7 @@ interface Line {
 
 interface Block {
   owner: HTMLElement;
-  words: HTMLElement[];
+  words: Element[];
   lines: Line[];
   settleTimer: number;
 }
@@ -73,6 +85,15 @@ function documentTop(element: HTMLElement) {
   return top;
 }
 
+/** Layout box for a word or unit; an SVG has no offset box, so its nearest HTML ancestor stands in. */
+function boxOf(element: Element) {
+  let target: Element | null = element;
+  while (target && !(target instanceof HTMLElement)) target = target.parentElement;
+  if (!target) return null;
+  const html = target as HTMLElement;
+  return { top: documentTop(html), height: html.offsetHeight, width: html.offsetWidth };
+}
+
 export function createLineReveal(): LineRevealHandle {
   const blocks = new Map<HTMLElement, Block>();
   const displayCache = new WeakMap<Element, string>();
@@ -88,8 +109,8 @@ export function createLineReveal(): LineRevealHandle {
   };
 
   /** Nearest ancestor that lays out its own lines (not inline). */
-  const ownerOf = (text: Text) => {
-    let element = text.parentElement;
+  const ownerOf = (node: Node) => {
+    let element = node.parentElement;
     while (element) {
       const display = displayOf(element);
       if (display !== "inline" && display !== "contents") return element;
@@ -100,17 +121,17 @@ export function createLineReveal(): LineRevealHandle {
   };
 
   const measure = (block: Block) => {
-    const previous = new Map<HTMLElement, Line["state"]>();
+    const previous = new Map<Element, Line["state"]>();
     block.lines.forEach((line) => line.words.forEach((word) => previous.set(word, line.state)));
 
     const lines: Line[] = [];
     let current: Line | null = null;
     block.words.forEach((word) => {
       if (!word.isConnected) return;
-      const height = word.offsetHeight;
-      if (!height && !word.offsetWidth) return; // not rendered (display: none)
-      const top = documentTop(word);
-      const bottom = top + height;
+      const box = boxOf(word);
+      if (!box || (!box.height && !box.width)) return; // not rendered (display: none)
+      const top = box.top;
+      const bottom = top + box.height;
       if (current && top < current.top + Math.max(1, (current.bottom - current.top) * 0.5)) {
         current.words.push(word);
         current.bottom = Math.max(current.bottom, bottom);
@@ -137,7 +158,7 @@ export function createLineReveal(): LineRevealHandle {
   const setLine = (line: Line, state: "in" | "out", delay: number) => {
     line.state = state;
     line.words.forEach((word) => {
-      word.style.setProperty("--line-delay", `${delay}ms`);
+      (word as HTMLElement | SVGElement).style.setProperty("--line-delay", `${delay}ms`);
       word.setAttribute("data-line-from", line.from);
       word.setAttribute("data-line", state);
     });
@@ -246,7 +267,7 @@ export function createLineReveal(): LineRevealHandle {
 
     roots.forEach((root) => {
       // Text split by an earlier controller (e.g. the footer, which persists across routes).
-      root.querySelectorAll<HTMLElement>(".reveal-lw").forEach((word) => {
+      root.querySelectorAll<Element>(".reveal-lw, .reveal-unit").forEach((word) => {
         const owner = word.closest<HTMLElement>("[data-lines]");
         if (!owner || blocks.get(owner)?.words.includes(word)) return;
         const block = blockFor(owner);
@@ -271,6 +292,31 @@ export function createLineReveal(): LineRevealHandle {
         if (!owner || owner.closest(EXCLUDED)) return;
         const block = blockFor(owner);
         block.words.push(...split(text, owner));
+        added.add(block);
+      });
+
+      root.querySelectorAll<Element>(UNIT_SELECTOR).forEach((unit) => {
+        if (unit.classList.contains("reveal-unit")) return;
+        const parent = unit.parentElement;
+        if (!parent) return;
+        if (unit.hasAttribute("data-line-unit")) {
+          if (parent.closest(UNIT_BLOCKERS)) return;
+        } else if (parent.closest(EXCLUDED)) {
+          // Icons follow the same rule as text (so pill buttons, dialogs and islands keep theirs).
+          return;
+        }
+        const owner = ownerOf(unit);
+        if (!owner || owner.closest(UNIT_BLOCKERS)) return;
+        // A unit is already on screen (unlike freshly split words), so its first hide must be
+        // instant: otherwise it would start fading out and the reveal would just reverse that.
+        const style = (unit as HTMLElement | SVGElement).style;
+        style.setProperty("transition", "none");
+        unit.classList.add("reveal-unit");
+        unit.setAttribute("data-line", "out");
+        void getComputedStyle(unit).opacity;
+        style.removeProperty("transition");
+        const block = blockFor(owner);
+        block.words.push(unit);
         added.add(block);
       });
     });

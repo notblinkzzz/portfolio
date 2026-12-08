@@ -23,7 +23,8 @@ type Choice = "play" | "pause" | null;
  * - A visible Pause/Play button (WCAG 2.2.2); an explicit pause sticks until the visitor plays again.
  * - Reduced motion: never autoplays; the poster shows until the visitor presses Play.
  * - "hero": chapter rail that seeks the film and tracks playback, plus a full-size dialog with controls.
- * - "preview": the film and CTA are one link to the case study; the toggle sits outside the link.
+ * - "preview" (Home): clicking the film pauses/plays it with a brief centred icon (no corner pill);
+ *   only the "View capstone project" pill links to the case study.
  */
 export function ProjectFilm(props: ProjectFilmProps) {
   const { film, variant } = props;
@@ -42,6 +43,10 @@ export function ProjectFilm(props: ProjectFilmProps) {
   const [choice, setChoice] = useState<Choice>(null);
   const [playing, setPlaying] = useState(false);
   const [active, setActive] = useState(0);
+  /** Autoplay was refused by the browser: the visitor has to press Play. */
+  const [blocked, setBlocked] = useState(false);
+  /** Home preview: the centred icon that flashes after a click (keyed so each click restarts it). */
+  const [flash, setFlash] = useState<{ icon: "play" | "pause"; key: number } | null>(null);
 
   useEffect(() => {
     const query = window.matchMedia(REDUCED_MOTION_QUERY);
@@ -82,7 +87,10 @@ export function ProjectFilm(props: ProjectFilmProps) {
     // React sets `muted` as a property only after hydration; autoplay policies need it before play().
     video.muted = true;
     if (wantPlay) {
-      video.play().catch(() => setPlaying(false));
+      video.play().catch(() => {
+        setPlaying(false);
+        setBlocked(true);
+      });
     } else {
       video.pause();
     }
@@ -127,6 +135,14 @@ export function ProjectFilm(props: ProjectFilmProps) {
   function pause() {
     setChoice("pause");
     videoRef.current?.pause();
+  }
+
+  /** Home preview: clicking the film toggles it and flashes the matching icon in the centre. */
+  function toggleFromFilm() {
+    const next = playing ? "pause" : "play";
+    if (playing) pause();
+    else play();
+    setFlash((current) => ({ icon: next, key: (current?.key ?? 0) + 1 }));
   }
 
   function seek(index: number) {
@@ -216,25 +232,37 @@ export function ProjectFilm(props: ProjectFilmProps) {
   );
 
   if (variant === "preview") {
+    // The film itself is the Pause/Play control; only the CTA pill navigates to the case study.
+    // A persistent Play badge shows when the film can't start on its own (reduced motion, blocked autoplay).
+    const cue = !playing && choice === null && (reduced || blocked);
+    const FlashIcon = flash?.icon === "pause" ? PauseIcon : PlayIcon;
     return (
       <div className="project-preview project-film-preview" data-variant="featured" data-reveal="media" data-line-reveal="off">
         <div ref={rootRef} className="project-preview-stage" data-playing={state}>
-          <Link href={props.href} className="project-preview-media" aria-label={props.linkLabel}>
-            <span className="project-preview-frame">{video("project-preview-video", false)}</span>
-            <span className="project-preview-action">
-              View capstone project <span className="project-preview-action-icon" aria-hidden="true"><ArrowUpRightIcon /></span>
+          <div className="project-preview-media">
+            <span className="project-preview-frame">
+              {video("project-preview-video", false)}
+              <button type="button" className="project-film-hit" aria-label={toggleLabel} onClick={toggleFromFilm}>
+                {cue ? (
+                  <span className="project-film-flash" data-cue="play" aria-hidden="true">
+                    <PlayIcon />
+                  </span>
+                ) : flash ? (
+                  <span
+                    key={flash.key}
+                    className="project-film-flash"
+                    data-flash="on"
+                    aria-hidden="true"
+                    onAnimationEnd={() => setFlash(null)}
+                  >
+                    <FlashIcon />
+                  </span>
+                ) : null}
+              </button>
             </span>
-          </Link>
-          <div className="project-preview-controls" role="group" aria-label="Film playback">
-            <span className="project-preview-label">{chapters[active]?.label}</span>
-            <button
-              type="button"
-              className="project-preview-dot project-film-toggle"
-              aria-label={toggleLabel}
-              onClick={playing ? pause : play}
-            >
-              <ToggleIcon />
-            </button>
+            <Link href={props.href} className="project-preview-action" aria-label={props.linkLabel}>
+              View capstone project <span className="project-preview-action-icon" aria-hidden="true"><ArrowUpRightIcon /></span>
+            </Link>
           </div>
         </div>
       </div>

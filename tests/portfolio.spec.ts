@@ -301,6 +301,61 @@ test("line reveals leave client islands, headlines, and links intact", async ({ 
   await expect(page.locator(".contact-form-wrap .reveal-lw")).toHaveCount(0);
 });
 
+test("icons, the email and underlines reveal with their line", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-reveal-ready", "true");
+  const contactIcon = page.locator(".text-link", { hasText: "Contact me" }).locator("svg.icon");
+  await expect(contactIcon).toHaveClass(/reveal-unit/);
+  await expect(contactIcon).toHaveAttribute("data-line", "in");
+  // "Start a conversation" is a pill: left alone by user decision.
+  const pillIcon = page.locator(".button", { hasText: "Start a conversation" }).locator("svg.icon");
+  await expect(pillIcon).not.toHaveAttribute("data-line", /.*/);
+
+  await page.goto("/about");
+  await expect(page.locator("html")).toHaveAttribute("data-reveal-ready", "true");
+  const download = page.locator(".cv-strip .cv-actions .text-link");
+  const downloadIcon = download.locator("svg.icon");
+  const arrow = page.locator(".cv-strip .cv-trigger-arrow");
+  const wave = page.locator(".cv-strip .cv-trigger-line");
+  const footerEmail = page.locator(".site-footer [data-line-unit]").first();
+  await expect(downloadIcon).toHaveAttribute("data-line", "out");
+  await expect(download).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
+  await expect(footerEmail).toHaveAttribute("data-line", "out");
+  await page.locator(".cv-strip").evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await expect(downloadIcon).toHaveAttribute("data-line", "in");
+  await expect(arrow).toHaveAttribute("data-line", "in");
+  await expect(wave).toHaveAttribute("data-line", "in");
+  await expect
+    .poll(() => download.evaluate((element) => getComputedStyle(element).borderBottomColor))
+    .not.toBe("rgba(0, 0, 0, 0)");
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(footerEmail).toHaveAttribute("data-line", "in");
+  await expect(page.locator(".site-footer .footer-top")).toHaveAttribute("data-line", "in");
+});
+
+test("the Contact email fades in after its label when navigating there", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Uses the footer link; one viewport is enough.");
+  await page.goto("/about");
+  await expect(page.locator("html")).toHaveAttribute("data-reveal-ready", "true");
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    (window as unknown as { __emailOpacity: number[] }).__emailOpacity = seen;
+    const tick = () => {
+      const email = document.querySelector(".contact-email-copy");
+      if (email) seen.push(Number(getComputedStyle(email).opacity));
+      if (seen.length < 40) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await page.locator('.site-footer a[href="/contact"]').click();
+  const email = page.locator(".contact-email-copy");
+  await expect(email).toHaveAttribute("data-line", "in");
+  await expect(email).toHaveCSS("opacity", "1");
+  const seen = await page.evaluate(() => (window as unknown as { __emailOpacity: number[] }).__emailOpacity);
+  expect(Math.min(...seen)).toBeLessThan(0.1);
+});
+
 for (const width of [390, 1440]) {
   test(`header controls: round theme button first, comfortable tap targets at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -429,7 +484,7 @@ test("about CV has stable download and browser-view actions", async ({ page }) =
   await page.goto("/about");
   const cvSection = page.locator(".cv-section");
   const download = cvSection.getByRole("link", { name: /Download PDF/ });
-  await expect(download).toHaveAttribute("href", "/assets/documents/johanne-ventura-cv.pdf");
+  await expect(download).toHaveAttribute("href", "/assets/documents/VENTURA_CV_2026.pdf");
   await expect(download).toHaveAttribute("download", "");
   // A plain text link now, not the old pill button.
   expect((await download.getAttribute("class"))!.split(" ")).toEqual(["text-link"]);
@@ -623,20 +678,34 @@ test("case study leads with the product, results, then six unnumbered sections",
   await expect(band).not.toContainText("18 modules");
   // Every figure fits its column.
   expect(await band.locator("dt").evaluateAll((items) => items.every((item) => item.scrollWidth <= item.clientWidth + 1))).toBe(true);
+  // The heading starts the same column as the other section headings; the two ratings lead the first row.
+  const layout = await page.evaluate(() => {
+    const x = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().x;
+    const tops = [...document.querySelectorAll(".case-results-band dl > div")].map((item) => Math.round(item.getBoundingClientRect().top));
+    return { results: x("#results-title"), built: x("#contribution-title"), tops };
+  });
+  expect(Math.abs(layout.results - layout.built)).toBeLessThanOrEqual(2);
+  if (!isMobile) expect(layout.tops[0]).toBe(layout.tops[1]);
   // No section numbers: each heading starts its column.
   await expect(page.locator(".case-section .case-section-head .micro-label")).toHaveCount(0);
   await expect(page.locator(".contribution-label")).toHaveText(["Web app", "REST API", "AI itineraries", "Shared API", "Integrations"]);
   for (const name of ["What I built", "Tech stack", "The problem & who it's for", "How it works", "Challenges & decisions", "Outcome & learning"]) {
     await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
   }
+  // Tech stack uses Home's grouped band design, and no section heading is sticky.
+  const stack = page.locator("section", { has: page.locator("#technology-title") }).locator('.tech-stack[data-variant="band"]');
+  await expect(stack.locator("dt")).toHaveText(["Frontend", "Backend & APIs", "AI & maps", "Data, cloud & tools"]);
+  await expect(stack.locator("li")).toHaveCount(14);
+  await expect(page.locator(".case-tech-list")).toHaveCount(0);
+  expect(await page.locator(".case-section-head").evaluateAll((heads) => heads.every((head) => getComputedStyle(head).position === "static"))).toBe(true);
   // Closing row matches the other pages.
   await expect(page.locator(".case-footer")).toHaveCount(0);
   await expect(page.locator(".inline-cta").getByRole("link", { name: /Get in touch/ })).toHaveAttribute("href", "/contact");
   if (!isMobile) {
-    // Desktop: the heading sits in the left column and stays in view while reading.
+    // Desktop: the heading sits in the left column and scrolls with its section (not sticky).
     const section = page.locator(".case-section:not(.case-poster)").nth(2);
     const head = section.locator(".case-section-head");
-    await expect(head).toHaveCSS("position", "sticky");
+    await expect(head).toHaveCSS("position", "static");
     const headBox = (await head.boundingBox())!;
     const bodyBox = (await section.locator(".case-section-body").boundingBox())!;
     expect(headBox.x + headBox.width).toBeLessThan(bodyBox.x);
@@ -696,10 +765,13 @@ test("case study screens form a journey, one row per step, and sections use a na
 test("case study Screens and Results labels are crisp", async ({ page }) => {
   await page.goto("/projects/tourly-yours");
   await expect(page.locator(".case-media-heading .micro-label")).toHaveText("Screens");
-  for (const label of [page.locator(".case-media-heading .micro-label"), page.locator(".case-results-band .micro-label")]) {
-    await expect(label).toHaveCSS("filter", "none");
-    await expect(label).toHaveCSS("text-shadow", "none");
-  }
+  const label = page.locator(".case-media-heading .micro-label");
+  await expect(label).toHaveCSS("filter", "none");
+  await expect(label).toHaveCSS("text-shadow", "none");
+  // Results is a section-size display heading now, not a micro label.
+  const results = page.locator(".case-results-band .case-section-head").getByRole("heading", { level: 2, name: "Results" });
+  await expect(results).toBeVisible();
+  expect(parseFloat(await results.evaluate((element) => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(32);
 });
 
 test("case study screenshots open in an in-page viewer", async ({ page }) => {
@@ -860,19 +932,39 @@ test("home preview plays the film in view and links to the case study", async ({
     })
     .toBe(true);
   await expect.poll(async () => (await filmState(page, video)).paused).toBe(false);
-  // The toggle sits outside the link, so pausing never navigates.
-  const link = section.getByRole("link", { name: /View the full Tourly Yours capstone project/ });
-  await expect(link.getByRole("button")).toHaveCount(0);
-  await section.getByRole("button", { name: "Pause film" }).click();
+  // No corner pill: the film itself is the Pause/Play control, and only the CTA is a link.
+  await expect(section.locator(".project-preview-controls")).toHaveCount(0);
+  const stage = section.locator(".project-preview-stage");
+  await expect(stage.getByRole("link")).toHaveCount(1);
+  const link = stage.getByRole("link", { name: /View the full Tourly Yours capstone project/ });
+  await stage.getByRole("button", { name: "Pause film" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect.poll(async () => (await filmState(page, video)).paused).toBe(true);
-  await expect(section.locator(".project-preview-label")).toHaveText(/Landing|Sign in|Traveler profile|Plan with AI|Itinerary/);
-  // Scrolled away, it stays paused; the link still opens the case study.
+  // A pause icon flashes in the centre, then clears so the film is unobstructed.
+  await expect(section.locator('.project-film-flash[data-flash="on"]')).toHaveCount(1);
+  await expect(section.locator(".project-film-flash")).toHaveCount(0, { timeout: 3000 });
+  await stage.getByRole("button", { name: "Play film" }).click();
+  await expect.poll(async () => (await filmState(page, video)).paused).toBe(false);
+  await stage.getByRole("button", { name: "Pause film" }).click();
+  // Scrolled away, it stays paused; the CTA opens the case study.
   await page.evaluate(() => window.scrollTo(0, 0));
   expect((await filmState(page, video)).paused).toBe(true);
   await link.scrollIntoViewIfNeeded();
-  await link.click({ position: { x: 200, y: 80 } });
+  await link.click();
   await expect(page).toHaveURL(/\/projects\/tourly-yours$/);
+});
+
+test("reduced motion: the Home film waits behind a Play badge until pressed", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const stage = page.locator("#featured-work .project-preview-stage");
+  await stage.scrollIntoViewIfNeeded();
+  await expect(stage.locator('.project-film-flash[data-cue="play"]')).toBeVisible();
+  expect((await filmState(page, "#featured-work .project-preview-video")).paused).toBe(true);
+  await stage.getByRole("button", { name: "Play film" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect.poll(async () => (await filmState(page, "#featured-work .project-preview-video")).paused).toBe(false);
+  await expect(stage.locator('.project-film-flash[data-cue="play"]')).toHaveCount(0);
 });
 
 test("featured capstone forms one complete desktop frame and a clean mobile stack", async ({ page }) => {
@@ -1016,10 +1108,17 @@ test("preview dots switch screens without leaving the page", async ({ page }) =>
 });
 
 test("preview image still opens the case study", async ({ page }) => {
-  await page.goto("/");
-  const preview = page.getByRole("link", { name: /View the full Tourly Yours capstone project/ });
+  // /projects: the carousel screenshot is a link to the case study.
+  await page.goto("/projects");
+  const preview = page.locator(".project-card a.project-preview-media").first();
   await preview.scrollIntoViewIfNeeded();
   await preview.click({ position: { x: 200, y: 80 } });
+  await expect(page).toHaveURL(/\/projects\/tourly-yours$/);
+  // Home: the film is the pause control, so the CTA pill is the way in.
+  await page.goto("/");
+  const cta = page.locator("#featured-work").getByRole("link", { name: /View the full Tourly Yours capstone project/ });
+  await cta.scrollIntoViewIfNeeded();
+  await cta.click();
   await expect(page).toHaveURL(/\/projects\/tourly-yours$/);
 });
 
@@ -1063,8 +1162,10 @@ test("preview autoplays in view, pauses on hover, and stops after a manual choic
 
 test("preview label and CTA text are crisp", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#featured-work .project-preview-label")).toHaveCSS("text-shadow", "none");
   await expect(page.locator("#featured-work .project-preview-action")).toHaveCSS("text-shadow", "none");
+  await page.goto("/projects");
+  await expect(page.locator(".project-preview-label").first()).toHaveCSS("text-shadow", "none");
+  await expect(page.locator(".project-preview-action").first()).toHaveCSS("text-shadow", "none");
 });
 
 test("phones show the whole screenshot with the picker and CTA below it", async ({ page }) => {
@@ -1083,7 +1184,7 @@ test("phones show the whole screenshot with the picker and CTA below it", async 
       return {
         frame: r(".project-preview-frame"),
         image: r(mediaSelector),
-        controls: r(".project-preview-controls"),
+        controls: el.querySelector(".project-preview-controls") ? r(".project-preview-controls") : null,
         action: r(".project-preview-action"),
       };
     }, media);
@@ -1091,10 +1192,13 @@ test("phones show the whole screenshot with the picker and CTA below it", async 
     expect(frame.width / frame.height).toBeCloseTo(ratio, 1);
     expect(image.width / image.height).toBeCloseTo(ratio, 1);
     // Both pills sit below the screenshot, never over it, and never over each other.
-    expect(controls.y).toBeGreaterThanOrEqual(frame.y + frame.height);
     expect(action.y).toBeGreaterThanOrEqual(frame.y + frame.height);
-    // Side by side (Home film) or, for the six-screen carousel, picker above the CTA.
-    expect(controls.x + controls.width < action.x || controls.y + controls.height <= action.y).toBe(true);
+    // Home's film has no picker (the film itself pauses); the carousel stacks its picker above the CTA.
+    if (path === "/") expect(controls).toBeNull();
+    if (controls) {
+      expect(controls.y).toBeGreaterThanOrEqual(frame.y + frame.height);
+      expect(controls.y + controls.height <= action.y || controls.x + controls.width < action.x).toBe(true);
+    }
     expect(action.x + action.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
   }
   // On the light canvas the CTA uses the theme ink, not white-on-glass.
@@ -1623,8 +1727,9 @@ test("case study uses first-person copy", async ({ page }) => {
 });
 
 test("screen picker is a slim pill that never overlaps the CTA", async ({ page, isMobile }) => {
-  await page.goto("/");
-  const controls = page.locator("#featured-work .project-preview-controls");
+  // The picker lives on the /projects carousel (Home's film has none).
+  await page.goto("/projects");
+  const controls = page.locator(".project-card .project-preview-controls");
   await controls.evaluate((element) => {
     document.documentElement.style.scrollBehavior = "auto";
     element.scrollIntoView({ block: "center" });
@@ -1633,7 +1738,7 @@ test("screen picker is a slim pill that never overlaps the CTA", async ({ page, 
   const measure = () =>
     page.evaluate(() => {
       const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().toJSON() as DOMRect;
-      return { pill: box("#featured-work .project-preview-controls"), cta: box("#featured-work .project-preview-action") };
+      return { pill: box(".project-card .project-preview-controls"), cta: box(".project-card .project-preview-action") };
     });
   await expect
     .poll(async () => {
@@ -1891,7 +1996,7 @@ test("about intro fills the first screen with heading, lead, facts, and scroll c
   await expect(facts.locator("dd").first()).toHaveText("September 2027");
   await expect(facts.getByRole("link", { name: "View all" })).toHaveAttribute("href", "/credentials");
   const cvLink = facts.getByRole("link", { name: /Download PDF/ });
-  await expect(cvLink).toHaveAttribute("href", "/assets/documents/johanne-ventura-cv.pdf");
+  await expect(cvLink).toHaveAttribute("href", "/assets/documents/VENTURA_CV_2026.pdf");
   await expect(cvLink).toHaveAttribute("download", "");
 
   await expect(page.locator(".page-intro .scroll-cue")).toBeVisible();

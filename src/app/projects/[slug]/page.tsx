@@ -9,6 +9,7 @@ import { ImageViewer } from "@/components/ImageViewer";
 import { ScrollCue } from "@/components/ScrollCue";
 import { GalleryViewer } from "@/components/GalleryViewer";
 import { ProjectFilm } from "@/components/ProjectFilm";
+import { TechStack } from "@/components/TechStack";
 
 interface ProjectPageProps {
   params: Promise<{ slug: string }>;
@@ -91,15 +92,20 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
 
       {project.metrics?.length ? (
         <section className="case-results-band section-rule" aria-labelledby="results-title">
-          <h2 id="results-title" className="micro-label">Results</h2>
-          <dl>
-            {project.metrics.map((metric) => (
-              <div key={metric.label}>
-                <dt>{metric.value}</dt>
-                <dd>{metric.label}</dd>
-              </div>
-            ))}
-          </dl>
+          {/* Same heading column as the other case-study sections, so "Results" reads at section size. */}
+          <div className="case-section-head">
+            <WordCascade id="results-title" lines={["Results"]} />
+          </div>
+          <div className="case-results-body">
+            <dl>
+              {project.metrics.map((metric) => (
+                <div key={metric.label}>
+                  <dt>{metric.value}</dt>
+                  <dd>{metric.label}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </section>
       ) : null}
 
@@ -121,9 +127,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         <div className="case-section-head">
           <WordCascade id="technology-title" lines={["Tech stack"]} />
         </div>
-        <ul className="case-tech-list">
-          {project.technologies.map((technology) => <li key={technology}>{technology}</li>)}
-        </ul>
+        <TechStack groups={project.technologies} variant="band" />
       </section>
 
       {project.sections.map((section) => (

@@ -143,7 +143,8 @@ export interface Project {
   team: string;
   statusLabel: string;
   contributions: ProjectContribution[];
-  technologies: string[];
+  /** Grouped like Home's stack band (rendered by TechStack). */
+  technologies: SkillGroup[];
   /** `technologies` without versions, shown in full (wrapping) on the /projects card. */
   stackHighlights: string[];
   sections: ProjectSection[];

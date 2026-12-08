@@ -12,7 +12,7 @@ interface CvViewerProps {
   variant?: "link" | "heading";
 }
 
-const CV_IMAGE = { src: "/assets/images/VENTURA_CV_2026.jpg", width: 1275, height: 1650 };
+const CV_IMAGE = { src: "/assets/images/VENTURA_CV_2026-v2.jpg", width: 1275, height: 1650 };
 const RATIO = CV_IMAGE.width / CV_IMAGE.height;
 
 /** The stream is a "rope" of overlapping circles laid along the curve, merged by the goo filter. */
@@ -518,19 +518,19 @@ export function CvViewer({ cvHref, variant = "link" }: CvViewerProps) {
         {variant === "heading" ? (
           <>
             <span className="visually-hidden">View CV</span>
-            <span className="cv-trigger-arrow" aria-hidden="true">
+            <span className="cv-trigger-arrow" aria-hidden="true" data-line-unit="">
               <ArrowUpRightIcon />
             </span>
             {/* The one-time surge's drop. */}
             <span className="cv-trigger-drop" aria-hidden="true" />
           </>
         ) : (
-          <span className="cv-trigger-label">
+          <span className="cv-trigger-label" data-line-unit="">
             View CV <ArrowUpRightIcon />
           </span>
         )}
         {/* Decorative liquid underline that slowly ripples. */}
-        <svg className="cv-trigger-line" aria-hidden="true" focusable="false">
+        <svg className="cv-trigger-line" aria-hidden="true" focusable="false" data-line-unit="">
           <path d={variant === "heading" ? RIPPLE_HEADING : RIPPLE_LINK} />
         </svg>
         {/* Invisible anchor under the arrow where the pour's drop forms. */}

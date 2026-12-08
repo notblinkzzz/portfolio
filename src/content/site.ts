@@ -128,7 +128,7 @@ export const siteProfile: SiteProfile = {
     src: "/assets/images/johanne-ventura-portrait.jpg",
     alt: "Portrait of Johanne Jamieson Ventura wearing glasses and a black shirt against a neutral background.",
   },
-  cvHref: "/assets/documents/johanne-ventura-cv.pdf",
+  cvHref: "/assets/documents/VENTURA_CV_2026.pdf",
   socialLinks: [
     {
       label: "LinkedIn",
