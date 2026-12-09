@@ -1,5 +1,7 @@
 # Johanne Jamieson Ventura — Portfolio
 
+**Live site: [jamieventura.vercel.app](https://jamieventura.vercel.app/)**
+
 My personal portfolio: a full-stack developer based in Metro Manila, Philippines, looking for an internship. It introduces who I am, walks through my capstone project, **Tourly Yours**, as a full case study, and lists my education and certifications.
 
 Built with **Next.js 16**, **React 19** and **strict TypeScript**, rendered statically from typed content in the repository.
