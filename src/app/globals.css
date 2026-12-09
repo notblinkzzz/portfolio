@@ -1505,8 +1505,11 @@ html[data-reveal-ready] .marker-word:has(.reveal-lw[data-line="in"]) .marker-pas
   --key-stroke: var(--hand-stroke-3);
 }
 
-/* The draw: the stroke keeps its full size (never stretched) and a mask uncovers it left to right, like a
-   pen laying ink. The mask's second layer keeps the text above the band fully visible.
+/* The draw: the stroke keeps its full size (never stretched) and a strip in the page colour, laid over
+   just the stroke's band, shrinks away to the right, uncovering it left to right like a pen laying ink.
+   It never touches the words, and a phrase that wraps draws across its lines in reading order.
+   (This replaced a mask, 2026-12-10: Safari masked a phrase split across two lines away entirely,
+   words and all, hiding "eight industry certifications" on phones.)
    An animation, not a transition: the first screen is revealed during the reveal's setup phase, when
    transitions are off, and the stroke must still draw there. Fill is forwards only, so during the delay
    there is no mask at all: words still rising into place are never clipped. While any word is out the
@@ -1523,21 +1526,18 @@ html[data-reveal-ready] .key-phrase:not(:has(.reveal-lw[data-line="out"])) {
 
 @keyframes key-draw {
   from {
-    background-size: 100% var(--key-band);
-    mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
-    /* Positions live here with the images: set on the element, they'd be cut to the one layer of its
-       base mask (none) and then repeated, putting both layers at the bottom. */
-    mask-position: left bottom, left top;
-    mask-repeat: no-repeat;
-    mask-size: 0% var(--key-band), 100% calc(100% - var(--key-band));
+    /* Both layers live here, so the element's own one-layer background lists never cut them short. */
+    background-image: linear-gradient(var(--canvas) 0 0), var(--key-stroke);
+    background-position: right bottom, left bottom;
+    background-repeat: no-repeat;
+    background-size: 100% var(--key-band), 100% var(--key-band);
   }
 
   to {
-    background-size: 100% var(--key-band);
-    mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
-    mask-position: left bottom, left top;
-    mask-repeat: no-repeat;
-    mask-size: 100% var(--key-band), 100% calc(100% - var(--key-band));
+    background-image: linear-gradient(var(--canvas) 0 0), var(--key-stroke);
+    background-position: right bottom, left bottom;
+    background-repeat: no-repeat;
+    background-size: 0% var(--key-band), 100% var(--key-band);
   }
 }
 

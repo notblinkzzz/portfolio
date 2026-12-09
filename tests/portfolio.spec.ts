@@ -1722,33 +1722,40 @@ test("key phrases on the About lead underline once they reveal", async ({ page }
   await expect(page.locator(".page-intro .page-description")).toContainText(/^I'm a full-stack developer in Metro Manila/);
   // Even on the first screen (revealed during setup, with transitions off) the stroke draws.
   await expect(phrases.first()).toHaveCSS("animation-name", "key-draw");
+  // Drawn: the page-colour cover over the stroke has shrunk to nothing, the stroke is full size.
   for (const phrase of await phrases.all()) {
-    await expect.poll(() => phrase.evaluate((element) => getComputedStyle(element).backgroundSize), { timeout: 5000 }).toMatch(/^100% /);
+    await expect.poll(() => phrase.evaluate((element) => getComputedStyle(element).backgroundSize), { timeout: 5000 }).toMatch(/^0% [\d.]+px, 100% [\d.]+px$/);
   }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+  // No mask anywhere: Safari masked a phrase that wrapped onto two lines away entirely (2026-12-10).
+  // Phrases wrap like the text around them.
+  for (const phrase of await phrases.all()) {
+    await expect(phrase).toHaveCSS("mask-image", "none");
+    await expect(phrase).not.toHaveCSS("white-space", "nowrap");
+  }
 });
 
 test("the key-phrase stroke is drawn on, not stretched", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/about");
   await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => (a as CSSAnimation).animationName === "key-draw").length)).toBe(3);
-  // Halfway through: the stroke keeps its full size while the mask has uncovered half of it,
-  // and the text layer keeps the whole box above the stroke band.
+  // Halfway through: the stroke keeps its full size while the page-colour cover, anchored right,
+  // has shrunk to about half, so the stroke is uncovered left to right. No mask is involved.
   const midway = await page.evaluate(() => {
     const animation = document.getAnimations().find((a) => (a as CSSAnimation).animationName === "key-draw")!;
     animation.pause();
     const { delay, duration } = animation.effect!.getTiming();
     animation.currentTime = Number(delay) + Number(duration) / 2;
     const style = getComputedStyle((animation.effect as KeyframeEffect).target!);
-    return { background: style.backgroundSize, mask: style.maskSize, position: style.maskPosition };
+    return { size: style.backgroundSize, position: style.backgroundPosition, mask: style.maskImage };
   });
-  expect(midway.background).toMatch(/^100% /);
-  expect(midway.mask).toMatch(/^\d+(\.\d+)?% [\d.]+px, 100% calc\(100% - [\d.]+px\)$/);
-  const uncovered = parseFloat(midway.mask);
-  expect(uncovered).toBeGreaterThan(20);
-  expect(uncovered).toBeLessThan(80);
-  expect(midway.position).toBe("0px 100%, 0px 0px");
+  expect(midway.size).toMatch(/^\d+(\.\d+)?% [\d.]+px, 100% [\d.]+px$/);
+  const covered = parseFloat(midway.size);
+  expect(covered).toBeGreaterThan(20);
+  expect(covered).toBeLessThan(80);
+  expect(midway.position).toBe("100% 100%, 0px 100%");
+  expect(midway.mask).toBe("none");
 });
 
 test("reduced motion shows the key-phrase underline without the draw", async ({ page }) => {
