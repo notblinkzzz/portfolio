@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDownIcon } from "@/components/Icon";
 import { ScrollCue } from "@/components/ScrollCue";
@@ -12,7 +13,8 @@ export interface PageIntroFact {
 
 interface PageIntroProps {
   title: string;
-  description?: string;
+  /** Lead text; may contain markup (e.g. About's key-phrase underlines). */
+  description?: ReactNode;
   /** Short scannable facts shown in the left column. */
   facts?: PageIntroFact[];
   /** Fill the first screen and show the "Scroll to explore" cue. */

@@ -4,7 +4,7 @@
 - Follow the approved scope and preserve user edits, especially portfolio copy and public-disclosure decisions.
 - Use strict TypeScript, semantic HTML, accessible names, visible focus, and correct heading order.
 - Prefer Server Components. Every Client Component and dependency must serve a concrete interaction.
-- Animation is CSS-first. Motion (`motion/react`, pinned 14.14.0) is approved only for the project-preview carousel and the About CV viewer pour (2026-12-06); don't add other animation libraries without approval. By user decision the carousel's swipe and the portrait's water-droplet ripple (including the automatic load ripple), and the CV viewer's liquid pour play even under reduced motion; everything else must respect `prefers-reduced-motion`.
+- Animation is CSS-first. Motion (`motion/react`, pinned 14.14.0) is approved only for the project-preview carousel, the About CV viewer pour (2026-12-06) and the case-study Screens carousel (2026-12-10); don't add other animation libraries without approval. By user decision the carousel's swipe and the portrait's water-droplet ripple (including the automatic load ripple), and the CV viewer's liquid pour play even under reduced motion; everything else must respect `prefers-reduced-motion`.
 - Use shared design tokens from `globals.css`; verify mobile layouts and `prefers-reduced-motion`.
 - Never invent skills, achievements, project claims, metrics, links, certifications, or personal details.
 - Keep client-owned information, credentials, private source, and secrets out of commits.

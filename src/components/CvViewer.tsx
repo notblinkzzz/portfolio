@@ -5,6 +5,9 @@ import { animate, cancelFrame, frame, type FrameData } from "motion/react";
 import { useEffect, useId, useRef } from "react";
 import { ArrowDownIcon, ArrowUpRightIcon, CloseIcon } from "@/components/Icon";
 
+/** Keyboard focus only: after a click or tap the site hides focus styles (see layout.tsx and globals.css). */
+const KEYBOARD_FOCUS = ':focus-visible:not(:where([data-focus-source="pointer"] *))';
+
 interface CvViewerProps {
   cvHref: string;
   /** "link": small "View CV ↗" text link. "heading": an invisible button stretched over the CV heading,
@@ -498,13 +501,13 @@ export function CvViewer({ cvHref, variant = "link" }: CvViewerProps) {
           setRippleSpeed(false);
         }}
         onFocus={(event) => {
-          if (event.currentTarget.matches(":focus-visible")) setRippleSpeed(true);
+          if (event.currentTarget.matches(KEYBOARD_FOCUS)) setRippleSpeed(true);
         }}
         onPointerEnter={(event) => {
           if (event.pointerType !== "touch") setRippleSpeed(true);
         }}
         onPointerLeave={(event) => {
-          if (event.pointerType !== "touch" && !event.currentTarget.matches(":focus-visible")) setRippleSpeed(false);
+          if (event.pointerType !== "touch" && !event.currentTarget.matches(KEYBOARD_FOCUS)) setRippleSpeed(false);
         }}
         onKeyDown={(event) => delete event.currentTarget.dataset.quietFocus}
         onClick={(event) => void open(event.detail === 0)}

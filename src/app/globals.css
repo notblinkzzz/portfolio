@@ -7,6 +7,22 @@
   --grain-mask: none;
 }
 
+/* Hand-drawn strokes (tapered pen line plus a fainter second pass), shared by the About key phrases and
+   the case study's story headings. Background SVGs can't use currentColor, so each theme supplies its ink. */
+:root {
+  --hand-stroke-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%23f3f2ed'%3E%3Cpath d='M1.5 6.4C40 5 82 5.9 121 4.8S181 3.5 198.6 3.2C199.4 3.3 199.4 4.4 198.4 4.6C171 5.4 141 6.5 101 6.9S31 8 2.6 8.1C1 8.1.6 6.5 1.5 6.4Z'/%3E%3Cpath fill-opacity='.5' d='M14 8.6C60 7.6 110 8.3 150 7.4S180 6.9 186 6.8C187 6.9 187 7.6 186 7.7C160 8.2 120 9.2 80 9.3S30 9.7 14.6 9.6C13.6 9.5 13.5 8.7 14 8.6Z'/%3E%3C/g%3E%3C/svg%3E");
+  --hand-stroke-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%23f3f2ed'%3E%3Cpath d='M1 4.6C50 6.6 120 7 175 5.6C186 5.2 194 4.2 199 3C199.8 3.2 199.6 4 199 4.4C192 5.6 184 6.6 172 7C118 8.6 50 8.2 1.6 6C.6 5.6.4 4.7 1 4.6Z'/%3E%3Cpath fill-opacity='.45' d='M6 7.6C30 8.6 60 9.2 92 9.1C93 9.2 93 9.8 92 9.8C60 9.9 30 9.5 6.4 8.6C5.6 8.4 5.6 7.6 6 7.6Z'/%3E%3C/g%3E%3C/svg%3E");
+  --hand-stroke-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%23f3f2ed'%3E%3Cpath d='M2 5C60 4 130 4.6 197 3.6C198.4 3.6 198.4 4.8 197 5C130 6.2 60 5.8 2.6 6.6C1.2 6.6.8 5 2 5Z'/%3E%3Cpath fill-opacity='.8' d='M18 8.2C70 7.6 130 8 182 7.4C183.2 7.5 183.2 8.5 182 8.6C130 9.4 70 9.4 18.6 9.6C17.4 9.6 17.2 8.2 18 8.2Z'/%3E%3C/g%3E%3C/svg%3E");
+  --hand-stroke-4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%23f3f2ed'%3E%3Cpath d='M2 7.4C50 5.2 120 4.6 186 5.8C191 6 195 5.2 198 3.6C199 3.2 199.6 3.8 199 4.4C196 6.6 192 7.4 186 7.4C120 6.8 50 7.4 2.8 8.8C1.4 8.8 1 7.6 2 7.4Z'/%3E%3Cpath fill-opacity='.55' d='M24 9C70 8.2 120 8.2 164 8.8C165 8.9 165 9.5 164 9.6C120 9.4 70 9.6 24.4 9.8C23.4 9.8 23.4 9.1 24 9Z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+html[data-theme="light"] {
+  --hand-stroke-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%230a0a0a'%3E%3Cpath d='M1.5 6.4C40 5 82 5.9 121 4.8S181 3.5 198.6 3.2C199.4 3.3 199.4 4.4 198.4 4.6C171 5.4 141 6.5 101 6.9S31 8 2.6 8.1C1 8.1.6 6.5 1.5 6.4Z'/%3E%3Cpath fill-opacity='.5' d='M14 8.6C60 7.6 110 8.3 150 7.4S180 6.9 186 6.8C187 6.9 187 7.6 186 7.7C160 8.2 120 9.2 80 9.3S30 9.7 14.6 9.6C13.6 9.5 13.5 8.7 14 8.6Z'/%3E%3C/g%3E%3C/svg%3E");
+  --hand-stroke-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%230a0a0a'%3E%3Cpath d='M1 4.6C50 6.6 120 7 175 5.6C186 5.2 194 4.2 199 3C199.8 3.2 199.6 4 199 4.4C192 5.6 184 6.6 172 7C118 8.6 50 8.2 1.6 6C.6 5.6.4 4.7 1 4.6Z'/%3E%3Cpath fill-opacity='.45' d='M6 7.6C30 8.6 60 9.2 92 9.1C93 9.2 93 9.8 92 9.8C60 9.9 30 9.5 6.4 8.6C5.6 8.4 5.6 7.6 6 7.6Z'/%3E%3C/g%3E%3C/svg%3E");
+  --hand-stroke-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%230a0a0a'%3E%3Cpath d='M2 5C60 4 130 4.6 197 3.6C198.4 3.6 198.4 4.8 197 5C130 6.2 60 5.8 2.6 6.6C1.2 6.6.8 5 2 5Z'/%3E%3Cpath fill-opacity='.8' d='M18 8.2C70 7.6 130 8 182 7.4C183.2 7.5 183.2 8.5 182 8.6C130 9.4 70 9.4 18.6 9.6C17.4 9.6 17.2 8.2 18 8.2Z'/%3E%3C/g%3E%3C/svg%3E");
+  --hand-stroke-4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%230a0a0a'%3E%3Cpath d='M2 7.4C50 5.2 120 4.6 186 5.8C191 6 195 5.2 198 3.6C199 3.2 199.6 3.8 199 4.4C196 6.6 192 7.4 186 7.4C120 6.8 50 7.4 2.8 8.8C1.4 8.8 1 7.6 2 7.4Z'/%3E%3Cpath fill-opacity='.55' d='M24 9C70 8.2 120 8.2 164 8.8C165 8.9 165 9.5 164 9.6C120 9.4 70 9.6 24.4 9.8C23.4 9.8 23.4 9.1 24 9Z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
 :root,
 html[data-theme="dark"] {
   color-scheme: dark;
@@ -103,17 +119,30 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-canvas:focus-visible {
+button:focus-visible:not(:where([data-focus-source="pointer"] *)),
+a:focus-visible:not(:where([data-focus-source="pointer"] *)),
+input:focus-visible:not(:where([data-focus-source="pointer"] *)),
+textarea:focus-visible:not(:where([data-focus-source="pointer"] *)),
+canvas:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 3px solid var(--focus);
   outline-offset: 4px;
 }
 
-.header-home:focus-visible,
-.menu-toggle:focus-visible {
+/* Focus rings follow the visitor's last input (set in layout.tsx). After a click or tap, browsers still
+   draw the keyboard ring once any key is pressed (arrow keys in a viewer or carousel, Escape handing
+   focus back to a thumbnail), which read as a stray square box (user report, 2026-12-10). Rings stay off
+   until Tab is pressed; keyboard visitors always get them. !important beats each component's own ring.
+   Every other :focus-visible style in this file is written as
+   `:focus-visible:not(:where([data-focus-source="pointer"] *))` (zero added specificity), so the hover
+   look that focus also gives (Expand/View pills, sharpened frames, lifted cards) does not stay stuck on a
+   thumbnail that got focus back from a closed viewer after a click. */
+html[data-focus-source="pointer"] :focus-visible,
+html[data-focus-source="pointer"] .case-carousel:focus-visible .case-slide[data-active] .case-shot-frame {
+  outline: none !important;
+}
+
+.header-home:focus-visible:not(:where([data-focus-source="pointer"] *)),
+.menu-toggle:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 0;
   text-decoration: underline;
   text-decoration-thickness: 2px;
@@ -251,7 +280,7 @@ html[data-theme="light"] .case-poster-frame {
   border-radius: 999px;
 }
 
-.theme-toggle:focus-visible {
+.theme-toggle:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline-offset: 3px;
 }
 
@@ -369,11 +398,11 @@ html[data-theme="light"] .theme-icon-moon {
   letter-spacing: -0.07em;
 }
 
-.site-navigation a:focus-visible {
+.site-navigation a:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 0;
 }
 
-.site-navigation a:focus-visible strong {
+.site-navigation a:focus-visible:not(:where([data-focus-source="pointer"] *)) strong {
   text-decoration: underline;
   text-decoration-thickness: 0.07em;
   text-underline-offset: 0.09em;
@@ -391,7 +420,7 @@ html[data-theme="light"] .theme-icon-moon {
 }
 
 .site-navigation a:hover .menu-arrow,
-.site-navigation a:focus-visible .menu-arrow {
+.site-navigation a:focus-visible:not(:where([data-focus-source="pointer"] *)) .menu-arrow {
   opacity: 1;
   transform: translate(0, 0);
 }
@@ -412,7 +441,8 @@ html[data-theme="light"] .theme-icon-moon {
   margin: 8px 0 0;
 }
 
-.menu-context /* Keeps a word and its trailing icon on one line. */
+/* Keeps a word and its trailing icon on one line. (A stray `.menu-context` in front of this rule had
+   scoped it to the menu, so the case study's "Get in touch →" dropped its arrow onto its own line.) */
 .nowrap {
   white-space: nowrap;
 }
@@ -592,18 +622,38 @@ dd,
   transform: translateY(10px);
 }
 
+/* A faint track with a short dash travelling along it; the arrow bobs on the same 2s beat,
+   dipping as the dash reaches it. */
 .scroll-cue-line {
+  position: relative;
   display: block;
   width: 42px;
   height: 1px;
-  background: currentColor;
-  transform-origin: right center;
-  animation: scroll-cue-pulse 1800ms ease-in-out infinite;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 30%, transparent);
 }
 
-@keyframes scroll-cue-pulse {
-  0%, 100% { transform: scaleX(0.35); opacity: 0.45; }
-  50% { transform: scaleX(1); opacity: 1; }
+.scroll-cue-line::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 12px;
+  background: currentColor;
+  animation: scroll-cue-dash 2000ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.scroll-cue .icon {
+  animation: scroll-cue-bob 2000ms ease-in-out infinite;
+}
+
+@keyframes scroll-cue-dash {
+  from { transform: translateX(-12px); }
+  to { transform: translateX(42px); }
+}
+
+@keyframes scroll-cue-bob {
+  0%, 30%, 100% { transform: translateY(0); }
+  65% { transform: translateY(3px); }
 }
 
 [data-reveal] {
@@ -1206,7 +1256,7 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   color: #f2f1ed;
 }
 
-.project-preview-dot:focus-visible {
+.project-preview-dot:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid #f2f1ed;
   outline-offset: -2px;
 }
@@ -1247,24 +1297,24 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.project-preview-media:focus-visible .project-preview-frame {
+.project-preview-media:focus-visible:not(:where([data-focus-source="pointer"] *)) .project-preview-frame {
   border-color: color-mix(in srgb, var(--ink) 52%, transparent);
 }
 
-.project-preview-media:focus-visible {
+.project-preview-media:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid var(--focus);
   outline-offset: 4px;
 }
 
 .project-preview-action:hover,
-.project-preview-media:focus-visible .project-preview-action {
+.project-preview-media:focus-visible:not(:where([data-focus-source="pointer"] *)) .project-preview-action {
   border-color: #f2f1ed;
   color: #080808;
   background: #f2f1ed;
 }
 
 .project-preview-action:hover .project-preview-action-icon,
-.project-preview-media:focus-visible .project-preview-action-icon {
+.project-preview-media:focus-visible:not(:where([data-focus-source="pointer"] *)) .project-preview-action-icon {
   transform: translate(2px, -2px);
 }
 
@@ -1421,6 +1471,84 @@ html[data-reveal-ready] .marker-word:has(.reveal-lw[data-line="in"]) .marker-pas
   line-height: 1.45;
 }
 
+/* About lead: a thin hand-drawn stroke (a tapered, wobbly pen line plus a fainter second pass) draws under
+   key phrases once all their words have revealed, and resets with them (lineReveal.ts toggles data-line).
+   A background, so a phrase that wraps keeps one continuous stroke across its lines. Background SVGs
+   can't use currentColor, so each theme supplies its ink. Without the reveal script it is simply there.
+   The stroke lives in the span's bottom padding (--key-band), just under the descenders, so the draw's
+   mask can uncover it without ever touching the text. */
+.key-phrase {
+  --key-band: 0.3em;
+  --key-stroke: var(--hand-stroke-1);
+  color: var(--ink);
+  background: var(--key-stroke) no-repeat 0 100% / 100% var(--key-band);
+  /* Glyphs (an f, the dot of an i) rise above an inline box's content area, and the mask clips at the
+     box: the top and side padding give them room without moving any text (inline padding never changes
+     the line height, and the side padding is cancelled by the negative margin). The side padding also
+     lets the stroke overshoot the phrase a little, as a pen does. */
+  padding: 0.35em 0.08em var(--key-band);
+  margin-inline: -0.08em;
+}
+
+
+/* Each phrase has its own stroke so they read as three separate marks by one pen (KeyPhrase sets
+   data-stroke): 2 sags a little and flicks up at the end, 3 is a quick double swipe. */
+
+
+
+
+.key-phrase[data-stroke="2"] {
+  --key-stroke: var(--hand-stroke-2);
+}
+
+.key-phrase[data-stroke="3"] {
+  --key-stroke: var(--hand-stroke-3);
+}
+
+/* The draw: the stroke keeps its full size (never stretched) and a mask uncovers it left to right, like a
+   pen laying ink. The mask's second layer keeps the text above the band fully visible.
+   An animation, not a transition: the first screen is revealed during the reveal's setup phase, when
+   transitions are off, and the stroke must still draw there. Fill is forwards only, so during the delay
+   there is no mask at all: words still rising into place are never clipped. While any word is out the
+   stroke is hidden, so it resets instantly and redraws on return. */
+html[data-reveal-ready] .key-phrase {
+  background-size: 0% var(--key-band);
+}
+
+html[data-reveal-ready] .key-phrase:not(:has(.reveal-lw[data-line="out"])) {
+  /* One phrase at a time after the words land, each starting once the previous one is done
+     (delay and duration per phrase, set by KeyPhrase on the About page). */
+  animation: key-draw var(--key-duration, 600ms) cubic-bezier(0.45, 0, 0.2, 1) var(--key-delay, 1000ms) forwards;
+}
+
+@keyframes key-draw {
+  from {
+    background-size: 100% var(--key-band);
+    mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+    /* Positions live here with the images: set on the element, they'd be cut to the one layer of its
+       base mask (none) and then repeated, putting both layers at the bottom. */
+    mask-position: left bottom, left top;
+    mask-repeat: no-repeat;
+    mask-size: 0% var(--key-band), 100% calc(100% - var(--key-band));
+  }
+
+  to {
+    background-size: 100% var(--key-band);
+    mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+    mask-position: left bottom, left top;
+    mask-repeat: no-repeat;
+    mask-size: 100% var(--key-band), 100% calc(100% - var(--key-band));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No drawing: the stroke is just shown with its words. */
+  html[data-reveal-ready] .key-phrase:not(:has(.reveal-lw[data-line="out"])) {
+    animation: none;
+    background-size: 100% var(--key-band);
+  }
+}
+
 .section-rule {
   border-top: 1px solid var(--line);
 }
@@ -1510,6 +1638,31 @@ html[data-reveal-ready] .marker-word:has(.reveal-lw[data-line="in"]) .marker-pas
 
 .inline-cta p {
   margin: 0;
+}
+
+/* Phones: the question, then the link on one line under it (squeezed beside the question, a long link
+   wrapped and left its arrow on a line of its own). A short link (the case study's "Get in touch",
+   --beside, 2026-12-10) stays beside the question instead: the question wraps, the link never does. */
+@media (max-width: 680px) {
+  .inline-cta:not(.inline-cta--beside) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .inline-cta--beside {
+    gap: 16px;
+  }
+
+  .inline-cta--beside p {
+    min-width: 0;
+    text-wrap: balance;
+  }
+
+  .inline-cta .text-link {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
 }
 
 /* /projects: each project is a one-screen card, details on the left and the shared carousel on the right. */
@@ -1705,6 +1858,273 @@ section.case-section .case-section-head h2,
   letter-spacing: 0.02em;
 }
 
+/* Project story (CaseStory, user decision 2026-12-10): the four story topics in one block. A single-open
+   accordion laid out as tabs on desktop: every heading sits in the left column (rows 1-4) and all panels
+   share the right column's one area, where only the open one takes space (closed panels are
+   hidden="until-found": no size, but find-in-page still reaches them). The last row takes any extra
+   height, so a long panel never spreads the headings apart. Phones: one column in DOM order, so each
+   panel opens under its heading. */
+.case-story {
+  grid-template-rows: repeat(4, auto) 1fr;
+  row-gap: 0;
+  scroll-margin-top: 62px;
+}
+
+.case-story[data-resizing] {
+  overflow: hidden;
+}
+
+.story-topic {
+  display: contents;
+}
+
+.case-story .story-heading {
+  grid-column: 1;
+  grid-row: var(--row);
+  align-self: start;
+  margin: 0;
+  padding-bottom: clamp(16px, 1.8vw, 26px);
+  font-size: clamp(2rem, 3.6vw, 3.8rem);
+  line-height: 0.9;
+}
+
+.story-panel {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: start;
+  min-width: 0;
+  max-width: 70ch;
+}
+
+.story-tab {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-transform: inherit;
+  cursor: pointer;
+  /* The heading carries the grain; a second filter on the button would double it. */
+  filter: none;
+  transition: color 240ms ease;
+}
+
+.story-tab[aria-expanded="true"] {
+  color: var(--ink);
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .story-tab[aria-expanded="false"]:hover {
+    color: color-mix(in srgb, var(--ink) 80%, transparent);
+  }
+}
+
+.story-num {
+  display: block;
+  margin-bottom: 8px;
+  font-family: var(--font-body), Arial, sans-serif;
+  font-size: 0.69rem;
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+
+/* The +/- icon is a phone-only accordion cue (shown in the ≤900px block below). */
+.story-toggle {
+  display: none;
+}
+
+/* The open heading's hand-drawn underline: the About key-phrase stroke (one shape per topic), under the
+   whole heading block (inline-block, so a two-line heading gets one stroke under its last line, never a
+   stroke cutting through the next line). It draws on with the key-phrase mask each time a topic opens, and
+   when the block scrolls into view. The top padding keeps the mask off the glyph tops. */
+.story-label {
+  --key-band: 0.16em;
+  --key-stroke: var(--hand-stroke-1);
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.12em 0.05em var(--key-band);
+  margin: -0.12em -0.05em 0;
+  background: var(--key-stroke) no-repeat 0 100% / 0% var(--key-band);
+}
+
+.story-label[data-stroke="2"] {
+  --key-stroke: var(--hand-stroke-2);
+}
+
+.story-label[data-stroke="3"] {
+  --key-stroke: var(--hand-stroke-3);
+}
+
+.story-label[data-stroke="4"] {
+  --key-stroke: var(--hand-stroke-4);
+}
+
+.story-tab[aria-expanded="true"] .story-label {
+  background-size: var(--stroke-w, 100%) var(--key-band);
+}
+
+html[data-reveal-ready] .case-story:not([data-revealed="true"]) .story-tab[aria-expanded="true"] .story-label {
+  background-size: 0% var(--key-band);
+}
+
+html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expanded="true"] .story-label {
+  animation: story-draw 600ms cubic-bezier(0.45, 0, 0.2, 1) 150ms both;
+}
+
+/* key-draw, with the stroke only as long as the heading's last line (--stroke-w, measured by CaseStory). */
+@keyframes story-draw {
+  from {
+    background-size: var(--stroke-w, 100%) var(--key-band);
+    mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+    mask-position: left bottom, left top;
+    mask-repeat: no-repeat;
+    mask-size: 0 var(--key-band), 100% calc(100% - var(--key-band));
+  }
+
+  to {
+    background-size: var(--stroke-w, 100%) var(--key-band);
+    mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+    mask-position: left bottom, left top;
+    mask-repeat: no-repeat;
+    mask-size: var(--stroke-w, 100%) var(--key-band), 100% calc(100% - var(--key-band));
+  }
+}
+
+/* After a switch, the new topic's paragraphs, parts and Next link rise in one after another. The first
+   open topic needs none: the block's own scroll reveal brings it in. */
+.case-story[data-switched] .story-panel:not([hidden]) > * {
+  animation: story-rise 480ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 50ms + 60ms) both;
+}
+
+@keyframes story-rise {
+  from {
+    opacity: 0;
+    translate: 0 0.7em;
+  }
+}
+
+.case-story .story-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2.2em;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .case-story {
+    grid-template-rows: none;
+  }
+
+  .case-story .story-heading,
+  .story-panel {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  /* Phones (user decision 2026-12-10): compact accordion rows, each a hairline, number, label and
+     +/- icon; the open row's panel sits under it, and tapping the open row closes it. */
+  /* The section's own hairline is the first row's top edge; the closing row's hairline above
+     "Get in touch" closes the last one. */
+  .case-story {
+    padding-block: 0;
+    /* Rows stay packed at the top while the block's height changes, never stretched apart. */
+    align-content: start;
+  }
+
+  .story-topic:first-child .story-heading {
+    border-top: 0;
+  }
+
+  .case-story .story-heading {
+    /* Clears the sticky site header when a heading is scrolled back into view. */
+    scroll-margin-top: 70px;
+    padding: 0;
+    border-top: 1px solid var(--line);
+    font-size: clamp(0.92rem, 4.6vw, 1.35rem);
+    line-height: 1.1;
+  }
+
+  .story-tab {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    padding-block: 18px;
+  }
+
+  .story-tab[aria-expanded="true"] {
+    cursor: pointer;
+  }
+
+  .story-num {
+    min-width: 1.9em;
+    margin: 0;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .story-label {
+    justify-self: start;
+  }
+
+  .story-toggle {
+    position: relative;
+    display: block;
+    width: 14px;
+    height: 14px;
+  }
+
+  .story-toggle::before,
+  .story-toggle::after {
+    content: "";
+    position: absolute;
+    inset: 6px 0;
+    border-radius: 1px;
+    background: currentColor;
+    transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .story-toggle::after {
+    transform: rotate(90deg);
+  }
+
+  .story-tab[aria-expanded="true"] .story-toggle::after {
+    transform: rotate(0deg);
+  }
+
+  /* Open panel only: a closed (until-found) panel would keep its padding as an empty gap. */
+  .story-panel:not([hidden]) {
+    padding: 4px 0 26px;
+  }
+
+  .case-story .story-next {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Instant switch: no rise, and the stroke is simply there under the open heading. */
+  .case-story[data-switched] .story-panel:not([hidden]) > * {
+    animation: none;
+  }
+
+  html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expanded="true"] .story-label {
+    animation: none;
+    background-size: var(--stroke-w, 100%) var(--key-band);
+  }
+  .story-toggle::before,
+  .story-toggle::after {
+    transition: none;
+  }
+}
+
 .case-results-band {
   /* Laid out like .case-section: big heading in the left column, figures on the right. */
   display: grid;
@@ -1808,59 +2228,185 @@ section.case-section .case-section-head h2,
   text-transform: uppercase;
 }
 
-/* Journey gallery: one row per step (label + that step's screens), in the film's chapter order. */
-.case-journey {
+/* Screens: a peek carousel (GalleryViewer). One large screen is centred and its neighbours peek in,
+   dimmed, at the page edges. --slide is a share of the viewport's width (container units), so the
+   track's start padding centres the first screen before any script runs, and Motion only moves
+   the track by whole slides. */
+/* The centre screen's width, shared by the track, the caption bar and the posters row below it (set on
+   the section so the posters line up with the caption). It's capped by the viewport's height too, so the
+   heading, screen, caption and arrows all fit in one screen (--carousel-room is everything around the
+   screen: site header, section heading and the caption bar).
+   The screen is 3200x1814 (1.764:1) under a 26px browser bar; 40vw is the floor on very short windows. */
+.case-media-section {
+  --carousel-room: 340px;
+  --slide-width: min(76vw, 1240px, max(40vw, calc((100svh - var(--carousel-room) - 28px) * 1.764)));
+}
+
+.case-carousel {
+  /* Bleed to the section's edges so the peeks reach the page edge. */
+  margin: clamp(8px, 1.4vw, 20px) calc(-1 * clamp(18px, 2.3vw, 36px)) 0;
+}
+
+/* Keyboard focus on the carousel (it takes Left/Right) rings the centre screen, not the whole
+   full-width region, which read as a stray box around the section. */
+.case-carousel:focus-visible:not(:where([data-focus-source="pointer"] *)) {
+  outline: none;
+}
+
+.case-carousel:focus-visible:not(:where([data-focus-source="pointer"] *)) .case-slide[data-active] .case-shot-frame {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.case-carousel-viewport {
+  container-type: inline-size;
+  overflow: hidden;
+}
+
+.case-carousel-track {
+  --slide: var(--slide-width);
+  display: flex;
+  gap: clamp(14px, 2vw, 28px);
+  padding-inline: calc((100cqw - var(--slide)) / 2);
+  /* Vertical scrolling stays with the page; sideways moves the carousel. */
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.case-slide {
+  flex: 0 0 var(--slide);
+  min-width: 0;
+  margin: 0;
+  opacity: 0.35;
+  transform: scale(0.94);
+  transition:
+    opacity 600ms cubic-bezier(0.32, 0.72, 0, 1),
+    transform 600ms cubic-bezier(0.32, 0.72, 0, 1),
+    translate 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.case-slide[data-active] {
+  opacity: 1;
+  transform: none;
+}
+
+.case-slide:not([data-active]) .case-shot-frame {
+  cursor: pointer;
+}
+
+.case-slide:not([data-active]) .case-shot-hint {
+  display: none;
+}
+
+.case-slide img {
+  pointer-events: none;
+}
+
+/* Hover says what a click will do; nothing zooms. The centre screen "activates" like a focused window
+   (its edge sharpens to ink and the browser dots fill in, beside the Expand pill); a peek leans about
+   10px toward the centre and brightens: click to go there. (translate, so it adds to the peek's scale.) */
+.case-slide[data-active] .case-shot-frame:focus-visible:not(:where([data-focus-source="pointer"] *)) {
+  border-color: color-mix(in srgb, var(--ink) 70%, transparent);
+}
+
+.case-slide[data-active] .case-shot-frame:focus-visible:not(:where([data-focus-source="pointer"] *)) .case-shot-chrome span {
+  background: color-mix(in srgb, var(--ink) 75%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .case-slide[data-active] .case-shot-frame:hover {
+    border-color: color-mix(in srgb, var(--ink) 70%, transparent);
+  }
+
+  .case-slide[data-active] .case-shot-frame:hover .case-shot-chrome span {
+    background: color-mix(in srgb, var(--ink) 75%, transparent);
+  }
+
+  .case-slide[data-side]:hover {
+    opacity: 0.6;
+  }
+
+  .case-slide[data-side="prev"]:hover {
+    translate: 10px 0;
+  }
+
+  .case-slide[data-side="next"]:hover {
+    translate: -10px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Brightening and the sharper edge stay; the lean doesn't. */
+  .case-slide[data-side]:hover {
+    translate: none;
+  }
+}
+
+.case-carousel-bar {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 24px;
+  width: var(--slide-width);
+  margin: clamp(18px, 2vw, 28px) auto 0;
 }
 
-.case-journey-row {
-  display: grid;
-  grid-template-columns: minmax(150px, 0.3fr) minmax(0, 1fr);
-  gap: clamp(16px, 2.3vw, 36px);
-  padding-block: clamp(22px, 2.6vw, 36px);
-  border-top: 1px solid var(--line);
-}
-
-.case-journey-row:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.case-journey-step {
+.case-carousel-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
   margin: 0;
   text-transform: uppercase;
   font-size: 0.72rem;
   font-weight: 850;
   letter-spacing: 0.02em;
-  line-height: 1.2;
   filter: none;
   text-shadow: none;
 }
 
-.case-journey-step span {
-  margin-right: 6px;
+.case-carousel-count {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.case-journey-shots {
-  display: grid;
-  grid-template-columns: repeat(var(--shots, 1), minmax(0, 1fr));
-  align-items: start;
-  gap: clamp(16px, 2vw, 28px);
+.case-carousel-caption {
+  max-width: 64ch;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: clamp(0.9rem, 1vw, 1rem);
+  line-height: 1.45;
 }
 
-.case-journey-row[data-count="2"] .case-journey-shots {
-  --shots: 2;
+.case-carousel-nav {
+  display: flex;
+  gap: 8px;
 }
 
-.case-journey-row[data-count="3"] .case-journey-shots {
-  --shots: 3;
+/* On the last screen Next becomes a "Start over" pill: same border and hover as the arrows. (Qualified,
+   so it wins over .case-gallery-arrow's round 40px box, which comes later in this file.) */
+.case-carousel-nav .case-carousel-restart,
+.case-gallery-nav .case-carousel-restart {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  gap: 8px;
+  padding: 0 16px 0 14px;
+  text-transform: uppercase;
+  font-size: 0.66rem;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  filter: none;
+  text-shadow: none;
 }
 
-/* A lone screen (Dashboard) spans two of three columns so it doesn't dwarf its neighbours. */
-.case-journey-row[data-count="1"] .case-journey-shots {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+.case-carousel-nav .case-gallery-arrow:disabled,
+.case-gallery-nav .case-gallery-arrow:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+  background: transparent;
+  opacity: 0.45;
+  cursor: default;
 }
 
 .case-shot {
@@ -1881,9 +2427,10 @@ section.case-section .case-section-head h2,
   background: var(--surface-raised);
   text-align: left;
   cursor: zoom-in;
+  transition: border-color 220ms ease;
 }
 
-.case-shot-frame:focus-visible {
+.case-shot-frame:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
@@ -1903,6 +2450,7 @@ section.case-section .case-section-head h2,
   height: 7px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--ink) 28%, transparent);
+  transition: background-color 220ms ease;
 }
 
 .case-shot-hint {
@@ -1926,9 +2474,9 @@ section.case-section .case-section-head h2,
 }
 
 .case-shot-frame:hover .case-shot-hint,
-.case-shot-frame:focus-visible .case-shot-hint,
+.case-shot-frame:focus-visible:not(:where([data-focus-source="pointer"] *)) .case-shot-hint,
 .case-poster-frame:hover .case-shot-hint,
-.case-poster-frame:focus-visible .case-shot-hint {
+.case-poster-frame:focus-visible:not(:where([data-focus-source="pointer"] *)) .case-shot-hint {
   opacity: 1;
 }
 
@@ -1943,12 +2491,6 @@ section.case-section .case-section-head h2,
   display: block;
   width: 100%;
   height: auto;
-  transition: transform 260ms ease;
-}
-
-.case-shot-frame:hover img,
-.case-shot-frame:focus-visible img {
-  transform: scale(1.008);
 }
 
 .case-shot figcaption {
@@ -2101,7 +2643,7 @@ section.case-section .case-section-head h2,
   background: var(--ink);
 }
 
-.case-gallery-arrow:focus-visible {
+.case-gallery-arrow:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
@@ -2114,13 +2656,38 @@ section.case-section .case-section-head h2,
   margin-left: 8px;
 }
 
+/* The viewer never scrolls: the panel is a column capped at the dialog's height, and the image area
+   takes whatever the title bar and caption leave (a two-line caption just makes the image a little
+   smaller, instead of pushing the panel past the screen). */
+/* The viewer itself takes focus on open (and back from the arrow keys); it needs no ring of its own. */
+.case-gallery-dialog:focus,
+.case-gallery-dialog:focus-visible:not(:where([data-focus-source="pointer"] *)) {
+  outline: none;
+}
+
+.case-gallery-dialog .cert-dialog-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(92svh - 2px);
+}
+
+.case-gallery-dialog .cert-dialog-bar,
+.case-gallery-caption {
+  flex: none;
+}
+
 .case-gallery-stage {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 0;
   touch-action: pan-y;
   user-select: none;
 }
 
 .case-gallery-dialog .cert-dialog-image {
-  max-height: calc(92svh - 140px);
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .case-gallery-caption {
@@ -2132,11 +2699,25 @@ section.case-section .case-section-head h2,
   text-align: center;
 }
 
-/* Project and research posters side by side; one column on phones. */
+/* "From the exhibit": the project and research posters as a smaller row under the carousel, in the same
+   section (user decision, 2026-12-10). A hairline and a crisp label mark it as part of "A look inside.",
+   not a new section; it spans the centre screen's width, so it starts at the caption's left edge.
+   Two columns on phones too. */
+.case-exhibit {
+  width: var(--slide-width);
+  margin: clamp(56px, 7vw, 96px) auto 0;
+  padding-top: clamp(28px, 3vw, 40px);
+  border-top: 1px solid var(--line);
+}
+
+.case-exhibit-label {
+  margin: 0 0 clamp(16px, 2vw, 24px);
+}
+
 .case-poster-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 380px));
-  gap: clamp(24px, 3vw, 48px);
+  grid-template-columns: repeat(2, minmax(0, 240px));
+  gap: clamp(20px, 2.4vw, 36px);
   align-items: start;
 }
 
@@ -2167,7 +2748,7 @@ section.case-section .case-section-head h2,
   height: auto;
 }
 
-.case-poster-frame:focus-visible {
+.case-poster-frame:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
@@ -2191,39 +2772,46 @@ section.case-section .case-section-head h2,
   text-shadow: none;
 }
 
-@media (max-width: 900px) {
-  .case-journey-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-}
-
 @media (max-width: 680px) {
-  /* Phones: multi-screen steps become a sideways snap row, so ten screens don't make a very long page. */
-  .case-journey-row[data-count="2"] .case-journey-shots,
-  .case-journey-row[data-count="3"] .case-journey-shots {
-    display: flex;
+  /* Phones (2026-12-10): no arrows; swipe, or tap a peek. The neighbours peek in wider and brighter
+     so it's clear there's more to see. */
+  .case-media-section {
+    --slide-width: 76vw;
+  }
+
+  .case-carousel-track {
+    gap: 10px;
+  }
+
+  .case-slide:not([data-active]) {
+    opacity: 0.55;
+  }
+
+  .case-carousel-nav {
+    display: none;
+  }
+
+  .case-carousel-bar {
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
-    margin-inline: calc(-1 * clamp(18px, 2.3vw, 36px));
-    padding-inline: clamp(18px, 2.3vw, 36px);
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: clamp(18px, 2.3vw, 36px);
-    scrollbar-width: none;
   }
 
-  .case-journey-row[data-count="2"] .case-shot,
-  .case-journey-row[data-count="3"] .case-shot {
-    flex: 0 0 86%;
-    scroll-snap-align: start;
+  .case-exhibit .case-poster-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
   }
 
-  .case-journey-row[data-count="1"] .case-journey-shots {
-    grid-template-columns: minmax(0, 1fr);
+  /* The always-on touch cue would cover half of a small poster: just the arrow, in a small round badge. */
+  .case-exhibit .case-shot-hint {
+    right: 8px;
+    bottom: 8px;
+    padding: 7px;
+    font-size: 0;
   }
 
-  .case-poster-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .case-exhibit .case-shot-hint .icon {
+    width: 11px;
+    height: 11px;
   }
 
   .case-gallery-title {
@@ -2335,13 +2923,13 @@ section.case-section .case-section-head h2,
 }
 
 .case-film-pill:hover,
-.case-film-pill:focus-visible {
+.case-film-pill:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   border-color: #f2f1ed;
   color: #080808;
   background: #f2f1ed;
 }
 
-.case-film-pill:focus-visible {
+.case-film-pill:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid #f2f1ed;
   outline-offset: 3px;
 }
@@ -2379,7 +2967,7 @@ section.case-section .case-section-head h2,
   color: var(--ink);
 }
 
-.case-film-chapter:focus-visible {
+.case-film-chapter:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
   border-radius: 4px;
@@ -2446,7 +3034,7 @@ section.case-section .case-section-head h2,
   cursor: pointer;
 }
 
-.project-film-hit:focus-visible {
+.project-film-hit:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid #f2f1ed;
   outline-offset: -4px;
 }
@@ -2515,7 +3103,7 @@ section.case-section .case-section-head h2,
 }
 
 /* The Home CTA is its own link (not inside a linked media block), so it needs its own focus look. */
-.project-film-preview .project-preview-action:focus-visible {
+.project-film-preview .project-preview-action:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
   border-color: #f2f1ed;
@@ -2554,18 +3142,27 @@ section.case-section .case-section-head h2,
     grid-row: 2;
   }
 
+  /* The summary sits right under the meta line; "My role" stays low in the column, lifted a little off
+     the bottom (user decision, 2026-12-10). The intro fills its row, and the role is pushed down. */
   .case-hero[data-film] .case-intro {
     grid-column: 1;
     grid-row: 3;
-    /* Bottom-aligned with the chapter rail on the right. */
-    align-self: end;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
     max-width: 40rem;
-    margin: clamp(24px, 3.5vh, 44px) 0 0;
+    margin: clamp(22px, 3vh, 36px) 0 0;
     font-size: clamp(1.08rem, 1.35vw, 1.45rem);
   }
 
+  .case-hero[data-film] .case-summary {
+    /* The least room kept between summary and role on short windows. */
+    margin-bottom: clamp(24px, 3vh, 40px);
+  }
+
   .case-hero[data-film] .case-role {
-    margin-top: clamp(18px, 2.6vh, 30px);
+    margin-top: auto;
+    padding-bottom: clamp(24px, 4.5vh, 48px);
   }
 
   .case-hero[data-film] .case-role p:last-child {
@@ -2768,8 +3365,8 @@ section.case-section .case-section-head h2,
     min-height: 160px;
   }
 
-  .form-field input:focus-visible,
-  .form-field textarea:focus-visible {
+  .form-field input:focus-visible:not(:where([data-focus-source="pointer"] *)),
+  .form-field textarea:focus-visible:not(:where([data-focus-source="pointer"] *)) {
     outline: none;
     border-color: var(--ink);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 18%, transparent);
@@ -2915,12 +3512,12 @@ section.case-section .case-section-head h2,
 }
 
 .footer-email:hover,
-.footer-email:focus-visible {
+.footer-email:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   border-bottom-color: currentColor;
 }
 
 .footer-email:hover .icon,
-.footer-email:focus-visible .icon {
+.footer-email:focus-visible:not(:where([data-focus-source="pointer"] *)) .icon {
   opacity: 1;
 }
 
@@ -2941,7 +3538,7 @@ section.case-section .case-section-head h2,
 }
 
 .contact-email-copy:hover,
-.contact-email-copy:focus-visible {
+.contact-email-copy:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   color: var(--muted);
 }
 
@@ -3001,6 +3598,8 @@ section.case-section .case-section-head h2,
 .project-card .text-link *,
 .credential-section > .micro-label,
 .case-media-heading .micro-label,
+.case-exhibit-label,
+.story-num,
 .credential-facts dt,
 .credential-facts dd,
 .cert-verify-label,
@@ -3337,16 +3936,22 @@ section.case-section .case-section-head h2,
     color: var(--ink);
   }
 
-  /* Six segments and the CTA don't fit one phone row: the picker sits right under the screenshot,
-     the CTA on the row below. The screen name is read but not shown; the counter stays. */
-  .project-preview[data-variant="index"] .project-preview-media {
-    padding-bottom: 84px;
+  /* Phones (2026-12-10): the CTA shortens to "View project" so it shares the picker's row. */
+  .project-preview-action-long {
+    display: none;
   }
 
-  .project-preview[data-variant="index"] .project-preview-stage .project-preview-controls {
-    bottom: 42px;
-  }
+  /* The narrowest phones (iPhone SE) pack the segments and CTA a little tighter. */
+  @media (max-width: 374px) {
+    .project-preview-stage .project-preview-dot {
+      width: 17px;
+    }
 
+    .project-preview-stage .project-preview-action {
+      gap: 6px;
+      padding-inline: 12px 10px;
+    }
+  }
 
   .project-preview-stage .project-preview-name {
     position: absolute;
@@ -3357,7 +3962,7 @@ section.case-section .case-section-head h2,
     white-space: nowrap;
   }
 
-  .project-preview-stage .project-preview-dot:focus-visible {
+  .project-preview-stage .project-preview-dot:focus-visible:not(:where([data-focus-source="pointer"] *)) {
     outline-color: var(--ink);
   }
 
@@ -3375,7 +3980,7 @@ section.case-section .case-section-head h2,
   }
 
   .project-preview-stage .project-preview-action:hover,
-  .project-preview-stage .project-preview-media:focus-visible .project-preview-action {
+  .project-preview-stage .project-preview-media:focus-visible:not(:where([data-focus-source="pointer"] *)) .project-preview-action {
     border-color: var(--ink);
     color: var(--canvas);
     background: var(--ink);
@@ -3443,7 +4048,7 @@ section.case-section .case-section-head h2,
   }
 
   .footer-top:hover,
-  .footer-top:focus-visible {
+  .footer-top:focus-visible:not(:where([data-focus-source="pointer"] *)) {
     border-color: var(--ink);
   }
 
@@ -3487,7 +4092,7 @@ section.case-section .case-section-head h2,
   }
 
   .project-preview-action:hover .project-preview-action-icon,
-  .project-preview-media:focus-visible .project-preview-action-icon {
+  .project-preview-media:focus-visible:not(:where([data-focus-source="pointer"] *)) .project-preview-action-icon {
     transform: none;
   }
 
@@ -3496,8 +4101,16 @@ section.case-section .case-section-head h2,
   }
 
   .scroll-cue-line {
+    background: currentColor;
+  }
+
+  .scroll-cue-line::after,
+  .scroll-cue .icon {
     animation: none;
-    transform: none;
+  }
+
+  .scroll-cue-line::after {
+    display: none;
   }
 
   /* Reduced motion: reveals still replay, but as opacity-only fades (no slide, clip or blur). */
@@ -3657,19 +4270,19 @@ section.case-section .case-section-head h2,
 }
 
 .cert-thumb:hover,
-.cert-thumb:focus-visible {
+.cert-thumb:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   border-color: var(--ink);
   box-shadow: 0 16px 40px color-mix(in srgb, #000 30%, transparent);
   transform: translateY(-3px);
 }
 
 .cert-thumb:hover .cert-thumb-hint,
-.cert-thumb:focus-visible .cert-thumb-hint {
+.cert-thumb:focus-visible:not(:where([data-focus-source="pointer"] *)) .cert-thumb-hint {
   opacity: 1;
   transform: translateY(0);
 }
 
-.cert-thumb:focus-visible {
+.cert-thumb:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
@@ -3744,7 +4357,7 @@ html[data-dialog-open="true"] {
   flex: none;
 }
 
-.cert-dialog-close:focus-visible {
+.cert-dialog-close:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid var(--focus);
   outline-offset: 4px;
 }
@@ -3854,7 +4467,7 @@ html[data-dialog-open="true"] {
 }
 
 .cv-viewer-trigger[data-variant="heading"]:hover .cv-trigger-arrow,
-.cv-viewer-trigger[data-variant="heading"]:focus-visible .cv-trigger-arrow {
+.cv-viewer-trigger[data-variant="heading"]:focus-visible:not(:where([data-focus-source="pointer"] *)) .cv-trigger-arrow {
   transform: translate(0.06em, -0.06em);
 }
 
@@ -3932,17 +4545,17 @@ html[data-dialog-open="true"] {
 }
 
 .cv-viewer-trigger:hover .cv-trigger-label .icon,
-.cv-viewer-trigger:focus-visible .cv-trigger-label .icon {
+.cv-viewer-trigger:focus-visible:not(:where([data-focus-source="pointer"] *)) .cv-trigger-label .icon {
   transform: translate(2px, -2px);
 }
 
-.cv-viewer-trigger:focus-visible {
+.cv-viewer-trigger:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid var(--focus);
   outline-offset: 6px;
 }
 
 /* Focus restored after a tap/click close shows no ring; keyboard users still get one. */
-.cv-viewer-trigger[data-quiet-focus]:focus-visible {
+.cv-viewer-trigger[data-quiet-focus]:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: none;
 }
 
@@ -4062,8 +4675,8 @@ html[data-theme="light"] .cv-viewer-drips {
   white-space: nowrap;
 }
 
-.cv-viewer-actions .text-button:focus-visible,
-.cv-viewer-actions .text-link:focus-visible {
+.cv-viewer-actions .text-button:focus-visible:not(:where([data-focus-source="pointer"] *)),
+.cv-viewer-actions .text-link:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid var(--focus);
   outline-offset: 4px;
 }
@@ -4125,7 +4738,7 @@ html[data-theme="light"] .cv-viewer-drips {
   }
 
   .cert-thumb:hover,
-  .cert-thumb:focus-visible,
+  .cert-thumb:focus-visible:not(:where([data-focus-source="pointer"] *)),
   .cert-dialog,
   .cert-dialog[open] {
     transform: none;
@@ -4164,15 +4777,15 @@ html[data-theme="light"] .cv-viewer-drips {
 }
 
 .hero-social a:hover,
-.hero-social a:focus-visible,
+.hero-social a:focus-visible:not(:where([data-focus-source="pointer"] *)),
 .hero-social .copy-email:hover,
-.hero-social .copy-email:focus-visible {
+.hero-social .copy-email:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   color: var(--ink);
   border-bottom-color: currentColor;
 }
 
-.hero-social a:focus-visible,
-.hero-social .copy-email:focus-visible {
+.hero-social a:focus-visible:not(:where([data-focus-source="pointer"] *)),
+.hero-social .copy-email:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: none;
 }
 
@@ -4363,7 +4976,7 @@ section.contact-form-section h2 {
   );
 }
 
-.portrait-frame:focus-visible {
+.portrait-frame:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid var(--focus);
   outline-offset: 4px;
 }
@@ -4585,11 +5198,11 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
 }
 
 .page-intro-facts a:hover,
-.page-intro-facts a:focus-visible {
+.page-intro-facts a:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   border-bottom-color: currentColor;
 }
 
-.page-intro-facts a:focus-visible {
+.page-intro-facts a:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }

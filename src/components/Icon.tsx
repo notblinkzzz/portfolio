@@ -34,6 +34,16 @@ export function ArrowUpRightIcon(props: IconProps) {
   );
 }
 
+/** A counter-clockwise arrow: "start over" / back to the beginning. */
+export function RestartIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" />
+      <path d="M3.5 3.5V8H8" />
+    </BaseIcon>
+  );
+}
+
 export function ArrowRightIcon(props: IconProps) {
   return (
     <BaseIcon {...props}>

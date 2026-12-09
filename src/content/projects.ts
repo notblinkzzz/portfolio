@@ -16,20 +16,21 @@ export const projects: Project[] = [
     team: "Four-person capstone team",
     statusLabel: "Complete",
     contributions: [
-      { label: "Web app", text: "Developed the complete React 19 and TypeScript web application, including responsive traveler, travel-agency, staff, and administrator interfaces." },
+      { label: "Web app", text: "Developed the complete React 19 and TypeScript web application, including responsive traveler, travel-agency (with agency staff), and administrator interfaces." },
       { label: "REST API", text: "Built the Laravel 13 REST API, MySQL data layer, validation, authentication, authorization, and administrative workflows." },
       { label: "AI itineraries", text: "Implemented the AI-assisted itinerary system with multiple model providers, queued generation, and automated backend tests." },
       { label: "Shared API", text: "Created and maintained the shared API that both the web app and the team-built mobile app use; the mobile app itself was built by my teammates." },
-      { label: "Integrations", text: "Integrated maps, route services, Cloudflare R2 media storage, image processing, email workflows, and local Docker development services." },
+      { label: "Integrations", text: "Integrated maps, route services, Cloudflare R2 media storage, image processing, and email workflows for verification, password resets, and agency staff invitations." },
     ],
     technologies: [
-      { label: "Frontend", items: ["React 19", "TypeScript", "Vite"] },
-      { label: "Backend & APIs", items: ["Laravel 13", "PHP 8.3", "REST API", "JWT authentication"] },
-      { label: "AI & maps", items: ["Gemini API", "OpenAI API", "Leaflet"] },
-      { label: "Data, cloud & tools", items: ["MySQL", "Cloudflare R2", "Docker", "PHPUnit"] },
+      { label: "Frontend & mobile", items: ["React 19", "React Native", "TypeScript", "Vite", "React Router", "Axios"] },
+      { label: "Backend & APIs", items: ["Laravel 13", "PHP 8.3", "REST API", "JWT authentication", "OpenAPI", "Laravel queues"] },
+      { label: "AI & maps", items: ["Gemini API", "OpenAI API", "Leaflet", "OpenStreetMap", "Nominatim", "OpenRouteService"] },
+      { label: "Data, cloud & tools", items: ["MySQL", "Cloudflare R2", "Cloudflare Workers", "PHPUnit"] },
     ],
     stackHighlights: [
       "React",
+      "React Native",
       "TypeScript",
       "Vite",
       "Laravel",
@@ -37,38 +38,45 @@ export const projects: Project[] = [
       "MySQL",
       "REST API",
       "JWT authentication",
+      "OpenAPI",
       "Gemini API",
       "OpenAI API",
       "Leaflet",
       "Cloudflare R2",
-      "Docker",
       "PHPUnit",
     ],
     sections: [
       {
         heading: "The problem & who it's for",
         body: [
-          "Tourism information and service management were fragmented across different sources and workflows. Travelers needed a clearer way to discover destinations and plan trips, while travel agencies and administrators needed structured tools for managing records and platform activity.",
-          "Tourly Yours brings those user-facing and operational needs into one platform without forcing every role through the same interface.",
-          "The platform serves travelers, travel agencies, staff, and administrators, each with their own experience. A traveler can register, explore real destination information, build an itinerary, and track the status of what they submit.",
-          "Staff and administrators work from separate dashboards to review activity, manage records and users, and keep the tourism content behind the traveler experience accurate.",
+          // Verified against the thesis (Ch. 1) and codebase (2026-12-10): staff are agency members; contributions come through mobile.
+          "Travelers planning trips around CALABARZON relied on social media, general searches, and fixed agency packages, and none of them considered a traveler's own interests or pace. Information was scattered across sources, lesser-known attractions were hard to find, and every trip started from scratch, with no single platform connecting travelers and agencies.",
+          "Tourly Yours brings it all together. A short questionnaire captures each traveler's travel style, morning preference, and interests, and the platform turns that profile into AI-generated itineraries and local tour agency recommendations across CALABARZON's 5 provinces and about 141 cities and municipalities.",
+          "Tourly Yours is a community-driven platform where travelers share new destinations and itineraries through the mobile app, and once an administrator approves them, they become part of what other travelers can explore and generate their own trips from. Travelers can also browse destinations, generate or build itineraries, save and review what others share, contact agencies, and follow the status of everything they submit.",
+          "Travel agencies get their own workspace to publish packages and destinations, verify their business, and bring in staff, with the agency's own admin managing its profile and team. Platform administrators keep everything trustworthy: they verify agencies, moderate community submissions with help from an AI scan, and manage users, reports, and logs.",
         ],
       },
       {
         heading: "How it works",
+        // Checked against the thesis codebase (2026-12-10): OSRM, completion notifications and "stateless" corrected.
         parts: [
           {
             heading: "Architecture",
             body: [
-              "The system uses a decoupled React single-page application and Laravel REST API backed by MySQL. Stateless JWT access and refresh tokens protect role-specific routes, while a centralized Axios layer handles API communication, token attachment, and automatic refresh behavior.",
-              "The same backend API supports the web and mobile clients. Database queues handle asynchronous work, Cloudflare R2 stores media through an S3-compatible integration, and Leaflet, OpenStreetMap, Nominatim, OSRM, and OpenRouteService provide location and routing capabilities.",
+              "A React single-page app and a decoupled Laravel REST API on MySQL let the web and mobile apps share one reliable backend. JWT tokens and role-based middleware secure every route, while a central Axios layer handles requests and automatic token refresh. Queues keep slow work in the background, Cloudflare R2 stores media, and Leaflet, OpenStreetMap, Nominatim, and OpenRouteService power maps, geocoding, and routing.",
             ],
           },
           {
             heading: "AI-assisted planning",
             body: [
-              "The itinerary generator accepts personalized planning inputs and supports Google Gemini, OpenAI, and local Ollama providers. Generation runs as queued backend work while the client polls for status, keeping longer AI operations outside the immediate request cycle.",
-              "Generated itineraries are validated and persisted, with retry and truncation handling, completion notifications, rule-based fallbacks, and automated backend coverage for the workflow.",
+              "Google Gemini or OpenAI turns each traveler's inputs into a personalized itinerary. Generation runs as a background job while the app polls for status, so even long AI requests never hold up the interface. Every itinerary is checked against real destinations before it is saved, with automatic retries and backend tests keeping the workflow reliable.",
+            ],
+          },
+          {
+            // Verified against the codebase (AgencyRecommendationService, PaperRecommendationScorer) and thesis §1.7.
+            heading: "Agency recommendations",
+            body: [
+              "Tour agency packages are matched to each traveler's profile using content-based filtering and ranked by cosine similarity, so travelers see the local packages that best fit their interests first.",
             ],
           },
         ],
@@ -76,14 +84,19 @@ export const projects: Project[] = [
       {
         heading: "Challenges & decisions",
         body: [
-          "The main challenge was keeping authentication, protected navigation, role behavior, and data consistent across a separate frontend, backend, and mobile integration. A shared API layer and centralized authentication behavior reduced duplication, while backend validation kept the server authoritative.",
-          "Reusable interface components and responsive layout rules made the growing application manageable across traveler and administrative screens.",
+          // Mobile API details verified against the thesis codebase (2026-12-10): 128 routes, the submissions
+          // visibility fix and the R2 image Worker (kept general by user decision), the OpenAPI spec and mobile handoff docs.
+          "The biggest challenge was keeping authentication, protected navigation, role behavior, and data consistent across a separate frontend, backend, and mobile app. I built the API out to 128 routes across the traveler, agency, and admin features, and got sign-in and image uploads working through many rounds of testing on real devices, tracing missing mobile submissions and images that wouldn't load on some networks back to the server and fixing them at the source.",
+          "A shared API layer and centralized authentication removed duplication, backend validation kept the server authoritative, and agreed endpoints, an OpenAPI spec, and mobile handoff docs kept both apps on the same contract. Reusable interface components and responsive layout rules kept the growing application easy to extend across traveler and administrative screens.",
         ],
       },
       {
         heading: "Outcome & learning",
         body: [
-          "The project sharpened how I structure a modern frontend and backend, design REST workflows, model relational data, and keep a growing full-stack system consistent.",
+          // Expanded from the user's answers (2026-12-10): API design, async AI work, testing & feedback,
+          // team communication, and designing the data first next time.
+          "The project sharpened how I structure a modern frontend and backend, design REST workflows, model relational data, and keep a growing full-stack system consistent. Serving the web and mobile apps from one API taught me to design endpoints both clients can rely on, and queuing AI itinerary generation taught me to keep the experience responsive even when outside services are slow.",
+          "Three testing cycles and user acceptance testing showed me how much real feedback improves a product, and working in a four-person team showed me how regular check-ins and clearly divided tasks keep everyone's work fitting together. Going forward, I'll define the data model and user roles before designing a single screen, giving every feature a stable foundation to grow from.",
         ],
       },
     ],
@@ -249,7 +262,7 @@ export const projects: Project[] = [
       {
         value: "4",
         label: "User roles",
-        detail: "Travelers, travel agencies, staff, and administrators.",
+        detail: "Travelers, travel agencies, agency staff, and administrators.",
       },
       {
         value: "2",

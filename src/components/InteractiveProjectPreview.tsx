@@ -205,7 +205,7 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
             )}
             </span>
             <span className="project-preview-action">
-              View capstone project <span className="project-preview-action-icon" aria-hidden="true"><ArrowUpRightIcon /></span>
+              <span>View <span className="project-preview-action-long">capstone </span>project</span> <span className="project-preview-action-icon" aria-hidden="true"><ArrowUpRightIcon /></span>
             </span>
           </Link>
 

@@ -48,6 +48,11 @@ const themeScript = `
   } catch (_) {
     document.documentElement.dataset.theme = 'dark';
   }
+  // Remember how the visitor last moved focus. After a click or tap, browsers still draw the keyboard
+  // focus ring as soon as any key is pressed (arrows in a viewer, Escape restoring focus to a thumbnail),
+  // which read as a stray box. Only Tab switches the rings back on (see focus rules in globals.css).
+  addEventListener('pointerdown', function () { document.documentElement.dataset.focusSource = 'pointer'; }, true);
+  addEventListener('keydown', function (event) { if (event.key === 'Tab') document.documentElement.dataset.focusSource = 'keyboard'; }, true);
 `;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

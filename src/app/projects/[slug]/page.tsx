@@ -8,6 +8,7 @@ import { ArrowRightIcon, ArrowUpRightIcon } from "@/components/Icon";
 import { ImageViewer } from "@/components/ImageViewer";
 import { ScrollCue } from "@/components/ScrollCue";
 import { GalleryViewer } from "@/components/GalleryViewer";
+import { CaseStory } from "@/components/CaseStory";
 import { ProjectFilm } from "@/components/ProjectFilm";
 import { TechStack } from "@/components/TechStack";
 
@@ -51,42 +52,42 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         {approvedScreenshots.length ? <ScrollCue href="#screens" /> : null}
       </header>
 
-      {/* The product first: screens come straight after the intro. */}
-      {approvedScreenshots.length ? (
+      {/* The product first: screens come straight after the intro, with the exhibit posters underneath. */}
+      {approvedScreenshots.length || project.posters?.length ? (
         <section id="screens" className="case-media-section section-rule" aria-labelledby="interface-title">
           <div className="case-media-heading case-section-head">
             <p className="micro-label">Screens</p>
             <WordCascade id="interface-title" lines={["A look inside."]} delay="1" />
           </div>
-          <GalleryViewer
-            shots={approvedScreenshots.map(({ src, width, height, alt, caption, step }) => ({ src, width, height, alt, caption, step }))}
-          />
-        </section>
-      ) : null}
-
-      {project.posters?.length ? (
-        <section className="case-section case-poster section-rule" aria-labelledby="poster-title">
-          <div className="case-section-head">
-            <WordCascade id="poster-title" lines={[project.posters.length > 1 ? "Exhibit posters" : "Exhibit poster"]} />
-          </div>
-          <div className="case-poster-grid">
-            {project.posters.map((poster) => (
-              <figure className="case-poster-figure" data-reveal="media" key={poster.src}>
-                <ImageViewer
-                  title={poster.title}
-                  image={poster}
-                  triggerLabel={`View full poster: ${poster.title}`}
-                  triggerClassName="case-poster-frame"
-                  thumbSizes="(max-width: 680px) 90vw, 420px"
-                  hint={<span className="case-shot-hint" aria-hidden="true">Expand <ArrowUpRightIcon /></span>}
-                />
-                <figcaption>
-                  <strong>{poster.title}</strong>
-                  <span>{poster.caption}</span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
+          {approvedScreenshots.length ? (
+            <GalleryViewer
+              shots={approvedScreenshots.map(({ src, width, height, alt, caption, step }) => ({ src, width, height, alt, caption, step }))}
+            />
+          ) : null}
+          {project.posters?.length ? (
+            // A smaller row under the carousel, part of the same section (user decision, 2026-12-10).
+            <section className="case-exhibit" aria-labelledby="exhibit-title">
+              <h3 id="exhibit-title" className="micro-label case-exhibit-label">From the exhibit</h3>
+              <div className="case-poster-grid">
+                {project.posters.map((poster) => (
+                  <figure className="case-poster-figure" data-reveal="media" key={poster.src}>
+                    <ImageViewer
+                      title={poster.title}
+                      image={poster}
+                      triggerLabel={`View full poster: ${poster.title}`}
+                      triggerClassName="case-poster-frame"
+                      thumbSizes="(max-width: 680px) 44vw, 240px"
+                      hint={<span className="case-shot-hint" aria-hidden="true">Expand <ArrowUpRightIcon /></span>}
+                    />
+                    <figcaption>
+                      <strong>{poster.title}</strong>
+                      <span>{poster.caption}</span>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+          ) : null}
         </section>
       ) : null}
 
@@ -130,22 +131,8 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         <TechStack groups={project.technologies} variant="band" />
       </section>
 
-      {project.sections.map((section) => (
-        <section className="case-section section-rule" key={section.heading}>
-          <div className="case-section-head">
-            <WordCascade lines={[section.heading]} />
-          </div>
-          <div className="case-section-body">
-            {section.body?.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-            {section.parts?.map((part) => (
-              <div className="case-part" key={part.heading}>
-                <h3>{part.heading}</h3>
-                {part.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-              </div>
-            ))}
-          </div>
-        </section>
-      ))}
+      {/* The story topics share one block: headings on the left, the open topic on the right. */}
+      {project.sections.length ? <CaseStory sections={project.sections} /> : null}
 
       {project.sections.length === 0 ? (
         <section className="case-pending section-rule" aria-labelledby="pending-title">
@@ -158,7 +145,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </section>
       ) : null}
 
-      <section className="inline-cta">
+      <section className="inline-cta inline-cta--beside">
         <p>Want to talk through how it was built?</p>
         <Link className="text-link" href="/contact">Get in <span className="nowrap">touch <ArrowRightIcon /></span></Link>
       </section>

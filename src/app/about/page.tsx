@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { CvStrip } from "@/components/CvStrip";
 import { PageIntro, type PageIntroFact } from "@/components/PageIntro";
@@ -19,6 +20,20 @@ function countWord(count: number) {
   return NUMBER_WORDS[count] ?? String(count);
 }
 
+/**
+ * A phrase recruiters should catch: a hand-drawn line draws under it once its words have revealed (CSS only).
+ * `delay` and `duration` are in ms, counted from that reveal. The three draw one at a time, with the
+ * duration following the phrase's length so the pen keeps one steady speed. `stroke` picks one of three
+ * hand-drawn shapes, so each phrase gets its own mark.
+ */
+function KeyPhrase({ stroke, delay, duration, children }: { stroke: 1 | 2 | 3; delay: number; duration: number; children: ReactNode }) {
+  return (
+    <span className="key-phrase" data-stroke={stroke} style={{ "--key-delay": `${delay}ms`, "--key-duration": `${duration}ms` } as CSSProperties}>
+      {children}
+    </span>
+  );
+}
+
 export default function AboutPage() {
   const certificationCount = countWord(siteProfile.certifications.length);
   const facts: PageIntroFact[] = [
@@ -33,7 +48,13 @@ export default function AboutPage() {
         fill
         cueHref="#background"
         title="Hi, I'm Jamie."
-        description={`I'm a full-stack developer in Metro Manila, finishing my BS in Information Technology at FEU Institute of Technology, specializing in Web and Mobile Application. With ${certificationCount} industry certifications across networking, cybersecurity, cloud, AI, and project management, I'm looking for an internship where I can build real products alongside an experienced team.`}
+        description={
+          <>
+            I&apos;m a <KeyPhrase stroke={1} delay={1000} duration={500}>full-stack developer</KeyPhrase> in Metro Manila, finishing my BS in Information Technology at FEU Institute of Technology, specializing in Web and Mobile Application. With{" "}
+            <KeyPhrase stroke={2} delay={1700} duration={700}>{certificationCount} industry certifications</KeyPhrase> across networking, cybersecurity, cloud, AI, and project management, I&apos;m looking for an{" "}
+            <KeyPhrase stroke={3} delay={2600} duration={350}>internship</KeyPhrase> where I can build real products alongside an experienced team.
+          </>
+        }
         facts={facts}
       />
 
