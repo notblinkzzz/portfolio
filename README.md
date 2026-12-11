@@ -34,7 +34,7 @@ Built with **Next.js 16**, **React 19** and **strict TypeScript**, rendered stat
 - **Contact form:** Formspree
 - **Testing:** Playwright end-to-end tests on desktop and mobile Chromium
 - **Quality:** ESLint (`eslint-config-next`), `tsc --noEmit`
-- **Hosting:** Vercel, with Speed Insights
+- **Hosting:** Vercel, with Speed Insights and Web Analytics
 
 ## Getting started
 
