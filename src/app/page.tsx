@@ -69,13 +69,10 @@ export default function HomePage() {
 
       <section id="featured-work" className="feature-section" aria-labelledby="featured-title">
         <div className="feature-layout">
-          <header className="feature-rail">
-            <p className="micro-label">Featured project</p>
-          </header>
-
           <div className="feature-frame">
             <article className="feature-showcase">
               <div className="feature-copy">
+                <p className="micro-label feature-kicker">Featured project</p>
                 <p className="feature-client">
                   Capstone project for {featuredProject.client} · {featuredProject.period}
                 </p>

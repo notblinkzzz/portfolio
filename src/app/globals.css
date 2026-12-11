@@ -952,21 +952,12 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
 
 .feature-layout {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: clamp(18px, 2.8vh, 32px);
+  grid-template-rows: minmax(0, 1fr);
   width: min(100%, 1540px);
   height: 100%;
   margin-inline: auto;
 }
 
-.feature-rail {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
-}
 
 .feature-frame {
   display: grid;
@@ -979,6 +970,7 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   display: grid;
   grid-template-columns: minmax(330px, 0.72fr) minmax(0, 1.45fr);
   align-items: center;
+  align-self: center;
   gap: clamp(34px, 4.6vw, 88px);
   min-height: 0;
 }
@@ -988,6 +980,16 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
+  align-self: stretch;
+}
+
+/* The label lines up with the top of the preview; the auto margins keep the rest centred below it. */
+.feature-kicker {
+  margin: 0 0 clamp(14px, 2vh, 22px);
+}
+
+.feature-role {
+  margin-bottom: auto;
 }
 
 .feature-role p {
@@ -995,7 +997,7 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
 }
 
 .feature-client {
-  margin: 0;
+  margin: auto 0 0;
   color: var(--muted);
   text-transform: uppercase;
   font-size: clamp(0.7rem, 0.82vw, 0.82rem);
@@ -1157,7 +1159,7 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   align-items: center;
   gap: 6px;
   height: 30px;
-  padding: 0 4px 0 12px;
+  padding: 0 3px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
   color: #f2f1ed;
@@ -1183,22 +1185,31 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   -webkit-font-smoothing: antialiased;
 }
 
-.project-preview-dots {
-  display: flex;
-  align-items: center;
-}
-
-.project-preview-dot {
+/* Previous/Next arrows (user decision, 2026-12-12; replaced the dot segments): ← 01/06 Landing →. */
+.project-preview-step {
   display: grid;
+  flex: none;
   place-items: center;
   width: 24px;
   height: 24px;
   padding: 0;
   border: 0;
   border-radius: 999px;
+  color: inherit;
   background: transparent;
+  font-size: 0.78rem;
   cursor: pointer;
   filter: none;
+  transition: background-color 200ms ease;
+}
+
+.project-preview-step:hover {
+  background: rgba(242, 241, 237, 0.14);
+}
+
+.project-preview-step:focus-visible:not(:where([data-focus-source="pointer"] *)) {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }
 
 .project-preview-count {
@@ -1207,58 +1218,43 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   letter-spacing: 0.02em;
 }
 
-/* Each dot is a progress segment: the active one fills over the autoplay interval while playing. */
-.project-preview-dot span {
-  position: relative;
-  display: block;
-  width: 12px;
-  height: 2px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(242, 241, 237, 0.4);
-  transition: width 260ms ease, background-color 260ms ease;
+/* The Next arrow is the autoplay timer: a dim arrow under a bright copy that fills left to right
+   over the interval, then the arrow nudges right as the next screen slides in (it remounts per screen). */
+.project-preview-next {
+  display: grid;
+  animation: preview-arrow-nudge 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.project-preview-dot span::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: left center;
+.project-preview-next > .icon {
+  grid-area: 1 / 1;
 }
 
-.project-preview-dot[aria-pressed="true"] span::after {
-  transform: scaleX(1);
+.project-preview-next-base {
+  opacity: 0.4;
 }
 
-.project-preview-stage[data-playing="true"] .project-preview-dot[aria-pressed="true"] span::after {
-  animation: preview-fill var(--autoplay-ms, 3200ms) linear both;
+.project-preview-next-fill {
+  clip-path: inset(0);
 }
 
-@keyframes preview-fill {
+.project-preview-stage[data-playing="true"] .project-preview-next-fill {
+  animation: preview-arrow-fill var(--autoplay-ms, 3200ms) linear both;
+}
+
+@keyframes preview-arrow-fill {
   from {
-    transform: scaleX(0);
+    clip-path: inset(0 100% 0 0);
   }
 
   to {
-    transform: scaleX(1);
+    clip-path: inset(0);
   }
 }
 
-.project-preview-dot:hover span {
-  background: rgba(242, 241, 237, 0.75);
-}
-
-.project-preview-dot[aria-pressed="true"] span {
-  width: 18px;
-  color: #f2f1ed;
-}
-
-.project-preview-dot:focus-visible:not(:where([data-focus-source="pointer"] *)) {
-  outline: 2px solid #f2f1ed;
-  outline-offset: -2px;
+@keyframes preview-arrow-nudge {
+  40% {
+    transform: translateX(3px);
+  }
 }
 
 .project-preview-action {
@@ -1315,7 +1311,7 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
 
 .project-preview-action:hover .project-preview-action-icon,
 .project-preview-media:focus-visible:not(:where([data-focus-source="pointer"] *)) .project-preview-action-icon {
-  transform: translate(2px, -2px);
+  transform: translateX(3px);
 }
 
 .project-preview-fallback {
@@ -1737,10 +1733,55 @@ html[data-reveal-ready] .key-phrase:not(:has(.reveal-lw[data-line="out"])) {
   color: var(--muted);
 }
 
+.project-card-cta--below {
+  display: none;
+}
+
 @media (max-width: 900px) {
+  /* Stacked, the card is a long scrolling block, so it takes main-section spacing. */
   .project-card {
     grid-template-columns: 1fr;
     min-height: 0;
+    padding-block: clamp(66px, 9vw, 130px);
+  }
+
+  /* Stacked (user decision, 2026-12-12): title and summary, then the screenshot (still a link, still
+     autoplaying and swipeable, but with no picker or "View project" pill), then the ruled facts, then the
+     "Read the case study" link. The copy wrapper dissolves so its children can
+     sit around the screenshot; each keeps its own margins. */
+  .project-card {
+    row-gap: 0;
+  }
+
+  .project-card-copy {
+    display: contents;
+  }
+
+  .project-card .project-preview-controls,
+  .project-card .project-preview-action,
+  .project-card-copy > .project-card-cta {
+    display: none;
+  }
+
+  .project-card .project-preview {
+    margin: 6px 0 28px;
+  }
+
+  /* No picker row under the screenshot, so no room reserved for it. */
+  .project-card .project-preview-media {
+    padding-bottom: 0;
+  }
+
+  .project-card-facts {
+    order: 1;
+  }
+
+  /* The same underlined text link as desktop, under the facts (user decision, 2026-12-12). */
+  .project-card-cta--below {
+    order: 2;
+    /* Shrinks to its text (as a grid item it would otherwise stretch the underline across the card). */
+    display: block;
+    justify-self: start;
   }
 }
 
@@ -1750,8 +1791,29 @@ html[data-reveal-ready] .key-phrase:not(:has(.reveal-lw[data-line="out"])) {
   padding: clamp(80px, 11vw, 160px) clamp(18px, 2.3vw, 36px) clamp(70px, 10vw, 140px);
 }
 
+/* Fills the first screen like the other page intros: heading and email centred, the scroll cue at the foot. */
 .contact-hero {
-  padding-top: clamp(48px, 7vw, 110px);
+  display: flex;
+  min-height: calc(100svh - 62px);
+  flex-direction: column;
+  align-items: flex-start;
+  padding-block: clamp(40px, 6vh, 72px) clamp(28px, 4vh, 44px);
+}
+
+.contact-hero > .contact-email-row {
+  align-self: stretch;
+  /* Minimum space above the cue on short screens. */
+  margin-bottom: clamp(28px, 4vh, 44px);
+}
+
+.contact-hero .scroll-cue {
+  margin-top: auto;
+}
+
+#contact-form,
+#capstone,
+#education {
+  scroll-margin-top: 62px;
 }
 
 /* Compact so the title, meta line, summary and role fit in the first screen. */
@@ -3257,8 +3319,9 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
 
 .contact-hero h1 {
   max-width: 18ch;
-  /* Starts at the page margin: one left edge with the header marker and the email below. */
-  margin: 0;
+  /* Starts at the page margin: one left edge with the header marker and the email below.
+     The auto top margin (with the cue's) centres heading and email in the first screen. */
+  margin: auto 0 0;
   /* Smaller and wider than the old 12ch block so the email shows on the first screen;
      capped so "Opportunity" (about 7.3em) always fits. */
   font-size: min(clamp(2.6rem, 6.2vw, 6.6rem), calc(100cqi / 7.5));
@@ -3700,7 +3763,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
 
 
 .footer-grid .footer-label,
-.feature-rail .micro-label,
+.feature-kicker,
 .feature-role .micro-label,
 .stack-band-rail .micro-label,
 .home-contact-band .button,
@@ -3715,6 +3778,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
 .project-card .text-link,
 .project-card .text-link *,
 .credential-section > .micro-label,
+.cert-aside > .micro-label,
 .case-media-heading .micro-label,
 .case-exhibit-label,
 .story-num,
@@ -3827,10 +3891,6 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
     height: auto;
     min-height: calc(100svh - 62px);
     padding-block: clamp(56px, 9vw, 88px);
-  }
-
-  .feature-layout {
-    gap: 34px;
   }
 
   .feature-frame {
@@ -3996,10 +4056,6 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
     scroll-margin-top: 56px;
   }
 
-  .feature-rail {
-    align-items: flex-start;
-  }
-
   .feature-title {
     font-size: clamp(3.8rem, 20vw, 6.2rem);
   }
@@ -4044,25 +4100,13 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
     -webkit-backdrop-filter: none;
   }
 
-  .project-preview-stage .project-preview-dot span {
-    background: color-mix(in srgb, var(--ink) 35%, transparent);
-  }
-
-  .project-preview-stage .project-preview-dot[aria-pressed="true"] span {
-    color: var(--ink);
-  }
-
   /* Phones (2026-12-10): the CTA shortens to "View project" so it shares the picker's row. */
   .project-preview-action-long {
     display: none;
   }
 
-  /* The narrowest phones (iPhone SE) pack the segments and CTA a little tighter. */
+  /* The narrowest phones (iPhone SE) pack the CTA a little tighter. */
   @media (max-width: 374px) {
-    .project-preview-stage .project-preview-dot {
-      width: 17px;
-    }
-
     .project-preview-stage .project-preview-action {
       gap: 6px;
       padding-inline: 12px 10px;
@@ -4076,10 +4120,6 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  .project-preview-stage .project-preview-dot:focus-visible:not(:where([data-focus-source="pointer"] *)) {
-    outline-color: var(--ink);
   }
 
   .project-preview-stage .project-preview-action {
@@ -4212,7 +4252,8 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
     transform: none;
   }
 
-  .project-preview-stage[data-playing="true"] .project-preview-dot[aria-pressed="true"] span::after {
+  .project-preview-next,
+  .project-preview-stage[data-playing="true"] .project-preview-next-fill {
     animation: none;
   }
 
@@ -4258,12 +4299,30 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   white-space: nowrap;
 }
 
+/* Desktop: label, heading and intro share the left column; the list starts level with the label. */
+.cert-aside {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.cert-aside h2 {
+  margin: clamp(28px, 4vw, 56px) 0 22px;
+  font-size: clamp(2.4rem, 4.2vw, 4.6rem);
+}
+
 .cert-intro {
-  max-width: 46ch;
-  margin: 0 0 28px;
+  max-width: 42ch;
+  margin: 0;
+  text-wrap: pretty;
   color: var(--muted);
   font-size: clamp(1rem, 1.4vw, 1.2rem);
   line-height: 1.35;
+}
+
+.cert-intro-link {
+  white-space: nowrap;
 }
 
 .cert-intro a {
@@ -4273,31 +4332,22 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   text-decoration-thickness: 1px;
 }
 
-/* Compact numbered index: title + issuer/date, then the code and a "View" button on one baseline. */
+/* Compact index: title + issuer/date, then the code and a "View" button on one baseline. */
 .cert-list {
+  align-self: start;
   margin: 0;
   padding: 0;
   border-top: 1px solid var(--line);
   list-style: none;
-  counter-reset: cert;
 }
 
 .cert-item {
   display: grid;
-  grid-template-columns: 3.2ch minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: baseline;
   gap: clamp(14px, 2.2vw, 32px);
   padding: 16px 0;
   border-bottom: 1px solid var(--line);
-  counter-increment: cert;
-}
-
-.cert-item::before {
-  content: counter(cert, decimal-leading-zero);
-  color: var(--muted);
-  font-size: 0.7rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
 }
 
 .cert-title {
@@ -4777,24 +4827,55 @@ html[data-theme="light"] .cv-viewer-drips {
   }
 }
 
+/* Desktop: each sentence of the intro starts its own line, so the link never strands mid-line. */
+.cert-intro-next {
+  display: block;
+}
+
+/* Single column: the aside stacks above the list as before. */
+@media (max-width: 900px) {
+  .cert-aside h2 {
+    margin: 0 0 28px;
+    font-size: clamp(2.5rem, 6vw, 6rem);
+  }
+
+  .cert-aside > .micro-label {
+    /* Same label-to-heading space as the old single-column grid gap. */
+    margin-bottom: clamp(40px, 8vw, 130px);
+  }
+
+  .cert-intro-next {
+    display: inline;
+  }
+
+  .credential-section:has(> .cert-aside) {
+    row-gap: 28px;
+  }
+
+  .cert-intro {
+    max-width: 46ch;
+  }
+
+}
+
 /* Phones: the code and View button share one line under the title. */
 @media (max-width: 680px) {
   .cert-item {
-    grid-template-columns: 3.2ch minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px 12px;
   }
 
   /* The title takes the full row; only the second line splits into code | View. */
   .cert-body {
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
   }
 
   .cert-verify {
-    grid-column: 2;
+    grid-column: 1;
   }
 
   .cert-view {
-    grid-column: 3;
+    grid-column: 2;
     align-self: center;
   }
 }
@@ -4865,7 +4946,8 @@ html[data-theme="light"] .cv-viewer-drips {
   display: grid;
   grid-template-columns: 0.8fr 1.2fr;
   gap: clamp(28px, 6vw, 110px);
-  padding: clamp(44px, 6vw, 84px) clamp(18px, 2.3vw, 36px);
+  /* Main-section spacing, like the other heading-plus-body sections. */
+  padding: clamp(66px, 9vw, 130px) clamp(18px, 2.3vw, 36px);
 }
 
 .stack-band-rail h2 {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { ProjectFilm as Film } from "@/types/content";
-import { ArrowUpRightIcon, CloseIcon, ExpandIcon, PauseIcon, PlayIcon } from "@/components/Icon";
+import { ArrowRightIcon, CloseIcon, ExpandIcon, PauseIcon, PlayIcon } from "@/components/Icon";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 /** The smaller encode is served here; keep in step with the layout's own breakpoint. */
@@ -261,7 +261,7 @@ export function ProjectFilm(props: ProjectFilmProps) {
               </button>
             </span>
             <Link href={props.href} className="project-preview-action" aria-label={props.linkLabel}>
-              View capstone project <span className="project-preview-action-icon" aria-hidden="true"><ArrowUpRightIcon /></span>
+              View capstone project <span className="project-preview-action-icon" aria-hidden="true"><ArrowRightIcon /></span>
             </Link>
           </div>
         </div>

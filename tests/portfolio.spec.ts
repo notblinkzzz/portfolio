@@ -1290,7 +1290,7 @@ test("home preview plays the film in view and links to the case study", async ({
   await page.goto("/");
   const section = page.locator("#featured-work");
   const video = "#featured-work .project-preview-video";
-  await expect(section.locator(".project-preview-dot[aria-pressed]")).toHaveCount(0);
+  await expect(section.locator(".project-preview-step")).toHaveCount(0);
   await section.evaluate((element) => {
     document.documentElement.style.scrollBehavior = "auto";
     element.scrollIntoView({ block: "center", behavior: "instant" });
@@ -1406,15 +1406,8 @@ test("projects index uses the clean project preview", async ({ page }) => {
   await expect(page.getByText(/Less work shown/i)).toHaveCount(0);
   await expect(page.getByText(/One academic project receives/i)).toHaveCount(0);
   await expect(preview.locator(".project-preview-image").first()).toHaveAttribute("alt", /Tourly Yours landing page/i);
-  await expect(page.locator(".project-preview-dot")).toHaveCount(6);
-  expect(await page.locator(".project-preview-dot").evaluateAll((dots) => dots.map((dot) => dot.getAttribute("aria-label")))).toEqual([
-    "Show Landing",
-    "Show Sign in",
-    "Show Traveler profile",
-    "Show Dashboard",
-    "Show Plan with AI",
-    "Show Itinerary",
-  ]);
+  // Screen names are checked in order by the arrows test; here just the two arrow buttons.
+  await expect(page.locator(".project-card .project-preview-step")).toHaveCount(2);
   await expect(page.locator('[class*="crt-"]')).toHaveCount(0);
 });
 
@@ -1455,30 +1448,48 @@ test("projects entry is a one-screen card with facts beside the preview", async 
 });
 
 // The screenshot carousel lives on /projects; Home plays the product film (2026-12-09).
-const pressedDot = (page: Page) =>
-  page.locator('.project-card .project-preview-dot[aria-pressed="true"]').getAttribute("aria-label");
+const currentScreen = (page: Page) => page.locator(".project-card .project-preview-name").textContent();
 
-test("preview dots switch screens without leaving the page", async ({ page }) => {
+const SCREENS = ["Landing", "Sign in", "Traveler profile", "Dashboard", "Plan with AI", "Itinerary"];
+
+test("preview arrows switch screens without leaving the page", async ({ page }) => {
+  // The picker only shows where the /projects card sits side by side (stacked cards hide it).
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/projects");
   const controls = page.getByRole("group", { name: "Choose a screen to preview" }).first();
   await controls.scrollIntoViewIfNeeded();
-  const dots = controls.getByRole("button");
-  await expect(dots).toHaveCount(6);
-  await expect.poll(() => pressedDot(page)).toBe("Show Landing");
+  // ← 01/06 Landing → (user decision, 2026-12-12): two arrow buttons, no dots.
+  await expect(controls.getByRole("button")).toHaveCount(2);
+  const previous = controls.getByRole("button", { name: "Previous screen" });
+  const next = controls.getByRole("button", { name: "Next screen" });
+  await expect(page.locator(".project-card .project-preview-dot")).toHaveCount(0);
 
-  await controls.getByRole("button", { name: "Show Dashboard" }).click();
+  // Hovering the pill pauses autoplay, so the walk below is deterministic from wherever it is.
+  await controls.hover();
+  const start = SCREENS.indexOf((await currentScreen(page)) ?? "");
+  expect(start).toBeGreaterThanOrEqual(0);
+  for (let step = 1; step <= SCREENS.length; step += 1) {
+    await next.click();
+    await expect.poll(() => currentScreen(page)).toBe(SCREENS[(start + step) % SCREENS.length]);
+  }
   await expect(page).toHaveURL(/\/projects$/);
-  await expect.poll(() => pressedDot(page)).toBe("Show Dashboard");
+
+  // Walk to Dashboard and check the counter and image.
+  for (let guard = 0; guard < SCREENS.length && (await currentScreen(page)) !== "Dashboard"; guard += 1) await next.click();
+  await expect.poll(() => currentScreen(page)).toBe("Dashboard");
   await expect(page.locator(".project-card .project-preview-image").last()).toHaveAttribute("alt", /traveler dashboard/i);
-  await expect(controls.locator(".project-preview-name")).toHaveText("Dashboard");
   await expect(controls.locator(".project-preview-count")).toHaveText("04/ of 06");
 
+  await previous.click();
+  await expect.poll(() => currentScreen(page)).toBe("Traveler profile");
+
+  // Left/Right keys on a focused arrow move too, and focus stays put.
+  await next.focus();
   await page.keyboard.press("ArrowRight");
-  await expect.poll(() => pressedDot(page)).toBe("Show Plan with AI");
-  await expect(controls.getByRole("button", { name: "Show Plan with AI" })).toBeFocused();
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowRight");
-  await expect.poll(() => pressedDot(page)).toBe("Show Landing");
+  await expect.poll(() => currentScreen(page)).toBe("Dashboard");
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(() => currentScreen(page)).toBe("Traveler profile");
+  await expect(next).toBeFocused();
 });
 
 test("preview image still opens the case study", async ({ page }) => {
@@ -1509,16 +1520,16 @@ test("preview autoplays in view, pauses on hover, and stops after a manual choic
   await page.mouse.move(2, 2);
 
   // Autoplay without hovering.
-  await expect.poll(() => pressedDot(page), { timeout: 4500 }).not.toBe("Show Landing");
+  await expect.poll(() => currentScreen(page), { timeout: 4500 }).not.toBe("Landing");
 
   // Hovering the image pauses autoplay, does not float the card, and does not light the CTA.
   const box = await preview.boundingBox();
   expect(box).not.toBeNull();
   if (!box) return;
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.3);
-  const pausedOn = await pressedDot(page);
+  const pausedOn = await currentScreen(page);
   await page.waitForTimeout(3600);
-  await expect.poll(() => pressedDot(page)).toBe(pausedOn);
+  await expect.poll(() => currentScreen(page)).toBe(pausedOn);
   await expect(stage).toHaveCSS("transform", "none");
   await expect(action).not.toHaveCSS("background-color", "rgb(242, 241, 237)");
 
@@ -1528,10 +1539,11 @@ test("preview autoplays in view, pauses on hover, and stops after a manual choic
 
   // A manual choice stops autoplay even after the mouse leaves.
   const controls = page.getByRole("group", { name: "Choose a screen to preview" }).first();
-  await controls.getByRole("button", { name: "Show Sign in" }).click();
+  await controls.getByRole("button", { name: "Next screen" }).click();
+  const chosen = await currentScreen(page);
   await page.mouse.move(2, 2);
   await page.waitForTimeout(3600);
-  await expect.poll(() => pressedDot(page)).toBe("Show Sign in");
+  await expect.poll(() => currentScreen(page)).toBe(chosen);
 });
 
 test("preview label and CTA text are crisp", async ({ page }) => {
@@ -1542,10 +1554,11 @@ test("preview label and CTA text are crisp", async ({ page }) => {
   await expect(page.locator(".project-preview-action").first()).toHaveCSS("text-shadow", "none");
 });
 
-test("phones show the whole screenshot with the picker and CTA below it", async ({ page }) => {
+test("phones show the whole film with the CTA below it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   // Home shows the 16:9 film; /projects shows the 3200×1814 screenshots.
-  for (const [path, media, ratio] of [["/", ".project-preview-video", 16 / 9], ["/projects", ".project-preview-image", 3200 / 1814]] as const) {
+  // /projects on phones has no picker or pill (user decision, 2026-12-12); see the stacked-card test.
+  for (const [path, media, ratio] of [["/", ".project-preview-video", 16 / 9]] as const) {
     await page.goto(path);
     const stage = page.locator(".project-preview-stage").first();
     await stage.scrollIntoViewIfNeeded();
@@ -1582,8 +1595,16 @@ test("phones show the whole screenshot with the picker and CTA below it", async 
 
 test("dashboard slide uses the short Dashboard label", async ({ page }) => {
   await page.goto("/projects");
-  const dots = page.locator(".project-card .project-preview-dot");
-  await expect(dots.nth(3)).toHaveAttribute("aria-label", "Show Dashboard");
+  // The fourth screen's pill label is the short "Dashboard" (walked to by the arrows test).
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const controls = page.getByRole("group", { name: "Choose a screen to preview" }).first();
+  await controls.scrollIntoViewIfNeeded();
+  await controls.hover();
+  for (let guard = 0; guard < 6 && (await currentScreen(page)) !== "Dashboard"; guard += 1) {
+    await controls.getByRole("button", { name: "Next screen" }).click();
+  }
+  await expect.poll(() => currentScreen(page)).toBe("Dashboard");
+  await expect(controls.locator(".project-preview-count")).toHaveText("04/ of 06");
 });
 
 test("touch devices autoplay the preview carousel while it is in view", async ({ page, isMobile }) => {
@@ -1594,7 +1615,7 @@ test("touch devices autoplay the preview carousel while it is in view", async ({
     document.documentElement.style.scrollBehavior = "auto";
     element.scrollIntoView({ block: "center" });
   });
-  await expect.poll(() => pressedDot(page), { timeout: 9000 }).not.toBe("Show Landing");
+  await expect.poll(() => currentScreen(page), { timeout: 9000 }).not.toBe("Landing");
 });
 
 test("footer reveals at the end of the page (closing VENTURA word removed for now)", async ({ page }) => {
@@ -1781,7 +1802,7 @@ test("the scroll cue's dash travels and its arrow bobs, both still under reduced
 
 test("footer section labels remain crisp while footer links retain texture", async ({ page, isMobile }) => {
   await page.goto("/");
-  for (const label of await page.locator(".feature-rail .micro-label, .feature-role .micro-label, .stack-band-rail .micro-label, .home-contact-band .button").all()) {
+  for (const label of await page.locator(".feature-kicker, .feature-role .micro-label, .stack-band-rail .micro-label, .home-contact-band .button").all()) {
     await expect(label).toHaveCSS("filter", "none");
     await expect(label).toHaveCSS("text-shadow", "none");
   }
@@ -2033,9 +2054,9 @@ test("credentials education reads as one degree line with crisp labels", async (
   );
   const facts = page.locator(".credential-facts dt");
   await expect(facts).toHaveText(["Expected graduation"]);
-  await expect(page.locator(".credential-section > .micro-label")).toHaveText(["Education", "Certifications"]);
+  await expect(page.locator(".credential-section > .micro-label, .cert-aside > .micro-label")).toHaveText(["Education", "Certifications"]);
 
-  const crisp = page.locator(".credential-section > .micro-label, .credential-facts dt, .credential-facts dd, .cert-verify-label");
+  const crisp = page.locator(".credential-section > .micro-label, .cert-aside > .micro-label, .credential-facts dt, .credential-facts dd, .cert-verify-label");
   const styles = await crisp.evaluateAll((elements) =>
     elements.map((element) => {
       const own = getComputedStyle(element);
@@ -2070,6 +2091,27 @@ test("phone certifications stay compact: code and View share a line under the ti
   }
 });
 
+test("certifications: heading and intro share the left column on desktop, stack above the list on phones", async ({ page }) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/credentials");
+    const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+    const [label, heading, intro, list] = await Promise.all([
+      box(".cert-aside .micro-label"), box("#certifications-title"), box(".cert-intro"), box(".cert-list"),
+    ]);
+    if (width > 900) {
+      expect(heading.x + heading.width).toBeLessThanOrEqual(list.x);
+      expect(intro.x + intro.width).toBeLessThanOrEqual(list.x);
+      expect(Math.abs(label.y - list.y)).toBeLessThanOrEqual(4);
+    } else {
+      expect(intro.y + intro.height).toBeLessThanOrEqual(list.y);
+    }
+  }
+  // The list no longer numbers its rows.
+  const marker = await page.locator(".cert-item").first().evaluate((el) => getComputedStyle(el, "::before").content);
+  expect(["none", "normal"]).toContain(marker);
+});
+
 test("certificate viewer opens, traps focus, closes on Escape, and restores focus", async ({ page }) => {
   await page.goto("/credentials");
   const trigger = page.getByRole("button", { name: "View certificate: IT Specialist – Python" });
@@ -2093,7 +2135,9 @@ test("certificate viewer opens, traps focus, closes on Escape, and restores focu
   await expect(dialog).toBeHidden();
 });
 
-test("reduced motion still autoplays and swipes the preview, and dots still work", async ({ page }) => {
+test("reduced motion still autoplays and swipes the preview, and the arrows still work", async ({ page }) => {
+  // The picker only shows where the /projects card sits side by side (stacked cards hide it).
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/projects");
   const preview = page.getByRole("link", { name: /View the full Tourly Yours capstone project/ });
@@ -2102,13 +2146,17 @@ test("reduced motion still autoplays and swipes the preview, and dots still work
     element.scrollIntoView({ block: "center" });
   });
   await page.mouse.move(2, 2);
-  await expect.poll(() => pressedDot(page), { timeout: 4500 }).not.toBe("Show Landing");
+  await expect.poll(() => currentScreen(page), { timeout: 4500 }).not.toBe("Landing");
   await expect(page.locator(".project-card .project-preview-stage")).toHaveCSS("transform", "none");
   const controls = page.getByRole("group", { name: "Choose a screen to preview" }).first();
-  await controls.getByRole("button", { name: "Show Sign in" }).click();
-  await expect.poll(() => pressedDot(page)).toBe("Show Sign in");
+  // Under reduced motion the Next arrow sits bright and still (no fill, no nudge) while autoplay runs.
+  await expect(controls.locator(".project-preview-next-fill")).toHaveCSS("animation-name", "none");
+  await expect(controls.locator(".project-preview-next")).toHaveCSS("animation-name", "none");
+  const before = await currentScreen(page);
+  await controls.getByRole("button", { name: "Next screen" }).click();
+  await expect.poll(() => currentScreen(page)).not.toBe(before);
   // The swipe plays for everyone by the user's decision, including reduced motion.
-  await controls.getByRole("button", { name: "Show Landing" }).click();
+  await controls.getByRole("button", { name: "Previous screen" }).click();
   await expect
     .poll(() => page.locator(".project-card .project-preview-slide").evaluateAll((elements) =>
       elements.some((element) => Math.abs(new DOMMatrix(getComputedStyle(element).transform).m41) > 1),
@@ -2168,13 +2216,15 @@ test("case study uses first-person copy", async ({ page }) => {
   await expect(page.getByText(/What is confirmed|Johanne-built|Contact Johanne/)).toHaveCount(0);
 });
 
-test("screen picker is a slim pill that never overlaps the CTA", async ({ page, isMobile }) => {
+test("screen picker is a slim pill that never overlaps the CTA", async ({ page }) => {
   // The picker lives on the /projects carousel (Home's film has none).
+  // The picker only shows where the /projects card sits side by side (stacked cards hide it).
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/projects");
   const controls = page.locator(".project-card .project-preview-controls");
   // Phones shorten the CTA to "View project" so it shares the picker's row.
   expect((await page.locator(".project-card .project-preview-action").innerText()).trim()).toMatch(
-    isMobile ? /^View project$/i : /^View capstone project$/i,
+    /^View capstone project$/i,
   );
   await controls.evaluate((element) => {
     document.documentElement.style.scrollBehavior = "auto";
@@ -2202,6 +2252,15 @@ test("screen picker is a slim pill that never overlaps the CTA", async ({ page, 
   const overlaps = pill.x < cta.x + cta.width && cta.x < pill.x + pill.width && pill.y < cta.y + cta.height && cta.y < pill.y + pill.height;
   expect(overlaps).toBe(false);
   await expect(controls.locator(".project-preview-label")).toHaveCSS("text-shadow", "none");
+  // ← 01/06 Landing →: the Next arrow is the autoplay timer, filling while the carousel plays.
+  await page.mouse.move(2, 2);
+  await expect(controls.locator(".project-preview-next-fill")).toHaveCSS("animation-name", "preview-arrow-fill");
+  // Both arrows are at least 24px targets (WCAG 2.5.8).
+  for (const button of await controls.getByRole("button").all()) {
+    const box = await button.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(24);
+    expect(box!.height).toBeGreaterThanOrEqual(24);
+  }
 });
 
 test("content that left through the top comes back from above in reverse order", async ({ page, isMobile }) => {
@@ -2259,23 +2318,29 @@ test("preview screens swipe: next enters from the right, previous from the left"
       })),
     );
 
-  // Forward: the incoming slide (2) sits to the right, the outgoing (0) to the left.
-  await controls.getByRole("button", { name: "Show Traveler profile" }).click();
+  // Hovering pauses autoplay; wait for any slide in flight to settle, then start from the current screen.
+  await controls.hover();
+  await expect.poll(async () => (await slideOffsets()).length).toBe(1);
+  const from = (await slideOffsets())[0].slide;
+  const to = String((Number(from) + 1) % 6);
+
+  // Forward (Next): the incoming slide sits to the right, the outgoing to the left.
+  await controls.getByRole("button", { name: "Next screen" }).click();
   await expect
     .poll(async () => {
       const offsets = await slideOffsets();
-      const incoming = offsets.find((o) => o.slide === "2");
-      const outgoing = offsets.find((o) => o.slide === "0");
+      const incoming = offsets.find((o) => o.slide === to);
+      const outgoing = offsets.find((o) => o.slide === from);
       return Boolean(incoming && outgoing && incoming.x > 1 && outgoing.x < -1);
     }, { timeout: 2000, intervals: [16, 32, 50] })
     .toBe(true);
   await expect.poll(async () => (await slideOffsets()).length).toBe(1);
 
-  // Backward: the incoming slide (0) comes from the left.
-  await controls.getByRole("button", { name: "Show Landing" }).click();
+  // Backward (Previous): the incoming slide comes from the left.
+  await controls.getByRole("button", { name: "Previous screen" }).click();
   await expect
     .poll(async () => {
-      const incoming = (await slideOffsets()).find((o) => o.slide === "0");
+      const incoming = (await slideOffsets()).find((o) => o.slide === from);
       return Boolean(incoming && incoming.x < -1);
     }, { timeout: 2000, intervals: [16, 32, 50] })
     .toBe(true);
@@ -2490,4 +2555,66 @@ test("about background covers the capstone and TICAP leadership", async ({ page 
   await expect(section).toContainText("Technicals Committee Head for TICAP");
   await expect(section).toContainText("more than 400 participants");
   await expect(section).not.toContainText("four-person");
+});
+
+test("contact intro fills the first screen with the scroll cue at its foot", async ({ page }) => {
+  await page.goto("/contact");
+  const hero = page.locator(".contact-hero");
+  const cue = hero.locator(".scroll-cue");
+  await expect(cue).toContainText("Scroll to explore");
+  await expect(cue).toHaveAttribute("href", "#contact-form");
+  const viewport = page.viewportSize()!;
+  const heroBox = (await hero.boundingBox())!;
+  const cueBox = (await cue.boundingBox())!;
+  const emailBox = (await hero.locator(".contact-email-row").boundingBox())!;
+  expect(heroBox.y + heroBox.height).toBeGreaterThanOrEqual(viewport.height - 8);
+  expect(cueBox.y + cueBox.height).toBeLessThanOrEqual(viewport.height);
+  expect(cueBox.y).toBeGreaterThan(emailBox.y + emailBox.height);
+});
+
+test("projects and credentials intros fill the first screen with a scroll cue", async ({ page }) => {
+  for (const [path, target] of [["/projects", "#capstone"], ["/credentials", "#education"]] as const) {
+    await page.goto(path);
+    const intro = page.locator(".page-intro--fill");
+    const cue = intro.locator(".scroll-cue");
+    await expect(cue).toContainText("Scroll to explore");
+    await expect(cue).toHaveAttribute("href", target);
+    await expect(page.locator(target)).toHaveCount(1);
+    const box = (await intro.boundingBox())!;
+    expect(box.y + box.height).toBeGreaterThanOrEqual(page.viewportSize()!.height - 8);
+  }
+});
+
+test("stacked projects card: screenshot under the summary, facts, then the case study link", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Reduced motion keeps scroll reveals from shifting boxes mid-measure.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects");
+  const card = page.locator(".project-card");
+  await card.locator(".project-card-cta--below").scrollIntoViewIfNeeded();
+  await expect(card.locator(".project-preview-controls")).toBeHidden();
+  await expect(card.locator(".project-preview-action")).toBeHidden();
+  await expect(card.locator(".project-card-copy > .project-card-cta")).toBeHidden();
+  const row = card.locator(".project-card-cta--below");
+  await expect(row).toBeVisible();
+  await expect(row).toHaveAttribute("href", "/projects/tourly-yours");
+  const boxes = await card.evaluate((el) => {
+    const r = (s: string) => el.querySelector(s)!.getBoundingClientRect().toJSON() as DOMRect;
+    return { lede: r(".project-lede"), frame: r(".project-preview-frame"), media: r(".project-preview-media"), facts: r(".project-card-facts"), row: r(".project-card-cta--below"), arrow: r(".project-card-cta--below svg") };
+  });
+  expect(boxes.frame.y).toBeGreaterThanOrEqual(boxes.lede.y + boxes.lede.height);
+  expect(boxes.facts.y).toBeGreaterThanOrEqual(boxes.frame.y + boxes.frame.height);
+  expect(boxes.row.y).toBeGreaterThanOrEqual(boxes.facts.y + boxes.facts.height - 1);
+  // The screenshot keeps its native ratio, with no room reserved under it.
+  expect(boxes.frame.width / boxes.frame.height).toBeCloseTo(3200 / 1814, 1);
+  expect(Math.abs(boxes.media.height - boxes.frame.height)).toBeLessThanOrEqual(1);
+  // A plain underlined link: as wide as its text, starting at the left edge, arrow right after the words.
+  expect(boxes.row.width).toBeLessThan(boxes.facts.width / 2);
+  expect(Math.abs(boxes.row.x - boxes.facts.x)).toBeLessThanOrEqual(1);
+  expect(boxes.arrow.x + boxes.arrow.width).toBeLessThanOrEqual(boxes.row.x + boxes.row.width + 1);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(row).toBeHidden();
+  await expect(card.locator(".project-card-copy > .project-card-cta")).toBeVisible();
+  await expect(card.locator(".project-preview-controls")).toBeVisible();
 });

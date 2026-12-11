@@ -17,10 +17,12 @@ export default function ProjectsPage() {
   return (
     <>
       <PageIntro
+        fill
+        cueHref="#capstone"
         title="Work, decisions, and systems."
         description="What I've built, the decisions behind it, and how the pieces fit together."
       />
-      <article className="project-card section-rule" aria-labelledby="project-card-title">
+      <article id="capstone" className="project-card section-rule" aria-labelledby="project-card-title">
         <div className="project-card-copy">
           <p className="micro-label">01 / Capstone</p>
           <WordCascade id="project-card-title" className="project-card-title" lines={[project.title]} />
@@ -47,9 +49,11 @@ export default function ProjectsPage() {
               </dd>
             </div>
           </dl>
-          <Link className="text-link" href={`/projects/${project.slug}`}>Read the case study <ArrowRightIcon /></Link>
+          <Link className="text-link project-card-cta" href={`/projects/${project.slug}`}>Read the case study <ArrowRightIcon /></Link>
         </div>
         <ProjectPreview project={project} />
+        {/* Stacked layouts: facts, then the screenshot, then the action (user decision, 2026-12-12). */}
+        <Link className="text-link project-card-cta project-card-cta--below" href={`/projects/${project.slug}`}>Read the case study <ArrowRightIcon /></Link>
       </article>
     </>
   );

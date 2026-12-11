@@ -53,6 +53,15 @@ export function ArrowRightIcon(props: IconProps) {
   );
 }
 
+export function ArrowLeftIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M20 12H4" />
+      <path d="m10 6-6 6 6 6" />
+    </BaseIcon>
+  );
+}
+
 export function ArrowDownIcon(props: IconProps) {
   return (
     <BaseIcon {...props}>

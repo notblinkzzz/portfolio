@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ContactForm } from "@/components/ContactForm";
 import { CopyEmailButton } from "@/components/CopyEmailButton";
+import { ScrollCue } from "@/components/ScrollCue";
 import { WordCascade } from "@/components/WordCascade";
 import { siteProfile } from "@/content/site";
 
@@ -21,8 +22,9 @@ export default function ContactPage() {
             <p>Email address pending.</p>
           )}
         </div>
+        <ScrollCue href="#contact-form" />
       </header>
-      <section className="contact-form-section section-rule" aria-labelledby="contact-form-title">
+      <section id="contact-form" className="contact-form-section section-rule" aria-labelledby="contact-form-title">
         <div>
           <WordCascade id="contact-form-title" lines={["Or send", "a message."]} delay="1" />
         </div>

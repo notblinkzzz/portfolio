@@ -9,7 +9,7 @@ import {
   type PanInfo,
 } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
-import { ArrowUpRightIcon } from "@/components/Icon";
+import { ArrowLeftIcon, ArrowRightIcon } from "@/components/Icon";
 
 export interface PreviewSlide {
   src: string;
@@ -45,9 +45,9 @@ const slideTransition = { x: { type: "tween", duration: 0.6, ease: [0.32, 0.72, 
 /**
  * Screenshot carousel for the capstone preview.
  * - The image and CTA are one link to the capstone project page.
- * - Dots are real buttons (with Left/Right arrow keys) that switch screens.
+ * - Previous/Next arrow buttons (and Left/Right keys on them) switch screens; they wrap around.
  * - Autoplays every 3.2s whenever the card is mostly in view (all devices), pausing while hovered.
- *   Each dot is a progress segment; the active one fills over the interval while playing.
+ *   The Next arrow fills over the interval while playing and nudges on each change (user decision, 2026-12-12).
  * - Any manual choice stops autoplay until the card leaves the viewport. Touch can swipe.
  * - Screens change with a swipe-style slide. By the user's decision (2026-12-06) the slide
  *   plays for everyone, including reduced-motion visitors (MotionConfig reducedMotion="never").
@@ -60,7 +60,6 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
   const [manual, setManual] = useState(false);
   const [coarse, setCoarse] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
-  const dotRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const draggedRef = useRef(false);
   const count = slides.length;
 
@@ -112,18 +111,15 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
     return () => window.clearInterval(timer);
   }, [playing, count]);
 
-  function choose(index: number) {
+  function step(dir: number) {
     setManual(true);
-    goTo(index, index >= active ? 1 : -1);
+    goTo(active + dir, dir);
   }
 
-  function handleDotKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+  function handleStepKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
     event.preventDefault();
-    setManual(true);
-    const dir = event.key === "ArrowRight" ? 1 : -1;
-    const next = goTo(active + dir, dir);
-    dotRefs.current[next]?.focus();
+    step(event.key === "ArrowRight" ? 1 : -1);
   }
 
   function handleDragEnd(_event: unknown, info: PanInfo) {
@@ -205,12 +201,21 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
             )}
             </span>
             <span className="project-preview-action">
-              <span>View <span className="project-preview-action-long">capstone </span>project</span> <span className="project-preview-action-icon" aria-hidden="true"><ArrowUpRightIcon /></span>
+              <span>View <span className="project-preview-action-long">capstone </span>project</span> <span className="project-preview-action-icon" aria-hidden="true"><ArrowRightIcon /></span>
             </span>
           </Link>
 
           {count > 1 ? (
             <div className="project-preview-controls" role="group" aria-label="Choose a screen to preview">
+              <button
+                type="button"
+                className="project-preview-step"
+                aria-label="Previous screen"
+                onClick={() => step(-1)}
+                onKeyDown={handleStepKeyDown}
+              >
+                <ArrowLeftIcon />
+              </button>
               <span className="project-preview-label" aria-live={manual ? "polite" : "off"}>
                 <span className="project-preview-count">
                   {String(active + 1).padStart(2, "0")}
@@ -220,25 +225,19 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
                 </span>
                 <span className="project-preview-name">{current?.label}</span>
               </span>
-              <span className="project-preview-dots">
-                {slides.map((slide, index) => (
-                  <button
-                    key={slide.src}
-                    ref={(element) => {
-                      dotRefs.current[index] = element;
-                    }}
-                    type="button"
-                    className="project-preview-dot"
-                    aria-label={`Show ${slide.label}`}
-                    aria-pressed={index === active}
-                    tabIndex={index === active ? 0 : -1}
-                    onClick={() => choose(index)}
-                    onKeyDown={handleDotKeyDown}
-                  >
-                    <span aria-hidden="true" />
-                  </button>
-                ))}
-              </span>
+              <button
+                type="button"
+                className="project-preview-step project-preview-step--next"
+                aria-label="Next screen"
+                onClick={() => step(1)}
+                onKeyDown={handleStepKeyDown}
+              >
+                {/* Remounts on every screen change: the fill restarts in step with autoplay and the nudge replays. */}
+                <span key={active} className="project-preview-next" aria-hidden="true">
+                  <ArrowRightIcon className="project-preview-next-base" />
+                  <ArrowRightIcon className="project-preview-next-fill" />
+                </span>
+              </button>
             </div>
           ) : null}
         </div>
