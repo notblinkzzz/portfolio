@@ -71,6 +71,22 @@ export function ArrowUpIcon(props: IconProps) {
   );
 }
 
+/**
+ * Copy glyph that morphs into a check mark: CSS (keyed on the copy button's data-state) shrinks
+ * the two squares away and draws the check in, then reverses.
+ */
+export function CopyCheckIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props} className={props.className ? `copy-check ${props.className}` : "copy-check"}>
+      <g className="copy-check-copy">
+        <rect x="9" y="9" width="11" height="11" rx="2" />
+        <path d="M5 15V6a2 2 0 0 1 2-2h8" />
+      </g>
+      <path className="copy-check-tick" d="M5 12.5 10 17.5 19 7" pathLength={1} />
+    </BaseIcon>
+  );
+}
+
 export function CopyIcon(props: IconProps) {
   return (
     <BaseIcon {...props}>

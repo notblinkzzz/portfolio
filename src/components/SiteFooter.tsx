@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CopyEmailButton } from "@/components/CopyEmailButton";
-import { ArrowUpIcon, CopyIcon } from "@/components/Icon";
+import { ArrowUpIcon } from "@/components/Icon";
 import { primaryNavigation, siteProfile } from "@/content/site";
 
 export function SiteFooter() {
@@ -11,7 +11,7 @@ export function SiteFooter() {
           <p className="micro-label footer-label">Currently</p>
           <p className="footer-status-line">{siteProfile.availability}</p>
           {siteProfile.email ? (
-            <CopyEmailButton email={siteProfile.email} label={siteProfile.email} className="footer-email" icon={<CopyIcon />} />
+            <CopyEmailButton email={siteProfile.email} label={siteProfile.email} className="footer-email" icon />
           ) : null}
         </div>
         <div className="footer-links">

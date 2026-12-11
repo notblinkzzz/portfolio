@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { CertificationViewer } from "@/components/CertificationViewer";
 import { PageIntro } from "@/components/PageIntro";
@@ -50,14 +49,6 @@ export default function CredentialsPage() {
             <ol className="cert-list">
               {certifications.map((cert) => (
                 <li key={cert.id} className="cert-item" data-testid="certification">
-                  <span className="cert-logo-chip">
-                    <Image
-                      src={cert.issuerLogo.src}
-                      alt={cert.issuerLogo.alt}
-                      width={cert.issuerLogo.width}
-                      height={cert.issuerLogo.height}
-                    />
-                  </span>
                   <div className="cert-body">
                     <h3 className="cert-title">{cert.title}</h3>
                     <p className="cert-meta">
@@ -65,14 +56,14 @@ export default function CredentialsPage() {
                       <span aria-hidden="true"> · </span>
                       <time dateTime={cert.issued}>{cert.issuedLabel}</time>
                     </p>
-                    <p className="cert-verify">
-                      <span className="cert-verify-label">Verification code</span>{" "}
-                      <a href={cert.verificationUrl} target="_blank" rel="noopener noreferrer" className="cert-code">
-                        {cert.verificationCode}
-                        <span className="visually-hidden"> — verify at Certiport (opens in a new tab)</span>
-                      </a>
-                    </p>
                   </div>
+                  <p className="cert-verify">
+                    <span className="cert-verify-label visually-hidden">Verification code </span>
+                    <a href={cert.verificationUrl} target="_blank" rel="noopener noreferrer" className="cert-code">
+                      {cert.verificationCode}
+                      <span className="visually-hidden"> — verify at Certiport (opens in a new tab)</span>
+                    </a>
+                  </p>
                   <CertificationViewer title={cert.title} image={cert.image} />
                 </li>
               ))}

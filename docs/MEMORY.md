@@ -47,7 +47,7 @@ The only current project is Tourly Yours, a complete 2026 client-owned capstone 
 
 CV viewer (2026-12-06): the About CV strip is full width without a label. "View CV" (renamed from "View in browser" on 2026-12-06, with a liquid idle underline that loops for everyone) opens an on-site popup of the user-supplied `VENTURA_CV_2026.jpg` (used on both web and mobile) with the user's sketched animation (Motion + SVG goo): a watery stream flows from the button into a container that fills up and reveals the whole CV, which must always fit on screen without scrolling on web and mobile, approved by the user to play even under reduced motion.
 
-Email copy (2026-12-07, user decision, standing rule): every email reference on the site must copy the address to the clipboard and briefly show "Copied!" instead of opening a mail app; never add `mailto:` links. Use `CopyEmailButton`. Footer (2026-12-07): availability lead (no status dot, removed at the user's request), copy-button email, grouped link columns, meta row, VENTURA closing word.
+Email copy (2026-12-07, user decision, standing rule): every email reference on the site must copy the address to the clipboard instead of opening a mail app; never add `mailto:` links. Use `CopyEmailButton`. Feedback (2026-12-12): the address stays; the copy icon turns into a check and a small "Copied" tag fades in beside it (replaced the "Copied!" text swap). Footer (2026-12-07): availability lead (no status dot, removed at the user's request), copy-button email, grouped link columns, meta row, VENTURA closing word.
 
 ## Open items
 

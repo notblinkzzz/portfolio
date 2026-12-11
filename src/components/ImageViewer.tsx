@@ -11,7 +11,10 @@ interface ImageViewerProps {
   /** Accessible name of the thumbnail button. */
   triggerLabel: string;
   triggerClassName: string;
-  thumbSizes: string;
+  /** Sizes for the thumbnail image; unused when `trigger` replaces it. */
+  thumbSizes?: string;
+  /** Replaces the thumbnail with custom button content (e.g. a "View ↗" text button). */
+  trigger?: ReactNode;
   /** Optional cue rendered inside the thumbnail (e.g. "View ↗"). */
   hint?: ReactNode;
   /** Draws a minimal browser-window bar above the thumbnail. */
@@ -24,7 +27,7 @@ interface ImageViewerProps {
  * Thumbnail button plus a native modal <dialog> showing the full image on the page.
  * showModal() provides focus containment, Escape-to-close and focus return.
  */
-export function ImageViewer({ title, image, triggerLabel, triggerClassName, thumbSizes, hint, chrome, wide }: ImageViewerProps) {
+export function ImageViewer({ title, image, triggerLabel, triggerClassName, thumbSizes, trigger, hint, chrome, wide }: ImageViewerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -59,15 +62,19 @@ export function ImageViewer({ title, image, triggerLabel, triggerClassName, thum
   return (
     <>
       <button type="button" className={triggerClassName} onClick={open} aria-haspopup="dialog" aria-label={triggerLabel}>
-        {chrome ? (
-          <span className="case-shot-chrome" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </span>
-        ) : null}
-        <Image src={image.src} alt="" width={image.width} height={image.height} sizes={thumbSizes} />
-        {hint}
+        {trigger ?? (
+          <>
+            {chrome ? (
+              <span className="case-shot-chrome" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+            ) : null}
+            <Image src={image.src} alt="" width={image.width} height={image.height} sizes={thumbSizes} />
+            {hint}
+          </>
+        )}
       </button>
       <dialog
         ref={dialogRef}

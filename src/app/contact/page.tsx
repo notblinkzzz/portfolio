@@ -15,12 +15,8 @@ export default function ContactPage() {
       <header className="contact-hero">
         <h1>Got an opportunity in mind?<br />Let&apos;s talk it through.</h1>
         <div className="contact-email-row">
-          <p className="micro-label contact-email-label">
-            Email · <span className="hint-pointer">click</span>
-            <span className="hint-touch">tap</span> to copy
-          </p>
           {siteProfile.email ? (
-            <CopyEmailButton email={siteProfile.email} label={siteProfile.email} className="contact-email-copy" />
+            <CopyEmailButton email={siteProfile.email} label={siteProfile.email} className="contact-email-copy" icon inlineIcon />
           ) : (
             <p>Email address pending.</p>
           )}

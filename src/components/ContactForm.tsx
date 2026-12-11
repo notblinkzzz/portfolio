@@ -47,25 +47,27 @@ export function ContactForm({ email }: ContactFormProps) {
 
   return (
     <div className="contact-form-wrap" data-line-reveal="off">
-      <form className="contact-form" onSubmit={handleSubmit} aria-describedby="form-privacy form-status">
+      {/* suppressHydrationWarning: Chrome on iOS stamps __gcruniqueid attributes on the form and its fields
+          for autofill before React hydrates. It only skips attribute checks on these elements. */}
+      <form className="contact-form" onSubmit={handleSubmit} aria-describedby="form-privacy form-status" suppressHydrationWarning>
         <div className="form-field">
           <label htmlFor="name">Name</label>
-          <input id="name" name="name" type="text" autoComplete="name" required disabled={!configured} />
+          <input id="name" name="name" type="text" autoComplete="name" required disabled={!configured} suppressHydrationWarning />
         </div>
         <div className="form-field">
           <label htmlFor="email">Email</label>
-          <input id="email" name="email" type="email" autoComplete="email" required disabled={!configured} />
+          <input id="email" name="email" type="email" autoComplete="email" required disabled={!configured} suppressHydrationWarning />
         </div>
         <div className="form-field form-field-wide">
           <label htmlFor="message">Message</label>
-          <textarea id="message" name="message" rows={5} required minLength={10} disabled={!configured} />
+          <textarea id="message" name="message" rows={5} required minLength={10} disabled={!configured} suppressHydrationWarning />
         </div>
         <div className="honeypot" aria-hidden="true">
           <label htmlFor="company-website">Leave this field empty</label>
-          <input id="company-website" name="_gotcha" type="text" tabIndex={-1} autoComplete="off" />
+          <input id="company-website" name="_gotcha" type="text" tabIndex={-1} autoComplete="off" suppressHydrationWarning />
         </div>
         <div className="form-submit-row">
-          <button className="button button-invert" type="submit" disabled={!configured || status === "submitting"}>
+          <button className="button button-invert" type="submit" disabled={!configured || status === "submitting"} suppressHydrationWarning>
             {status === "submitting" ? "Sending…" : "Send message"}
             <ArrowUpRightIcon />
           </button>

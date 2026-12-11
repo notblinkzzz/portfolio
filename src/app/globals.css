@@ -3235,19 +3235,15 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   letter-spacing: -0.02em;
 }
 
-/* Ruled label | value rows, matching the project card facts. */
+/* Each fact reads as a small caption over its value: no rules, no label | value table row. */
 .credential-facts {
   margin: 0;
-  border-bottom: 1px solid var(--line);
 }
 
 .credential-facts > div {
   display: grid;
-  grid-template-columns: minmax(140px, auto) minmax(0, 1fr);
-  gap: 16px;
-  align-items: baseline;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
 }
 
 .credential-facts dd {
@@ -3282,27 +3278,9 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   letter-spacing: -0.06em;
 }
 
-.contact-email-row p:not(.contact-email-label) {
+.contact-email-row p {
   margin: 0;
   color: var(--muted);
-}
-
-.contact-email-label {
-  font-family: var(--font-body), Arial, sans-serif;
-}
-
-.hint-touch {
-  display: none;
-}
-
-@media (hover: none) {
-  .hint-pointer {
-    display: none;
-  }
-
-  .hint-touch {
-    display: inline;
-  }
 }
 
 .contact-email-row a {
@@ -3482,6 +3460,119 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   visibility: hidden;
 }
 
+/* Copy feedback: the label stays put; a small "Copied" tag fades in just after the icon (or label). */
+.copy-email {
+  position: relative;
+}
+
+.copy-email-end {
+  display: contents;
+}
+
+.copy-email-tail {
+  position: relative;
+}
+
+.copy-email-tag {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 8px);
+  z-index: 2;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: var(--canvas);
+  background: var(--ink);
+  font-family: var(--font-body), Arial, sans-serif;
+  font-size: 0.6rem;
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-decoration: none;
+  text-shadow: none;
+  white-space: nowrap;
+  filter: none;
+  pointer-events: none;
+  opacity: 0;
+  translate: -4px -50%;
+  transition: opacity 200ms ease, translate 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.copy-email[data-state="copied"] .copy-email-tag {
+  opacity: 1;
+  translate: 0 -50%;
+}
+
+.copy-email[data-state="copied"] .icon {
+  opacity: 1;
+}
+
+/* The footer email has 3px of padding under its text; offset half of it so the tag centres on the icon. */
+.footer-email .copy-email-tag {
+  margin-top: -1.5px;
+}
+
+/* Copy → check morph: the squares shrink and fade out while the check draws in; on the way back the
+   check retracts first, then the squares grow back. */
+.copy-check-copy {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 180ms ease 140ms, transform 260ms cubic-bezier(0.22, 1, 0.36, 1) 140ms;
+}
+
+.copy-check-tick {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 160ms ease-in;
+}
+
+.copy-email[data-state="copied"] .copy-check-copy {
+  opacity: 0;
+  transform: scale(0.4) rotate(-12deg);
+  transition: opacity 160ms ease, transform 220ms ease-in;
+}
+
+.copy-email[data-state="copied"] .copy-check-tick {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 320ms cubic-bezier(0.65, 0, 0.35, 1) 120ms;
+}
+
+/* Only the narrowest phones (under 375px, e.g. iPhone SE 1st gen) lack room beside the footer and hero
+   emails, so there the tag sits above, right-aligned. */
+@media (max-width: 374px) {
+  .copy-email-end .copy-email-tag {
+    top: auto;
+    right: 0;
+    bottom: calc(100% + 6px);
+    left: auto;
+    translate: 0 4px;
+  }
+
+  .copy-email[data-state="copied"] .copy-email-end .copy-email-tag {
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy-check-copy,
+  .copy-check-tick,
+  .copy-email[data-state="copied"] .copy-check-copy,
+  .copy-email[data-state="copied"] .copy-check-tick {
+    transition: none;
+  }
+
+  .copy-email-tag,
+  .copy-email[data-state="copied"] .copy-email-tag {
+    translate: 0 -50%;
+    transition: opacity 120ms linear;
+  }
+
+  .copy-email-end .copy-email-tag,
+  .copy-email[data-state="copied"] .copy-email-end .copy-email-tag {
+    translate: none;
+  }
+}
+
 .footer-email,
 .contact-email-copy {
   padding: 0;
@@ -3526,6 +3617,33 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   overflow-wrap: normal;
   justify-self: start;
   line-height: 1.08;
+}
+
+/* The domain and the copy icon never split, so the icon always follows the last line. */
+.copy-email-tail {
+  white-space: nowrap;
+}
+
+/* The icon's own box anchors the tag, so the tag's centre is the check's centre.
+   A margin, not a space, so the text underline stops at ".com". */
+.copy-email-mark {
+  position: relative;
+  display: inline-block;
+  margin-left: 0.22em;
+  vertical-align: 0.02em;
+}
+
+.contact-email-copy .icon {
+  display: block;
+  width: 0.5em;
+  height: 0.5em;
+  opacity: 0.6;
+  transition: opacity 200ms ease;
+}
+
+.contact-email-copy:hover .icon,
+.contact-email-copy:focus-visible:not(:where([data-focus-source="pointer"] *)) .icon {
+  opacity: 1;
 }
 
 /* A text underline (not a border): it follows each wrapped line, matches the text width,
@@ -3603,8 +3721,6 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
 .credential-facts dt,
 .credential-facts dd,
 .cert-verify-label,
-.contact-email-label,
-.contact-email-label *,
 .contact-form .form-field label {
   filter: none;
   text-shadow: none;
@@ -4144,7 +4260,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
 
 .cert-intro {
   max-width: 46ch;
-  margin: 0 0 42px;
+  margin: 0 0 28px;
   color: var(--muted);
   font-size: clamp(1rem, 1.4vw, 1.2rem);
   line-height: 1.35;
@@ -4157,65 +4273,51 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   text-decoration-thickness: 1px;
 }
 
+/* Compact numbered index: title + issuer/date, then the code and a "View" button on one baseline. */
 .cert-list {
   margin: 0;
   padding: 0;
   border-top: 1px solid var(--line);
   list-style: none;
+  counter-reset: cert;
 }
 
 .cert-item {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) 156px;
-  align-items: center;
-  gap: clamp(18px, 2.6vw, 36px);
-  padding: 22px 0;
+  grid-template-columns: 3.2ch minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: clamp(14px, 2.2vw, 32px);
+  padding: 16px 0;
   border-bottom: 1px solid var(--line);
+  counter-increment: cert;
 }
 
-.cert-logo-chip {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 112px;
-  height: 52px;
-  padding: 8px 12px;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
-  border-radius: 10px;
-  background: #f2f1ed;
-}
-
-.cert-logo-chip img {
-  display: block;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 34px;
+.cert-item::before {
+  content: counter(cert, decimal-leading-zero);
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .cert-title {
   margin: 0;
-  font-size: clamp(1.02rem, 1.5vw, 1.32rem);
+  font-size: clamp(0.98rem, 1.2vw, 1.12rem);
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
   filter: var(--grain-medium);
 }
 
-.cert-meta,
-.cert-verify {
-  margin: 8px 0 0;
+.cert-meta {
+  margin: 4px 0 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.3;
 }
 
-.cert-verify-label {
-  text-transform: uppercase;
-  font-size: 0.62rem;
-  font-weight: 800;
+.cert-verify {
+  margin: 0;
 }
 
 .cert-code {
@@ -4232,57 +4334,44 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   color: var(--muted);
 }
 
-.cert-thumb {
-  position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 1651 / 1275;
-  overflow: hidden;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #f2f1ed;
-  cursor: zoom-in;
-  filter: none;
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), border-color 260ms ease, box-shadow 260ms ease;
-}
-
-.cert-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.cert-thumb-hint {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  padding: 4px 8px;
+.cert-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
-  color: #f2f1ed;
-  background: rgba(8, 8, 8, 0.78);
+  color: var(--ink);
+  background: transparent;
   text-transform: uppercase;
-  font-size: 0.58rem;
+  font: inherit;
+  font-size: 0.62rem;
   font-weight: 850;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 220ms ease, transform 220ms ease;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 200ms ease, background-color 200ms ease, color 200ms ease;
 }
 
-.cert-thumb:hover,
-.cert-thumb:focus-visible:not(:where([data-focus-source="pointer"] *)) {
+.cert-view > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cert-view svg {
+  width: 0.9em;
+  height: 0.9em;
+}
+
+.cert-view:hover {
   border-color: var(--ink);
-  box-shadow: 0 16px 40px color-mix(in srgb, #000 30%, transparent);
-  transform: translateY(-3px);
+  color: var(--canvas);
+  background: var(--ink);
 }
 
-.cert-thumb:hover .cert-thumb-hint,
-.cert-thumb:focus-visible:not(:where([data-focus-source="pointer"] *)) .cert-thumb-hint {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.cert-thumb:focus-visible:not(:where([data-focus-source="pointer"] *)) {
+.cert-view:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
@@ -4688,60 +4777,31 @@ html[data-theme="light"] .cv-viewer-drips {
   }
 }
 
-@media (max-width: 900px) {
+/* Phones: the code and View button share one line under the title. */
+@media (max-width: 680px) {
   .cert-item {
-    grid-template-columns: 96px minmax(0, 1fr);
-    align-items: start;
-    gap: 14px 18px;
+    grid-template-columns: 3.2ch minmax(0, 1fr) auto;
+    gap: 8px 12px;
   }
 
-  .cert-logo-chip {
-    width: 96px;
-    height: 46px;
+  /* The title takes the full row; only the second line splits into code | View. */
+  .cert-body {
+    grid-column: 2 / -1;
   }
 
-  .cert-logo-chip img {
-    max-height: 30px;
+  .cert-verify {
+    grid-column: 2;
   }
 
-  .cert-item .cert-thumb {
-    grid-column: 1 / -1;
-  }
-}
-
-/* Phones: the issuer logo shrinks to a small badge beside the title instead of taking its own row. */
-@media (max-width: 480px) {
-  .cert-item {
-    grid-template-columns: 72px minmax(0, 1fr);
-    gap: 14px 12px;
-    align-items: start;
-  }
-
-  .cert-logo-chip {
-    width: 72px;
-    height: 32px;
-    margin-top: 2px;
-    padding: 5px 8px;
-    border-radius: 8px;
-  }
-
-  .cert-logo-chip img {
-    max-height: 20px;
+  .cert-view {
+    grid-column: 3;
+    align-self: center;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cert-thumb,
-  .cert-thumb-hint,
-  .cert-dialog {
+  .cert-view {
     transition: none;
-  }
-
-  .cert-thumb:hover,
-  .cert-thumb:focus-visible:not(:where([data-focus-source="pointer"] *)),
-  .cert-dialog,
-  .cert-dialog[open] {
-    transform: none;
   }
 }
 

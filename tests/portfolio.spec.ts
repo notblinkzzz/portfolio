@@ -1075,7 +1075,7 @@ test("after a click or tap, keys never draw a focus box; Tab brings the rings ba
       return style.outlineStyle === "none" || parseFloat(style.outlineWidth) === 0 ? "none" : "ring";
     });
   await page.goto("/credentials");
-  const thumb = page.locator(".cert-thumb").first();
+  const thumb = page.locator(".cert-view").first();
   await thumb.click();
   const viewer = page.locator("dialog.cert-dialog[open]");
   await expect(viewer).toBeVisible();
@@ -1865,15 +1865,23 @@ test("contact hero fits the screen and the email never breaks mid-word", async (
       const email = document.querySelector(".contact-email-copy") as HTMLElement;
       const text = email.querySelector(".copy-email-text") as HTMLElement;
       // Each rendered line of the address, as its own string.
-      const range = document.createRange();
-      range.selectNodeContents(text);
-      const rects = [...range.getClientRects()].filter((rect) => rect.width > 1);
+      // The copy-feedback tag and icon sit outside the address's text and are left out.
+      const isAddress = (node: Node) => !node.parentElement?.closest(".copy-email-tag");
+      const rects: DOMRect[] = [];
+      const addressWalker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+      while (addressWalker.nextNode()) {
+        if (!isAddress(addressWalker.currentNode)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(addressWalker.currentNode);
+        rects.push(...[...range.getClientRects()].filter((rect) => rect.width > 1));
+      }
       const tops = [...new Set(rects.map((rect) => Math.round(rect.top)))];
       const lines = tops.map((top) => {
         let line = "";
         const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {
           const node = walker.currentNode as Text;
+          if (!isAddress(node)) continue;
           for (let i = 0; i < node.length; i += 1) {
             const r = document.createRange();
             r.setStart(node, i);
@@ -1883,17 +1891,13 @@ test("contact hero fits the screen and the email never breaks mid-word", async (
         }
         return line;
       });
-      const label = document.querySelector(".contact-email-label") as HTMLElement;
       const formHeading = document.querySelector("#contact-form-title .reveal-lw, #contact-form-title") as HTMLElement;
       const firstWord = heading.querySelector(".reveal-lw") ?? heading;
       return {
         lines,
-        edges: [firstWord, label, email, formHeading].map((element) => Math.round(element.getBoundingClientRect().left)),
-        labelText: label.innerText,
-        labelCrisp: [label, ...label.querySelectorAll("*")].every((element) => {
-          const style = getComputedStyle(element);
-          return style.filter === "none" && style.textShadow === "none";
-        }),
+        edges: [firstWord, email, formHeading].map((element) => Math.round(element.getBoundingClientRect().left)),
+        hasLabel: Boolean(document.querySelector(".contact-email-label")),
+        hasIcon: Boolean(email.closest("button")?.querySelector("svg.icon")),
         headingRight: heading.getBoundingClientRect().right,
         wordsRight: Math.max(...[...heading.querySelectorAll(".reveal-lw")].map((word) => word.getBoundingClientRect().right)),
         emailBottom: email.getBoundingClientRect().bottom,
@@ -1901,10 +1905,11 @@ test("contact hero fits the screen and the email never breaks mid-word", async (
       };
     });
     expect(result.overflow, `no sideways scroll at ${width}px`).toBe(0);
-    // Headline, label, email and the sections below share one left edge.
+    // Headline, email and the sections below share one left edge.
     for (const edge of result.edges) expect(Math.abs(edge - result.edges[0]), `left edges ${result.edges} at ${width}px`).toBeLessThanOrEqual(2);
-    expect(result.labelText).toMatch(/^EMAIL · (CLICK|TAP) TO COPY$/);
-    expect(result.labelCrisp, "copy hint is crisp").toBe(true);
+    // No "click to copy" label: a copy icon beside the address signals it (user decision, 2026-12-12).
+    expect(result.hasLabel).toBe(false);
+    expect(result.hasIcon).toBe(true);
     // The headline says "Or send a message.", so no redundant "Message" label sits above it.
     await expect(page.locator(".contact-form-section > div > .micro-label")).toHaveCount(0);
     const fieldLabels = page.locator(".contact-form .form-field label");
@@ -2016,7 +2021,8 @@ test("credentials list every verified certification with a verification code", a
     await expect(verify).toContainText(code);
     await expect(verify).toHaveAttribute("href", "https://verify.certiport.com");
     await expect(verify).toHaveAttribute("rel", /noopener/);
-    await expect(item.locator(".cert-logo-chip img")).toHaveAttribute("alt", /.+/);
+    await expect(item.getByRole("button", { name: `View certificate: ${title}` })).toBeVisible();
+    await expect(item.locator("img:visible")).toHaveCount(0);
   }
 });
 
@@ -2041,29 +2047,26 @@ test("credentials education reads as one degree line with crisp labels", async (
   for (const style of styles) expect(style).toEqual({ filter: "none", shadow: "none", parentFilter: "none" });
 });
 
-test("phone credentials show a small logo beside each title", async ({ page }) => {
+test("phone certifications stay compact: code and View share a line under the title", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/credentials");
   const items = await page.locator(".cert-item").evaluateAll((els) =>
     els.map((el) => {
       const r = (s: string) => {
-        const { x, y, width, height } = el.querySelector(s)!.getBoundingClientRect();
-        return { x, y, width, height };
+        const { x, y, width, height, bottom } = el.querySelector(s)!.getBoundingClientRect();
+        return { x, y, width, height, bottom };
       };
       const item = el.getBoundingClientRect();
-      return { item: { x: item.x, width: item.width }, chip: r(".cert-logo-chip"), body: r(".cert-body"), thumb: r(".cert-thumb") };
+      return { item: { right: item.right, height: item.height }, body: r(".cert-body"), code: r(".cert-code"), view: r(".cert-view") };
     }),
   );
-  expect(items.length).toBeGreaterThan(0);
-  for (const { item, chip, body, thumb } of items) {
-    expect(Math.round(chip.width)).toBe(72);
-    expect(Math.round(chip.height)).toBe(32);
-    // Beside the title, not on its own row.
-    expect(chip.x + chip.width).toBeLessThan(body.x);
-    expect(Math.abs(chip.y - body.y)).toBeLessThanOrEqual(12);
-    // The certificate image still spans the full width below.
-    expect(Math.abs(thumb.x - chip.x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(thumb.width - item.width)).toBeLessThanOrEqual(1);
+  expect(items).toHaveLength(8);
+  for (const { item, body, code, view } of items) {
+    // Under the title, one line, nothing past the row's edge.
+    expect(code.y).toBeGreaterThanOrEqual(body.bottom - 1);
+    expect(Math.abs(code.y + code.height / 2 - (view.y + view.height / 2))).toBeLessThanOrEqual(8);
+    expect(view.x + view.width).toBeLessThanOrEqual(item.right + 1);
+    expect(item.height).toBeLessThan(160);
   }
 });
 
@@ -2375,19 +2378,24 @@ test("on touch devices headings use a static texture, never the SVG grain filter
   expect(grained).toBe(0);
 });
 
-test("clicking Email copies the address and briefly shows Copied!", async ({ page, context, browserName }) => {
+test("clicking Email copies the address and briefly shows a Copied tag", async ({ page, context, browserName }) => {
   test.skip(browserName !== "chromium", "Clipboard permissions are granted through Chromium.");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
   const button = page.locator(".hero-social .copy-email");
   const label = button.locator(".copy-email-text");
+  const tag = button.locator(".copy-email-tag");
   await expect(label).toHaveText("Email");
+  await expect(tag).toHaveCSS("opacity", "0");
   await button.click();
-  await expect(label).toHaveText("Copied!");
+  // The label stays; the tag fades in above it.
+  await expect(label).toHaveText("Email");
+  await expect(tag).toHaveText("Copied");
+  await expect(tag).toHaveCSS("opacity", "1");
   await expect(page.getByRole("status").filter({ hasText: "Email address copied." })).toHaveCount(1);
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("johannejamieson.ventura@gmail.com");
-  // Reverts after a brief moment.
-  await expect(label).toHaveText("Email", { timeout: 3000 });
+  // Fades back out after a brief moment.
+  await expect(tag).toHaveCSS("opacity", "0", { timeout: 3000 });
 });
 
 test("every email reference copies instead of opening a mail app", async ({ page, context, browserName }) => {
@@ -2401,12 +2409,31 @@ test("every email reference copies instead of opening a mail app", async ({ page
     await page.goto(route);
     const button = page.locator(selector);
     const width = (await button.boundingBox())!.width;
+    // The copy glyph morphs into a check: the tick draws in (dash offset 1 → 0) as the squares fade.
+    const tick = button.locator(".copy-email-text .copy-check-tick, .copy-email-end .copy-check-tick");
+    const squares = button.locator(".copy-email-text .copy-check-copy, .copy-email-end .copy-check-copy");
+    const tickOffset = () => tick.evaluate((path) => parseFloat(getComputedStyle(path).strokeDashoffset));
+    expect(await tickOffset()).toBe(1);
     await button.click();
-    await expect(button.locator(".copy-email-text")).toHaveText("Copied!");
+    // The address stays; the copy icon turns into a check and a tag shows above it.
+    await expect(button.locator(".copy-email-text")).toHaveText(/^johannejamieson\.ventura@gmail\.com/);
+    await expect(button.locator(".copy-email-tag")).toHaveCSS("opacity", "1");
+    await expect.poll(tickOffset).toBe(0);
+    await expect(squares).toHaveCSS("opacity", "0");
+    // The tag is centred on the check icon.
+    const [iconMid, tagMid] = await button.evaluate((el) =>
+      [el.querySelector("svg.icon")!, el.querySelector(".copy-email-tag")!].map((node) => {
+        const r = node.getBoundingClientRect();
+        return (r.top + r.bottom) / 2;
+      }),
+    );
+    if (!(await page.evaluate(() => innerWidth < 375)) || selector.startsWith(".contact")) expect(Math.abs(iconMid - tagMid)).toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("johannejamieson.ventura@gmail.com");
-    // Width stays put while "Copied!" shows, then the address comes back.
     expect(Math.abs((await button.boundingBox())!.width - width)).toBeLessThan(1);
-    await expect(button.locator(".copy-email-text")).toHaveText("johannejamieson.ventura@gmail.com", { timeout: 3000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    await expect(button.locator(".copy-email-tag")).toHaveCSS("opacity", "0", { timeout: 3000 });
+    await expect.poll(tickOffset).toBe(1);
+    await expect(squares).toHaveCSS("opacity", "1");
   }
 });
 
