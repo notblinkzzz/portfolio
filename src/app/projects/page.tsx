@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRightIcon } from "@/components/Icon";
-import { PageIntro } from "@/components/PageIntro";
 import { ProjectPreview } from "@/components/ProjectPreview";
+import { ProjectsHero } from "@/components/ProjectsHero";
 import { WordCascade } from "@/components/WordCascade";
 import { projects } from "@/content/projects";
 
@@ -16,11 +16,11 @@ export default function ProjectsPage() {
 
   return (
     <>
-      <PageIntro
-        fill
+      <ProjectsHero
         cueHref="#capstone"
         title="Work, decisions, and systems."
         description="What I've built, the decisions behind it, and how the pieces fit together."
+        textureSrc="/assets/images/background-project.jpg"
       />
       <article id="capstone" className="project-card section-rule" aria-labelledby="project-card-title">
         <div className="project-card-copy">

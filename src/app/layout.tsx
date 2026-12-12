@@ -72,23 +72,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personSchema) }} />
       </head>
       <body className={`${archivoBlack.variable} ${inter.variable}`}>
+        {/* Rough letter edges for display type (desktop only; drawn once per word, see globals.css). */}
         <svg className="text-texture-filters" aria-hidden="true" focusable="false">
-          <filter id="text-grain-strong" x="-8%" y="-10%" width="116%" height="120%" colorInterpolationFilters="sRGB">
-            <feTurbulence type="fractalNoise" baseFrequency="0.58" numOctaves="3" seed="17" result="edgeNoise" />
-            <feDisplacementMap in="SourceGraphic" in2="edgeNoise" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="roughText" />
-            <feTurbulence type="fractalNoise" baseFrequency="0.92" numOctaves="2" seed="29" result="grainNoise" />
-            <feColorMatrix
-              in="grainNoise"
-              type="matrix"
-              values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.85 0.85 0.85 0 -2.35"
-              result="speckleMask"
-            />
-            <feComposite in="speckleMask" in2="roughText" operator="in" result="textSpeckles" />
-            <feComposite in="roughText" in2="textSpeckles" operator="out" />
-          </filter>
-          <filter id="text-grain-medium" x="-4%" y="-6%" width="108%" height="112%" colorInterpolationFilters="sRGB">
-            <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="13" result="smallNoise" />
-            <feDisplacementMap in="SourceGraphic" in2="smallNoise" scale="0.35" xChannelSelector="R" yChannelSelector="G" />
+          <filter id="text-rough" x="-8%" y="-8%" width="116%" height="116%" colorInterpolationFilters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" seed="17" result="edgeNoise" />
+            <feDisplacementMap in="SourceGraphic" in2="edgeNoise" scale="1.8" xChannelSelector="R" yChannelSelector="G" />
           </filter>
         </svg>
         <a className="skip-link" href="#main-content">Skip to content</a>

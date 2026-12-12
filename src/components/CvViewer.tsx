@@ -4,6 +4,7 @@ import Image from "next/image";
 import { animate, cancelFrame, frame, type FrameData } from "motion/react";
 import { useEffect, useId, useRef } from "react";
 import { ArrowDownIcon, ArrowUpRightIcon, CloseIcon } from "@/components/Icon";
+import { LiquidCanvas, MAX_BALLS, cssColorToRgb } from "@/components/liquid/LiquidCanvas";
 
 /** Keyboard focus only: after a click or tap the site hides focus styles (see layout.tsx and globals.css). */
 const KEYBOARD_FOCUS = ':focus-visible:not(:where([data-focus-source="pointer"] *))';
@@ -18,7 +19,8 @@ interface CvViewerProps {
 const CV_IMAGE = { src: "/assets/images/VENTURA_CV_2026-v2.jpg", width: 1275, height: 1650 };
 const RATIO = CV_IMAGE.width / CV_IMAGE.height;
 
-/** The stream is a "rope" of overlapping circles laid along the curve, merged by the goo filter. */
+/** The stream is a "rope" of overlapping circles laid along the curve, merged by the GPU liquid (or, as a
+ * fallback without WebGL2, by the SVG goo filter). */
 const ROPE_POOL = 140;
 const ROPE_RADIUS = 17;
 const HEAD_RADIUS = 26;
@@ -201,6 +203,11 @@ export function CvViewer({ cvHref, variant = "link" }: CvViewerProps) {
   const layoutRef = useRef<Layout | null>(null);
   const scene = useRef<Scene>({ bead: 0, head: 0, tail: 0, level: 0, drips: 0, settled: false });
   const tickRef = useRef<((data: FrameData) => void) | null>(null);
+  /** GPU liquid (WebGL2): draws the drop, stream and filling container, with the CV inside. Null where
+   * WebGL2 is missing or its context was lost; the SVG goo path below then draws instead. */
+  const liquidCanvasRef = useRef<HTMLCanvasElement>(null);
+  const gpuLiquidRef = useRef<LiquidCanvas | null>(null);
+  const liquidBalls = useRef(new Float32Array(MAX_BALLS * 3));
   const titleId = useId();
   const idBase = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const gooId = `cv-goo-${idBase}`;
@@ -293,6 +300,8 @@ export function CvViewer({ cvHref, variant = "link" }: CvViewerProps) {
     goo.setAttribute("width", String(Math.max(...xs) - Math.min(...xs) + pad * 2));
     goo.setAttribute("height", String(Math.max(...ys) - Math.min(...ys) + pad * 2));
     blurRef.current!.setAttribute("stdDeviation", touch ? "7" : "10");
+    gpuLiquidRef.current?.setSize(viewportWidth, viewportHeight);
+    gpuLiquidRef.current?.setTextureRect({ x: left, y: top, width, height });
     matrixRef.current!.setAttribute("values", touch ? "1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 16 -6" : "1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8");
 
     layoutRef.current = {
@@ -306,9 +315,68 @@ export function CvViewer({ cvHref, variant = "link" }: CvViewerProps) {
   }
 
   function render(time: number) {
-    const layout = layoutRef.current;
-    if (!layout) return;
-    const { bead, head, tail, level, drips, settled } = scene.current;
+    if (!layoutRef.current) return;
+    const liquid = gpuLiquidRef.current;
+    if (liquid && liquid.isLost) switchToSvgLiquid();
+    if (liquid && !liquid.isLost) renderGpu(time);
+    else renderSvg(time);
+    renderDrips(time);
+  }
+
+  /** The drop, stream and container as GPU metaballs; only numbers change per frame. */
+  function renderGpu(time: number) {
+    const layout = layoutRef.current!;
+    const liquid = gpuLiquidRef.current!;
+    const { bead, head, tail, level, settled } = scene.current;
+    const { frame, curve, scale, start } = layout;
+    const ropeScale = scale === 1 ? 1 : 0.8;
+    const balls = liquidBalls.current;
+    let count = 0;
+    const put = (x: number, y: number, r: number) => {
+      if (r <= 0.05 || count >= MAX_BALLS) return;
+      balls[count * 3] = x;
+      balls[count * 3 + 1] = y;
+      balls[count * 3 + 2] = r;
+      count += 1;
+    };
+    put(start.x, start.y, 14 * bead * ropeScale);
+    put(start.x, start.y + 18 * bead * ropeScale, 10 * bead * ropeScale);
+    // Metaballs merge over wider gaps than the SVG circles, so the rope needs far fewer of them.
+    const spacing = Math.max(layout.spacing, ROPE_RADIUS * ropeScale * 1.5);
+    const headS = head * curve.total;
+    const tailS = tail * curve.total;
+    const ropeCount = head > tail ? Math.min(MAX_BALLS - 2, Math.floor((headS - tailS) / spacing) + 1) : 0;
+    for (let index = 0; index < ropeCount; index += 1) {
+      const s = headS - index * spacing;
+      const point = pointAt(curve, s);
+      const along = curve.total ? s / curve.total : 0;
+      const taper = 0.72 + 0.28 * along;
+      const wobble = 2.6 * Math.sin(time * 0.011 + (s / 8) * 0.75);
+      const base = index === 0 ? HEAD_RADIUS * Math.max(0.3, Math.min(1, headS / HEAD_RAMP)) : ROPE_RADIUS * taper;
+      put(point.x, point.y, Math.max(0, (base + wobble) * ropeScale));
+    }
+    if (!settled && level > 0) {
+      liquid.setBox({
+        left: frame.left,
+        top: frame.top,
+        width: frame.width,
+        height: frame.height,
+        level,
+        amplitude: layout.waveAmplitude * Math.sqrt(Math.max(0, 1 - level)) * Math.min(1, level * 5),
+        phaseA: level * 9 + time * 0.0032,
+        phaseB: -level * 6 + time * 0.0021,
+      });
+    } else {
+      // Settled: the crisp HTML image takes over, so the container isn't drawn.
+      liquid.setBox(null);
+    }
+    liquid.draw(balls, count, time);
+  }
+
+  /** Fallback without WebGL2: SVG paths merged by the goo filter. */
+  function renderSvg(time: number) {
+    const layout = layoutRef.current!;
+    const { bead, head, tail, level, settled } = scene.current;
     const { frame, curve, scale, start, spacing } = layout;
     const ropeScale = scale === 1 ? 1 : 0.8;
 
@@ -338,7 +406,12 @@ export function CvViewer({ cvHref, variant = "link" }: CvViewerProps) {
       stream = circleTo(stream, point.x, point.y, Math.max(0, (base + wobble) * ropeScale));
     }
     setAttr(streamRef.current!, "d", stream || "M0 0Z");
+  }
 
+  function renderDrips(time: number) {
+    const layout = layoutRef.current!;
+    const { drips } = scene.current;
+    const { frame, scale } = layout;
     // Drips hang from the bottom edge and slowly stretch and relax, but never fall.
     dripRefs.current.forEach((drip, index) => {
       if (!drip) return;
@@ -352,6 +425,42 @@ export function CvViewer({ cvHref, variant = "link" }: CvViewerProps) {
       const length = spec.length * scale * drips * stretch;
       drip.setAttribute("d", dripPath(frame.left + frame.width * spec.x, frame.top + frame.height, width, length));
     });
+  }
+
+  /** Sets up the GPU liquid on first open; keeps the SVG path where WebGL2 isn't available. */
+  function ensureGpuLiquid() {
+    const canvas = liquidCanvasRef.current;
+    if (!canvas || gpuLiquidRef.current || dialogRef.current?.dataset.liquid === "svg") return;
+    // Liquid edges are soft and the crisp HTML image takes over once settled, so 1.5× is plenty.
+    const liquid = LiquidCanvas.create(canvas, { maxDpr: 1.5 });
+    if (!liquid) return switchToSvgLiquid();
+    gpuLiquidRef.current = liquid;
+    dialogRef.current!.dataset.liquid = "gpu";
+  }
+
+  /** Falls back to the SVG goo liquid (no WebGL2, or its context was lost). */
+  function switchToSvgLiquid() {
+    gpuLiquidRef.current?.destroy();
+    gpuLiquidRef.current = null;
+    drawnLevel.current = -1;
+    if (dialogRef.current) dialogRef.current.dataset.liquid = "svg";
+  }
+
+  /** The CV goes inside the filling container: the hidden HTML image, once it has loaded. */
+  function prepareGpuLiquid() {
+    const liquid = gpuLiquidRef.current;
+    if (!liquid) return;
+    liquid.setInk(cssColorToRgb(getComputedStyle(document.documentElement).getPropertyValue("--ink")));
+    const image = frameRef.current!.querySelector("img");
+    const layout = layoutRef.current!;
+    const rect = { x: layout.frame.left, y: layout.frame.top, width: layout.frame.width, height: layout.frame.height };
+    liquid.setTexture(null);
+    if (!image) return;
+    const upload = () => {
+      if (gpuLiquidRef.current === liquid && !liquid.isLost) liquid.setTexture(image, rect, "box");
+    };
+    if (image.complete && image.naturalWidth) upload();
+    else image.addEventListener("load", upload, { once: true });
   }
 
   /** Draws in Motion's frame loop, after it has updated the tweened values, so no frame shows stale values. */
@@ -394,6 +503,8 @@ export function CvViewer({ cvHref, variant = "link" }: CvViewerProps) {
       window.removeEventListener("resize", relayout);
       window.removeEventListener("orientationchange", relayout);
       stopLoop();
+      gpuLiquidRef.current?.destroy();
+      gpuLiquidRef.current = null;
       document.documentElement.removeAttribute("data-dialog-open");
       document.documentElement.removeAttribute("data-cv-viewer");
     };
@@ -409,12 +520,14 @@ export function CvViewer({ cvHref, variant = "link" }: CvViewerProps) {
     // land mid-pour and cause a hitch. The page is about to sit under the dim anyway.
     document.documentElement.setAttribute("data-cv-viewer", "open");
     dialog.showModal();
+    ensureGpuLiquid();
     // showModal() focuses the first link (Download PDF), and on touch that showed a focus box.
     // Keyboard users land on Close; pointer and touch users get focus on the dialog itself, which shows no ring.
     openedByKeyboard.current = fromKeyboard;
     if (fromKeyboard) closeRef.current?.focus();
     else dialog.focus();
     computeLayout();
+    prepareGpuLiquid();
     // Draw the CV inside the SVG while it fills (native SVG clipping is far cheaper in Safari),
     // reusing the file the hidden HTML image already loaded.
     const htmlImage = frameRef.current!.querySelector("img");
@@ -474,6 +587,7 @@ export function CvViewer({ cvHref, variant = "link" }: CvViewerProps) {
     document.documentElement.removeAttribute("data-dialog-open");
     phase.current = "closed";
     stopLoop();
+    gpuLiquidRef.current?.clear();
     // Restore the page's grain only once nothing is animating.
     document.documentElement.removeAttribute("data-cv-viewer");
     // Focus returns to View CV either way; after a tap or click it carries no ring (cleared on blur).
@@ -567,6 +681,7 @@ export function CvViewer({ cvHref, variant = "link" }: CvViewerProps) {
           </g>
           <image ref={svgImageRef} className="cv-viewer-svg-image" clipPath={`url(#${clipId})`} preserveAspectRatio="none" />
         </svg>
+        <canvas ref={liquidCanvasRef} className="cv-viewer-liquid-canvas" aria-hidden="true" />
         <div ref={barRef} className="cv-viewer-bar">
           <p id={titleId} className="cv-viewer-title">Johanne Ventura — CV</p>
           <div className="cv-viewer-actions">

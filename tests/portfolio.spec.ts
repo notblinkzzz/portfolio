@@ -399,8 +399,11 @@ test("header shows current page context and a persistent Home action", async ({ 
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
 
+/** Whether ripple colour is showing: the WebGL water flags it on the frame; the 2D fallback paints it. */
 const wavePixels = (page: Page) =>
-  page.locator(".portrait-wave").evaluate((canvas) => {
+  page.locator(".portrait-frame").evaluate((frame) => {
+    if ((frame as HTMLElement).dataset.colour === "on") return 1;
+    const canvas = frame.querySelector(".portrait-wave")!;
     const element = canvas as HTMLCanvasElement;
     const data = element.getContext("2d")?.getImageData(0, 0, element.width, element.height).data;
     if (!data) return 0;
@@ -429,7 +432,8 @@ test("portrait colour flashlight follows the pointer and a click sends colour al
   await expect(frame).toHaveAccessibleName(/Portrait of Johanne Jamieson Ventura/);
   await expect(frame).toHaveAccessibleDescription("Activate for a water ripple effect.");
   await expect(page.locator(".portrait-toggle")).toHaveCount(0);
-  await expect(frame.locator("canvas")).toHaveCount(3);
+  // Grey, colour and wave canvases, plus the WebGL water that covers them while a ripple runs.
+  await expect(frame.locator("canvas")).toHaveCount(4);
   await expect(page.locator(".scratch-frame, .scratch-social-dock")).toHaveCount(0);
 
   // Let the first-view ripple finish; it never uses the flashlight.
@@ -589,6 +593,13 @@ test("View CV pours open the CV image and drains closed", async ({ page }) => {
   await expect(dialog.getByRole("link", { name: /Download PDF/ })).toHaveAttribute("download", "");
   // A pointer/touch open focuses the dialog itself, so Download PDF shows no focus box.
   await expect(dialog).toBeFocused();
+  // The liquid is drawn on the GPU where WebGL2 exists (smooth on phones); otherwise the SVG goo path draws it.
+  const liquidMode = await dialog.getAttribute("data-liquid");
+  expect(["gpu", "svg"]).toContain(liquidMode);
+  if (liquidMode === "gpu") {
+    await expect(dialog.locator("canvas.cv-viewer-liquid-canvas")).toHaveAttribute("aria-hidden", "true");
+    await expect(dialog.locator(".cv-viewer-liquid")).toBeHidden();
+  }
   const frame = dialog.locator(".cv-viewer-frame");
   // Once the container has filled, the clip and liquid layer are removed.
   await expect(frame).toHaveAttribute("data-settled", "true");
@@ -1804,7 +1815,7 @@ test("the scroll cue's dash travels and its arrow bobs, both still under reduced
   await expect(arrow).toHaveCSS("animation-name", "none");
 });
 
-test("footer section labels remain crisp while footer links retain texture", async ({ page, isMobile }) => {
+test("footer section labels and links render crisp", async ({ page }) => {
   await page.goto("/");
   for (const label of await page.locator(".feature-kicker, .feature-role .micro-label, .stack-band-rail .micro-label, .home-contact-band .button").all()) {
     await expect(label).toHaveCSS("filter", "none");
@@ -1816,13 +1827,12 @@ test("footer section labels remain crisp while footer links retain texture", asy
     await expect(label).toHaveCSS("filter", "none");
     await expect(label).toHaveCSS("text-shadow", "none");
   }
-  // Footer links keep a light grain on desktop; touch devices render text crisp (no SVG filter).
+  // Footer links render crisp on every device: no SVG grain filter (it cost frames while scrolling).
   await page.evaluate(() => {
     document.documentElement.style.scrollBehavior = "auto";
     window.scrollTo(0, document.documentElement.scrollHeight);
   });
-  if (isMobile) await expect(page.locator(".site-footer a").first()).toHaveCSS("filter", "none");
-  else await expect(page.locator(".site-footer a").first()).not.toHaveCSS("filter", "none", { timeout: 6000 });
+  await expect(page.locator(".site-footer a").first()).toHaveCSS("filter", "none");
 
   // About's section labels ("Background", "Skills") are crisp too.
   await page.goto("/about");
@@ -1863,17 +1873,14 @@ test("footer leads with availability and groups the link columns", async ({ page
 
 test("display lettering receives the stronger grain treatment", async ({ page, isMobile }) => {
   await page.goto("/");
-  if (isMobile) {
-    // Touch devices: static speckle texture on display type, crisp body text (no SVG filters).
-    await expect(page.locator(".hero-name")).toHaveCSS("filter", "none");
-    expect(await page.locator(".hero-name").evaluate((el) => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage)).toContain("data:image/svg");
-    await expect(page.locator(".hero-intro > p").first()).toHaveCSS("filter", "none");
-    await expect(page.locator(".hero-intro > p").first()).toHaveCSS("text-shadow", "none");
-  } else {
-    await expect(page.locator(".hero-name")).not.toHaveCSS("filter", "none");
-    await expect(page.locator(".hero-name")).toHaveCSS("mask-image", "none");
-    await expect(page.locator(".hero-intro > p").first()).not.toHaveCSS("filter", "none");
-  }
+  // Every device: a static speckle texture on display type. Desktop adds rough edges (an SVG filter) only
+  // once the heading has stopped moving; phones never filter. Body text is never filtered.
+  // The heading itself never carries a filter once split; desktop roughens each word (its own GPU layer).
+  await expect(page.locator(".hero-name")).toHaveCSS("filter", "none");
+  await expect(page.locator(".hero-name .reveal-lw").first()).toHaveCSS("filter", isMobile ? "none" : 'url("#text-rough")');
+  expect(await page.locator(".hero-name").evaluate((el) => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage)).toContain("data:image/svg");
+  await expect(page.locator(".hero-intro > p").first()).toHaveCSS("filter", "none");
+  if (isMobile) await expect(page.locator(".hero-intro > p").first()).toHaveCSS("text-shadow", "none");
   await expect(page.getByRole("link", { name: /See my work/ })).toHaveCSS("filter", "none");
   await expect(page.getByRole("link", { name: /See my work/ })).toHaveCSS("text-shadow", "none");
   await expect(page.getByRole("link", { name: /Contact me/ })).toHaveCSS("filter", "none");
@@ -2386,13 +2393,20 @@ test("clicking the portrait drops a water-droplet ripple, even with reduced moti
   const ripple = frame.locator(".portrait-ripple");
   await expect(ripple).toHaveCount(1);
   await expect(ripple.locator(".portrait-ripple-drop")).toHaveCount(1);
-  await expect(ripple.locator(".portrait-ripple-ring")).toHaveCount(3);
+  await expect(ripple.locator(".portrait-ripple-ring")).toHaveCount(1);
   const left = await ripple.evaluate((element) => parseFloat(getComputedStyle(element).left));
   expect(Math.abs(left - 120)).toBeLessThan(2);
-  await expect(ripple.locator(".portrait-ripple-ring").first()).toHaveCSS("animation-duration", "2.6s");
+  await expect(ripple.locator(".portrait-ripple-ring").first()).toHaveCSS("animation-duration", "3.8s");
   await expect.poll(() => wavePixels(page), { timeout: 1500, intervals: [50, 100] }).toBeGreaterThan(0);
+  // Where WebGL2 exists the photo is redrawn as rippling water (the CSS rings are the fallback).
+  const webgl2 = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
+  if (webgl2) {
+    await expect(frame).toHaveAttribute("data-water", "on");
+    await expect(frame.locator(".portrait-water")).toHaveAttribute("aria-hidden", "true");
+    await expect(frame.locator(".portrait-ripples")).toBeHidden();
+  }
   // The ripple cleans itself up.
-  await expect(ripple).toHaveCount(0, { timeout: 5000 });
+  await expect(ripple).toHaveCount(0, { timeout: 6000 });
 });
 
 test("redundant copy stays removed", async ({ page }) => {
@@ -2430,21 +2444,27 @@ test("no Unicode arrows render as text; SVG icons are used instead", async ({ pa
   await expect(page.locator(".project-preview-action svg.icon").first()).toBeVisible();
 });
 
-test("on touch devices headings use a static texture, never the SVG grain filter", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "Touch-device rendering rule.");
+test("rough edges show instantly on revealing words, drawn once per word, never on the moving heading", async ({ page, isMobile }) => {
   await page.goto("/");
   await page.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; });
   await expect(page.locator("html")).toHaveAttribute("data-reveal-ready", "true");
   const heading = page.locator("#featured-title");
   await heading.evaluate((element) => element.scrollIntoView({ block: "center" }));
-  // Before, during and after the reveal the filter stays off (re-applying it was a costly repaint on phones).
+  // The heading itself is never filtered once split: a filter there re-ran every frame while its words moved.
+  // On desktop each word carries the rough edges from its first frame; the browser composites a moving
+  // word as its own layer, so the reveal only moves and fades it. Phones never filter.
+  const word = heading.locator(".reveal-lw").first();
+  await expect(heading.locator("[data-lines]:not([data-settled='true'])")).not.toHaveCount(0);
   await expect(heading).toHaveCSS("filter", "none");
+  await expect(word).toHaveCSS("filter", isMobile ? "none" : 'url("#text-rough")');
   await expect(heading.locator("[data-lines]:not([data-settled='true'])")).toHaveCount(0, { timeout: 4000 });
   await expect(heading).toHaveCSS("filter", "none");
   expect(await heading.evaluate((el) => getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage)).toContain("data:image/svg");
-  // Nothing on the page uses the SVG grain on touch devices.
+  // Body text is never filtered, and the old grain filters are gone.
+  await expect(page.locator(".hero-intro > p").first()).toHaveCSS("filter", "none");
   const grained = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((el) => getComputedStyle(el).filter.includes("text-grain")).length);
   expect(grained).toBe(0);
+  await expect(page.locator("#text-grain-strong, #text-grain-medium")).toHaveCount(0);
 });
 
 test("clicking Email copies the address and briefly shows a Copied tag", async ({ page, context, browserName }) => {
@@ -2587,6 +2607,62 @@ test("projects and credentials intros fill the first screen with a scroll cue", 
     const box = (await intro.boundingBox())!;
     expect(box.y + box.height).toBeGreaterThanOrEqual(page.viewportSize()!.height - 8);
   }
+});
+
+test("projects hero: a liquid blob over the real heading, skipped under reduced motion", async ({ page, browser }) => {
+  await page.goto("/projects");
+  const hero = page.locator(".projects-hero");
+  await expect(hero.getByRole("heading", { level: 1, name: "Work, decisions, and systems." })).toBeVisible();
+  const liquid = hero.locator(".liquid-title");
+  await expect(liquid).toHaveAttribute("aria-hidden", "true");
+  await expect(liquid).toHaveCSS("pointer-events", "none");
+  // The scroll cue stays clickable above the liquid.
+  const cue = hero.locator(".scroll-cue");
+  const [liquidZ, cueZ] = await Promise.all([liquid.evaluate((el) => Number(getComputedStyle(el).zIndex)), cue.evaluate((el) => Number(getComputedStyle(el).zIndex))]);
+  expect(cueZ).toBeGreaterThan(liquidZ);
+  // Where WebGL2 exists, the canvas fades in once the heading has revealed and its letters are drawn.
+  const webgl2 = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
+  if (webgl2) {
+    await expect(liquid.locator("canvas")).toHaveCount(1);
+    await expect(liquid).toHaveAttribute("data-ready", "true", { timeout: 8000 });
+  }
+  // The blob shows the hero background image, with the heading and the description redrawn inside it.
+  await expect(hero.locator("[data-liquid-text]")).toHaveText("What I've built, the decisions behind it, and how the pieces fit together.");
+  if (webgl2) {
+    const images = await page.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name).filter((name) => name.includes("background-project")));
+    expect(images.length).toBeGreaterThan(0);
+  }
+
+  const reduced = await browser.newContext({ reducedMotion: "reduce" });
+  const still = await reduced.newPage();
+  await still.goto("/projects");
+  await expect(still.getByRole("heading", { level: 1, name: "Work, decisions, and systems." })).toBeVisible();
+  await still.waitForTimeout(1500);
+  await expect(still.locator(".liquid-title canvas")).toHaveCount(0);
+  await reduced.close();
+});
+
+test("projects hero: the liquid copy of the words is captured at rest after a resize", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Resizing to a large desktop window is a desktop case.");
+  const webgl2 = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2")).catch(() => true);
+  test.skip(!webgl2, "Needs WebGL2.");
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto("/projects");
+  const liquid = page.locator(".liquid-title");
+  await expect(liquid).toHaveAttribute("data-ready", "true", { timeout: 8000 });
+  // Going fullscreen replays the heading's reveal; the letters inside the blob must be measured from where
+  // the words come to rest, not mid-slide (that is what put them out of line on a large monitor).
+  const before = Number(await liquid.getAttribute("data-texture-built"));
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect.poll(async () => Number(await liquid.getAttribute("data-texture-built")), { timeout: 8000 }).toBeGreaterThan(before);
+  await page.waitForTimeout(2500);
+  const moving = await page.locator(".projects-hero h1, .projects-hero [data-liquid-text]").evaluateAll((elements) =>
+    elements.flatMap((element) => [...element.querySelectorAll<HTMLElement>(".reveal-lw")]).filter((word) => {
+      const value = getComputedStyle(word).translate;
+      return value !== "none" && value.split(" ").some((part) => Math.abs(parseFloat(part)) > 0.5);
+    }).length,
+  );
+  expect(moving).toBe(0);
 });
 
 test("stacked projects card: screenshot under the summary, facts, then the case study link", async ({ page }) => {

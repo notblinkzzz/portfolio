@@ -12,6 +12,7 @@ import {
   type PointerEvent,
 } from "react";
 import { PendingAsset } from "@/components/PendingAsset";
+import { MAX_RINGS, WaterRipple } from "@/components/liquid/WaterRipple";
 import type { SiteProfile } from "@/types/content";
 
 interface FlashlightPortraitProps {
@@ -24,8 +25,9 @@ const INTRO_RIPPLE_POINT = { x: 0.72, y: 0.5 };
 const INTRO_RIPPLE_DELAY_MS = 350;
 
 // Ring timing mirrors the CSS rings in globals.css (.portrait-ripple-ring).
-const RING_DURATION_MS = 2600;
-const RING_DELAYS_MS = [0, 280, 560];
+const RING_DURATION_MS = 3800;
+// One slow wave (user decision 2026-12-13; was three staggered rings).
+const RING_DELAYS_MS = [0];
 const RIPPLE_LIFETIME_MS = RING_DELAYS_MS[RING_DELAYS_MS.length - 1] + RING_DURATION_MS + 40;
 const BAND_HALF_WIDTH = 20; // ~40px soft colour band
 const BAND_INSET = 12; // the band glows just inside the white crest line
@@ -35,6 +37,8 @@ const COLOUR_FADE_MS = 2000;
 const COLOUR_HOLD = 0.35; // 0.35 × 2000ms ≈ 0.7s at full colour before fading
 // The fade mask is soft, so it runs at a quarter resolution for per-pixel control.
 const MASK_SCALE = 0.25;
+/** Water surface height of a fresh ring (drives refraction and the glint); it fades as the ring spreads. */
+const WATER_AMPLITUDE = 4.5;
 
 interface Ripple {
   id: number;
@@ -75,6 +79,18 @@ function ringOpacity(progress: number) {
 
 type RippleStyle = CSSProperties & { "--ripple-size": string };
 
+/** The flashlight's current centre and radius in px (its CSS custom properties animate, so read them live). */
+function readLight(frame: HTMLElement, width: number, height: number): [number, number, number] {
+  const style = getComputedStyle(frame);
+  const toPx = (value: string, size: number) => {
+    const number = parseFloat(value);
+    if (Number.isNaN(number)) return size / 2;
+    return value.trim().endsWith("%") ? (number / 100) * size : number;
+  };
+  const radius = parseFloat(style.getPropertyValue("--light-r")) || 0;
+  return [toPx(style.getPropertyValue("--light-x"), width), toPx(style.getPropertyValue("--light-y"), height), radius];
+}
+
 /**
  * Greyscale portrait with a "colour flashlight": a soft circle of colour follows the pointer,
  * and a click, tap, Enter or Space drops a water-droplet ripple whose rings carry a band of
@@ -89,6 +105,10 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
   const colourCanvasRef = useRef<HTMLCanvasElement>(null);
   const greyCanvasRef = useRef<HTMLCanvasElement>(null);
   const waveCanvasRef = useRef<HTMLCanvasElement>(null);
+  /** WebGL water drawn over the photo while a ripple runs; undefined until first needed, null without WebGL2. */
+  const waterCanvasRef = useRef<HTMLCanvasElement>(null);
+  const waterRef = useRef<WaterRipple | null | undefined>(undefined);
+  const ringBufferRef = useRef(new Float32Array(MAX_RINGS * 4));
   const moveFrameRef = useRef(0);
   const waveFrameRef = useRef(0);
   const maskRef = useRef<{
@@ -106,6 +126,7 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
   const onPaintedRef = useRef<(() => void) | null>(null);
   const dropRippleRef = useRef<((x: number, y: number) => void) | null>(null);
   const hintId = useId();
+  const ensureWaterRef = useRef<(() => void) | null>(null);
 
   const setLight = useCallback((values: { x?: string; y?: string; r?: number }) => {
     const frame = frameRef.current;
@@ -199,9 +220,18 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
       waveCanvas.style.width = `${rect.width}px`;
       waveCanvas.style.height = `${rect.height}px`;
     }
+    const water = waterRef.current;
+    if (water && !water.isLost) {
+      water.setSize(rect.width, rect.height, colourCanvas.width, colourCanvas.height);
+      water.setPhoto(colourCanvas);
+    }
 
     paintedRef.current = true;
     onPaintedRef.current?.();
+    // Set the water up while the page is idle, so compiling its shader and uploading the photo never
+    // land on the frame of a tap.
+    const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 200));
+    idle(() => ensureWaterRef.current?.());
   }, []);
 
   // Paint once the image is decoded, and repaint on resize.
@@ -280,9 +310,30 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
     () => () => {
       window.cancelAnimationFrame(moveFrameRef.current);
       window.cancelAnimationFrame(waveFrameRef.current);
+      waterRef.current?.destroy();
+      waterRef.current = undefined;
     },
     [],
   );
+
+  /** Sets the water up on the first ripple (with the photo as painted); null where WebGL2 is missing. */
+  const ensureWater = useCallback(() => {
+    if (waterRef.current !== undefined) return waterRef.current;
+    const canvas = waterCanvasRef.current;
+    const colour = colourCanvasRef.current;
+    const frame = frameRef.current;
+    const water = canvas ? WaterRipple.create(canvas) : null;
+    waterRef.current = water;
+    if (water && colour && frame && paintedRef.current) {
+      const { width, height } = frame.getBoundingClientRect();
+      water.setSize(width, height, colour.width, colour.height);
+      water.setPhoto(colour);
+    }
+    return water;
+  }, []);
+  useEffect(() => {
+    ensureWaterRef.current = ensureWater;
+  }, [ensureWater]);
 
   /** Draw the colour bands for every active ring onto the wave canvas, one frame at a time. */
   const drawWaves = useCallback(() => {
@@ -369,8 +420,45 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
         if (value > 0) anyColour = true;
       }
       maskContext.putImageData(mask.image, 0, 0);
+      // Says whether any ripple colour is showing (either drawing path), e.g. for tests.
+      if (anyColour) frame.dataset.colour = "on";
+      else delete frame.dataset.colour;
 
-      // 3. Show the colour photo only through the mask (scaled up smoothly).
+      // 3a. Water (WebGL2): the photo refracted by the rings, with the flashlight and colour bands drawn in.
+      const water = waterRef.current;
+      if (water && water.ready) {
+        const rings = ringBufferRef.current;
+        let count = 0;
+        for (const ripple of ripplesRef.current) {
+          for (const delay of RING_DELAYS_MS) {
+            const progress = (now - ripple.start - delay) / RING_DURATION_MS;
+            if (progress <= 0 || progress >= 1 || count >= MAX_RINGS) continue;
+            rings[count * 4] = ripple.x;
+            rings[count * 4 + 1] = ripple.y;
+            rings[count * 4 + 2] = (ripple.size / 2) * ringEase(progress);
+            // The wave settles slowly as it spreads, like a drop on still water.
+            rings[count * 4 + 3] = WATER_AMPLITUDE * Math.pow(1 - progress, 1.2) * Math.min(1, progress * 10);
+            count += 1;
+          }
+        }
+        water.setMask(mask.image.data, mask.image.width, mask.image.height);
+        water.draw(rings, count, readLight(frame, width, height));
+        frame.dataset.water = "on";
+        if (ringsMoving || anyColour) {
+          waveFrameRef.current = window.requestAnimationFrame(tick);
+        } else {
+          waveFrameRef.current = 0;
+          lastWaveTimeRef.current = 0;
+          delete frame.dataset.water;
+        }
+        return;
+      }
+      if (water && water.isLost) {
+        waterRef.current = null;
+        delete frame.dataset.water;
+      }
+
+      // 3b. Without WebGL2: show the colour photo only through the mask (scaled up smoothly).
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.globalCompositeOperation = "source-over";
       context.clearRect(0, 0, wave.width, wave.height);
@@ -405,6 +493,7 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
     const ripple = { id, x, y, size, start: performance.now() };
     ripplesRef.current = [...ripplesRef.current, ripple];
     setRipples(ripplesRef.current);
+    ensureWater();
     if (!waveFrameRef.current) drawWaves();
     timersRef.current.push(
       window.setTimeout(() => {
@@ -492,6 +581,7 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
         <canvas ref={greyCanvasRef} className="portrait-grey" aria-hidden="true" />
         <canvas ref={colourCanvasRef} className="portrait-colour" aria-hidden="true" />
         <canvas ref={waveCanvasRef} className="portrait-wave" aria-hidden="true" />
+        <canvas ref={waterCanvasRef} className="portrait-water" aria-hidden="true" />
         <span className="portrait-ripples" aria-hidden="true">
           {ripples.map((ripple) => (
             <span
@@ -500,8 +590,6 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
               style={{ left: ripple.x, top: ripple.y, "--ripple-size": `${ripple.size}px` } as RippleStyle}
             >
               <span className="portrait-ripple-drop" />
-              <span className="portrait-ripple-ring" />
-              <span className="portrait-ripple-ring" />
               <span className="portrait-ripple-ring" />
             </span>
           ))}

@@ -1,10 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  /* Text grain: SVG filters on desktop; touch devices override these (see the touch block). */
-  --grain-strong: url("#text-grain-strong");
-  --grain-medium: url("#text-grain-medium");
-  --grain-mask: none;
+  /* Text grain, on every device: display headings get a static speckle texture (an image rasterized
+     once) and body text stays crisp. These used to be live SVG filters (feTurbulence + feDisplacement)
+     on desktop, which Chrome re-renders on the CPU whenever filtered text changes, so the scroll
+     reveal dropped frames (2026-12-13). The variables stay so the rules that use them keep working. */
+  --grain-strong: none;
+  --grain-medium: none;
+  --grain-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='2' seed='29' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.6 -1.6 -1.6 0 4.5'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* Hand-drawn strokes (tapered pen line plus a fainter second pass), shared by the About key phrases and
@@ -77,6 +80,43 @@ body::-webkit-scrollbar {
   height: 0;
 }
 
+.text-texture-filters {
+  position: fixed;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Rough letter edges on display type (user request, 2026-12-13): the displacement half of the old filter,
+   with no speckle (the static mask does that). Desktop pointers only; phones never get it, because even one
+   re-filter was slow there (2026-12-07).
+   Headings the line reveal splits into words carry the filter on each word, never on the heading. While a
+   word slides in, the browser lifts it onto its own GPU layer with its rough edges drawn once, and only
+   moves and fades that layer. The edges show from the first frame, even while scrolling fast, and are never
+   re-filtered as text moves. (A filter on the heading re-ran every frame while its words animated, which is
+   what dropped frames before. Forcing a permanent layer per word measured no better, so it isn't done.)
+   Headings that aren't split keep the filter on themselves. */
+@media (hover: hover) and (pointer: fine) {
+  :is(.hero-name, .site-navigation a strong, .feature-title, .section-heading-row h2, .home-contact-band h2,
+    .about-grid h2, .skills-section h2, .cv-strip h2, .contact-form-section h2, .page-intro h1, .case-hero h1,
+    .contact-hero h1, .project-card-title, .credential-section h2, .footer-word, .stack-band-rail h2) {
+    --grain-strong: url("#text-rough");
+  }
+
+  :is(.hero-name, .site-navigation a strong, .feature-title, .section-heading-row h2, .home-contact-band h2,
+    .about-grid h2, .skills-section h2, .cv-strip h2, .contact-form-section h2, .page-intro h1, .case-hero h1,
+    .contact-hero h1, .project-card-title, .credential-section h2, .footer-word, .stack-band-rail h2):has(.reveal-lw) {
+    --grain-strong: none;
+  }
+
+  :is(.hero-name, .site-navigation a strong, .feature-title, .section-heading-row h2, .home-contact-band h2,
+    .about-grid h2, .skills-section h2, .cv-strip h2, .contact-form-section h2, .page-intro h1, .case-hero h1,
+    .contact-hero h1, .project-card-title, .credential-section h2, .footer-word, .stack-band-rail h2) .reveal-lw {
+    filter: url("#text-rough");
+  }
+}
+
 body {
   margin: 0;
   background: var(--canvas);
@@ -86,14 +126,6 @@ body {
   line-height: 1.45;
   text-rendering: optimizeLegibility;
   text-shadow: 0.18px 0 currentColor, -0.12px 0 currentColor;
-}
-
-.text-texture-filters {
-  position: fixed;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  pointer-events: none;
 }
 
 body,
@@ -4748,6 +4780,22 @@ html[data-dialog-open="true"] {
   fill: var(--ink);
 }
 
+/* The GPU liquid (LiquidCanvas) draws the drop, stream and filling container with the CV inside; the SVG
+   liquid and clipped image above are only the fallback where WebGL2 is missing. */
+.cv-viewer-liquid-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.cv-viewer[data-liquid="gpu"] .cv-viewer-liquid,
+.cv-viewer[data-liquid="gpu"] .cv-viewer-svg-image,
+.cv-viewer:not([data-liquid="gpu"]) .cv-viewer-liquid-canvas {
+  display: none;
+}
+
 .cv-viewer-drips {
   fill: #ffffff;
 }
@@ -5123,7 +5171,23 @@ section.contact-form-section h2 {
   outline-offset: 4px;
 }
 
-/* Water-droplet ripple: a drop lands, then three rings spread out and fade. */
+/* Water (WebGL2, WaterRipple): while a ripple runs, this canvas redraws the photo seen through rippling
+   water (refraction, glints, the flashlight and the colour bands) over the canvases below. It is hidden
+   the rest of the time, and the CSS rings below are only the fallback without WebGL2. */
+.portrait-water {
+  z-index: 4;
+  visibility: hidden;
+}
+
+.portrait-frame[data-water="on"] .portrait-water {
+  visibility: visible;
+}
+
+.portrait-frame[data-water="on"] .portrait-ripples {
+  display: none;
+}
+
+/* Water-droplet ripple (fallback without WebGL2): a drop lands, then three rings spread out and fade. */
 .portrait-ripples {
   position: absolute;
   z-index: 4;
@@ -5163,17 +5227,7 @@ section.contact-form-section h2 {
     0 0 14px rgba(255, 255, 255, 0.45),
     inset 0 0 22px rgba(255, 255, 255, 0.3);
   opacity: 0;
-  animation: portrait-ring 2600ms cubic-bezier(0.3, 0.45, 0.45, 1) forwards;
-}
-
-.portrait-ripple-ring:nth-child(3) {
-  border-width: 2px;
-  animation-delay: 280ms;
-}
-
-.portrait-ripple-ring:nth-child(4) {
-  border-width: 1.5px;
-  animation-delay: 560ms;
+  animation: portrait-ring 3800ms cubic-bezier(0.25, 0.4, 0.4, 1) forwards;
 }
 
 @keyframes portrait-drop {
@@ -5196,7 +5250,7 @@ section.contact-form-section h2 {
   }
 
   .portrait-ripple-ring {
-    animation-duration: 2600ms !important;
+    animation-duration: 3800ms !important;
   }
 }
 
@@ -5221,8 +5275,8 @@ section.contact-form-section h2 {
   }
 }
 
-/* While the CV viewer covers the page, pause the page's SVG text grain (hidden under the dim anyway):
-   re-filtering it every animation frame made the pour stutter on iOS. */
+/* While the CV viewer covers the page, drop the page's remaining filters and text shadows (hidden
+   under the dim anyway), so nothing behind the pour costs paint time. */
 html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   filter: none !important;
   text-shadow: none !important;
@@ -5248,17 +5302,9 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
 }
 
 /* ── Touch devices (iPhone and Android): keep taps and motion fast ──
-   Phones re-render the SVG text-grain filter on the CPU whenever anything changes, which made
-   the menu and theme toggle take ~0.8s in WebKit (2026-12-07). Here the filter is switched off:
-   display headings get a static speckle texture (an image rasterized once), body text is crisp.
-   Pills over moving slides drop backdrop blur. */
+   No body ink-bleed shadow, and pills over moving slides drop backdrop blur. (The text grain is now
+   static on every device; see --grain-mask at the top.) */
 @media (hover: none) and (pointer: coarse) {
-  :root {
-    --grain-strong: none;
-    --grain-medium: none;
-    --grain-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='2' seed='29' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.6 -1.6 -1.6 0 4'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-
   body {
     text-shadow: none;
   }
@@ -5281,6 +5327,40 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   }
 }
 
+
+/* ── Projects hero: a liquid blob over the heading (LiquidTitle, drawn with WebGL) ──
+   The canvas covers the whole first screen so the blob can roam it; clicks pass through. It fades in
+   once the heading has revealed and its letters texture is ready. The scroll cue stays above it.
+   touch-action keeps vertical scrolling free while a tap pulls the blob to the finger. */
+.projects-hero {
+  position: relative;
+  touch-action: pan-y;
+}
+
+.liquid-title {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+.liquid-title[data-ready="true"] {
+  opacity: 1;
+}
+
+.liquid-title canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.projects-hero .scroll-cue {
+  position: relative;
+  z-index: 2;
+}
 
 /* ── Full-screen page intro (About) with a quick-facts rail ─────── */
 

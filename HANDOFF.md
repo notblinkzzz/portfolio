@@ -15,6 +15,15 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 
 **Live and deployed.** https://jamieventura.vercel.app, built from `main` of https://github.com/notblinkzzz/portfolio (Vercel redeploys on every push). The latest commit is `5830feb` (2026-12-12). Bullets below are a dated log: where a later bullet or the "Latest changes" section contradicts an earlier one, the later one wins, and `docs/DESIGN.md` is the authoritative description of the current UI.
 
+### Smoothness pass and liquid Projects hero (2026-12-13)
+
+- **Why:** the user found the site jittery in desktop Chrome (they switched browsers to get it smooth) and the CV pour jittery on phones, and asked for a bolder /projects hero like a cursor-following liquid wordmark. Smoothness on every device is their stated priority.
+- **Text grain:** the live SVG grain filters (`#text-grain-strong/medium` in `layout.tsx`) are gone. Chrome re-rendered them on the CPU as the line reveal changed text, so scrolling dropped frames. Every device now uses the static speckle mask that phones already had (`--grain-mask` in `:root`). At the user's request, desktop display headings get their rough edges back, rougher (`#text-rough`). The filter sits on each revealing word (never the heading around them), so the edges show instantly and are never re-filtered while moving.
+- **Portrait ripple:** real water where WebGL2 exists (`WaterRipple.ts`): one slow wave (3.8s, was three rings) refracts the photo with a soft glint; a CSS ring is the fallback. Same colour band and flashlight.
+- **GPU liquid:** `src/components/liquid/LiquidCanvas.ts` is a WebGL2 metaball renderer with no dependency (see `docs/ARCHITECTURE.md`). The CV pour draws with it (the SVG goo filter is now only the fallback), and the new hero uses it.
+- **Projects hero:** `ProjectsHero` + `LiquidTitle`: a blob follows the pointer, and inside it shows `background-project.jpg` with the heading and description redrawn in contrasting ink, lined up at any window size. It drifts on phones (a tap pulls it), and it is off under reduced motion. Details are in `docs/DESIGN.md` (Projects).
+- **Frame-time check:** a scratch Playwright script recorded rAF deltas with CPU throttling (4× desktop, 6× Pixel 7) against production builds of the old and new code; results are under Latest verification.
+
 ### Latest changes (2026-12-10 to 2026-12-12)
 
 - **Case-study Screens (2026-12-10):** a Motion peek carousel of all ten screens (centre screen with dimmed neighbours, Previous/Next with "Start over" on the last screen, no autoplay), opening `GalleryViewer`. The viewer never scrolls. Phones drop the arrows and show wider peeks. The two exhibit posters moved inside Screens as a "From the exhibit" row.
@@ -276,7 +285,18 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 - Added the layered slow-color preview animation and then enhanced it with a pointer-following spotlight and restrained depth.
 - Updated the planning documents at each approved design checkpoint.
 
-## Latest verification (2026-12-12)
+## Latest verification (2026-12-13)
+
+- Lint, typecheck, the full Playwright suite and a production build (built in a scratch worktree, so the user's `next dev` on :3000 kept running).
+- Frame times: production builds of old `main` and the new code, measured in a real Chrome window with CPU throttling (4× desktop, 6× Pixel 7 emulation), alternating runs. Final share of frames over 25ms (old → new):
+  - Desktop scroll: Home 11.3% → 6.1%, About 9.1% → 3.0% (with the rougher per-word edges).
+  - Phone scroll (emulated): Home 2.7% → 2.0%, About about level (1.4–1.5%). Earlier rounds showed larger gains (About 5.6% → 2.1%).
+  - CV pour: desktop 0.7% → 0.1% (p95 6.7 → 3.4ms), phone 0.3% → 0.1%.
+  - Portrait ripple (now WebGL water): desktop 0.2% → 0.1%, phone 0.3% → 0.1%. A first version uploaded the colour mask from a canvas every frame and set up WebGL on the tap: 33% jank on the phone. Uploading from memory and setting up in idle time fixed it.
+  - Hero blob: no janky frames.
+- Runs are noisy (±3 points), and emulation is not a real phone. The user should still check the CV pour and the hero on their own phone: `npm run dev -- -H 0.0.0.0`, then open the LAN address.
+
+## Earlier verification (2026-12-12)
 
 - Before commit `5830feb`: lint, typecheck, full Playwright suite (**198 passed, 18 skipped**, device-specific) and `npm run build` all passed. A secret scan of the diff found nothing.
 
