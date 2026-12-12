@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowRightIcon } from "@/components/Icon";
+import { scrollWindowInstantly } from "@/components/lenisScroll";
 import type { ProjectSection } from "@/types/content";
 
 interface CaseStoryProps {
@@ -129,7 +130,7 @@ export function CaseStory({ sections }: CaseStoryProps) {
       if (!closingAbove || !openedHeading) return;
       const margin = parseFloat(getComputedStyle(openedHeading).scrollMarginTop) || 0;
       const offset = openedHeading.getBoundingClientRect().top - margin;
-      if (Math.abs(offset) > 1) window.scrollTo(0, window.scrollY + offset);
+      if (Math.abs(offset) > 1) scrollWindowInstantly(window.scrollY + offset);
     };
     pin();
     if (closing && !closingAbove) {

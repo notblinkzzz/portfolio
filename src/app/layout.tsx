@@ -5,6 +5,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ScrollRevealController } from "@/components/ScrollRevealController";
+import { SmoothScroll } from "@/components/SmoothScroll";
 import { siteProfile } from "@/content/site";
 import { getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
@@ -83,6 +84,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <div className="site-frame">
           <SiteHeader />
           <ScrollRevealController />
+          <SmoothScroll />
           <main id="main-content">{children}</main>
           <SiteFooter />
         </div>

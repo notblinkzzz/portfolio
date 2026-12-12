@@ -73,6 +73,29 @@ html {
   scrollbar-width: none;
 }
 
+/* Lenis wheel smoothing (src/components/lenisScroll.ts). Off under reduced motion, so the
+   native smooth anchor scroll above still covers that case. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+html.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+html.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
 html::-webkit-scrollbar,
 body::-webkit-scrollbar {
   display: none;

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { primaryNavigation, siteProfile } from "@/content/site";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ArrowUpRightIcon } from "@/components/Icon";
+import { getLenis } from "@/components/lenisScroll";
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -25,6 +26,11 @@ export function SiteHeader() {
     setMenuOpen(false);
     if (pathname !== "/") return;
     event.preventDefault();
+    const lenis = getLenis();
+    if (lenis) {
+      lenis.scrollTo(0);
+      return;
+    }
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
   }
@@ -59,6 +65,7 @@ export function SiteHeader() {
     const previousOverflow = document.body.style.overflow;
     const menuButton = menuButtonRef.current;
     document.body.style.overflow = "hidden";
+    getLenis()?.stop();
     window.addEventListener("keydown", handleKeyDown);
     const focusFirstLink = () => {
       const activeElement = document.activeElement;
@@ -72,6 +79,7 @@ export function SiteHeader() {
     return () => {
       window.clearTimeout(focusTimer);
       document.body.style.overflow = previousOverflow;
+      getLenis()?.start();
       window.removeEventListener("keydown", handleKeyDown);
       menuButton?.focus();
     };
