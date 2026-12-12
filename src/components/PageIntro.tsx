@@ -21,10 +21,12 @@ interface PageIntroProps {
   fill?: boolean;
   /** Where the scroll cue jumps to. */
   cueHref?: string;
+  /** A decorative layer over the intro (e.g. the Credentials rain). */
+  children?: ReactNode;
 }
 
 /** Page heading. The page number and name live in the site header, so no in-page label repeats it. */
-export function PageIntro({ title, description, facts, fill = false, cueHref }: PageIntroProps) {
+export function PageIntro({ title, description, facts, fill = false, cueHref, children }: PageIntroProps) {
   return (
     <header className={fill ? "page-intro page-intro--fill" : "page-intro"}>
       <h1>{title}</h1>
@@ -52,6 +54,7 @@ export function PageIntro({ title, description, facts, fill = false, cueHref }: 
         </dl>
       ) : null}
       {fill ? <ScrollCue href={cueHref} /> : null}
+      {children}
     </header>
   );
 }

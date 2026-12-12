@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CertificationViewer } from "@/components/CertificationViewer";
+import { HeroRain } from "@/components/HeroRain";
 import { PageIntro } from "@/components/PageIntro";
 import { WordCascade } from "@/components/WordCascade";
 import { featuredProject } from "@/content/projects";
@@ -23,7 +24,9 @@ export default function CredentialsPage() {
         cueHref="#education"
         title="Always learning. Always building."
         description="Where I'm studying, and the certifications I've earned along the way."
-      />
+      >
+        <HeroRain />
+      </PageIntro>
       <section id="education" className="credential-section section-rule" aria-labelledby="education-title">
         <p className="micro-label">Education</p>
         <div>

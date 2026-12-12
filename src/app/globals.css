@@ -5078,34 +5078,13 @@ section.contact-form-section h2 {
   font-size: clamp(2.4rem, 4.6vw, 5rem);
 }
 
-/* ── Colour flashlight portrait ─────────────────────────────── */
-
-@property --light-r {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
-
-@property --light-x {
-  syntax: "<length-percentage>";
-  inherits: true;
-  initial-value: 50%;
-}
-
-@property --light-y {
-  syntax: "<length-percentage>";
-  inherits: true;
-  initial-value: 30%;
-}
+/* ── Portrait (grey, with colour carried by the click ripple) ─────────────────────── */
 
 .portrait-block {
   position: relative;
 }
 
 .portrait-frame {
-  --light-r: 0px;
-  --light-x: 50%;
-  --light-y: 30%;
   position: relative;
   aspect-ratio: 4 / 5;
   overflow: hidden;
@@ -5114,10 +5093,6 @@ section.contact-form-section h2 {
   background: #858585;
   cursor: pointer;
   touch-action: pan-y;
-  transition:
-    --light-r 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    --light-x 120ms ease-out,
-    --light-y 120ms ease-out;
 }
 
 .portrait-frame canvas {
@@ -5150,20 +5125,11 @@ section.contact-form-section h2 {
   z-index: 3;
 }
 
+/* The colour layer is never shown directly (the hover flashlight was removed 2026-12-13): it is the
+   source the ripple bands and the Home liquid lens paint colour from. */
 .portrait-colour {
   z-index: 2;
-  -webkit-mask-image: radial-gradient(
-    circle var(--light-r) at var(--light-x) var(--light-y),
-    #000 0,
-    #000 55%,
-    transparent 100%
-  );
-  mask-image: radial-gradient(
-    circle var(--light-r) at var(--light-x) var(--light-y),
-    #000 0,
-    #000 55%,
-    transparent 100%
-  );
+  visibility: hidden;
 }
 
 .portrait-frame:focus-visible:not(:where([data-focus-source="pointer"] *)) {
@@ -5351,6 +5317,33 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   opacity: 1;
 }
 
+/* Home hero: a small liquid lens over the whole hero that shows it in the opposite theme (HomeLiquidLens).
+   Above the portrait's layers, below the sticky header; clicks pass through to the links and photo. */
+.liquid-lens {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.liquid-lens canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.liquid-lens[data-ready="true"] {
+  opacity: 1;
+}
+
+.home-hero {
+  touch-action: pan-y;
+}
+
 .liquid-title canvas {
   display: block;
   width: 100%;
@@ -5365,6 +5358,7 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
 /* ── Full-screen page intro (About) with a quick-facts rail ─────── */
 
 .page-intro--fill {
+  position: relative;
   min-height: calc(100svh - 62px);
   grid-template-rows: 1fr auto auto 1fr;
   align-content: stretch;
@@ -5460,4 +5454,27 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   .page-intro--fill .scroll-cue {
     margin-top: 12px;
   }
+}
+
+/* ── Credentials hero rain (HeroRain): white streaks and rising water, blended with difference so
+   whatever they overlap flips (white text turns black, the page turns white; reversed in light). ── */
+.hero-rain {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  mix-blend-mode: difference;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+.hero-rain canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-rain[data-ready="true"] {
+  opacity: 1;
 }

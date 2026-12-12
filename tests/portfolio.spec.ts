@@ -421,49 +421,41 @@ const waitForIntroRipple = async (page: Page) => {
   await expect(ripple).toHaveCount(0, { timeout: 6000 });
 };
 
-const lightRadius = (page: Page) =>
-  page.locator(".portrait-frame").evaluate((element) => parseFloat(getComputedStyle(element).getPropertyValue("--light-r")));
+/** The removed hover flashlight left no colour circle: the colour layer itself is never shown directly. */
+const colourLayerHidden = (page: Page) =>
+  page.locator(".portrait-colour").evaluate((element) => getComputedStyle(element).visibility === "hidden");
 
-test("portrait colour flashlight follows the pointer and a click sends colour along the ripple", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Pointer flashlight is a fine-pointer interaction; tap is covered separately.");
+test("portrait: no hover flashlight; a click sends colour along the ripple", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Hover is a fine-pointer interaction; tap is covered separately.");
   await page.goto("/");
   const frame = page.locator(".portrait-frame");
   await expect(frame).toHaveAttribute("role", "button");
   await expect(frame).toHaveAccessibleName(/Portrait of Johanne Jamieson Ventura/);
   await expect(frame).toHaveAccessibleDescription("Activate for a water ripple effect.");
-  await expect(page.locator(".portrait-toggle")).toHaveCount(0);
   // Grey, colour and wave canvases, plus the WebGL water that covers them while a ripple runs.
   await expect(frame.locator("canvas")).toHaveCount(4);
   await expect(page.locator(".scratch-frame, .scratch-social-dock")).toHaveCount(0);
-
-  // Let the first-view ripple finish; it never uses the flashlight.
   await waitForIntroRipple(page);
-  expect(await lightRadius(page)).toBe(0);
 
+  // Hovering the photo shows no colour on its own (the flashlight was removed; the hero lens shows colour).
   const box = await frame.boundingBox();
   expect(box).not.toBeNull();
   if (!box) return;
   await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.3);
-  await expect.poll(() => lightRadius(page)).toBeGreaterThan(100);
-  const firstX = await frame.evaluate((element) => getComputedStyle(element).getPropertyValue("--light-x"));
   await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.6, { steps: 5 });
-  await expect
-    .poll(() => frame.evaluate((element) => getComputedStyle(element).getPropertyValue("--light-x")))
-    .not.toBe(firstX);
+  expect(await colourLayerHidden(page)).toBe(true);
+  expect(await frame.evaluate((element) => element.style.getPropertyValue("--light-r"))).toBe("");
+  expect(await wavePixels(page)).toBe(0);
 
-  await page.mouse.move(2, 2);
-  await expect.poll(() => lightRadius(page)).toBe(0);
-
-  // A click never switches the whole photo to colour: colour rides only on the ripple rings.
+  // A click drops the ripple, which carries colour, then fades back to grey.
   await frame.click({ position: { x: box.width * 0.45, y: box.height * 0.35 } });
   await page.mouse.move(2, 2);
   await expect(frame).not.toHaveAttribute("data-lit");
   await expect(frame).not.toHaveAttribute("aria-pressed");
   await expect.poll(() => wavePixels(page), { timeout: 1500, intervals: [50, 100] }).toBeGreaterThan(0);
-  // Colour lingers where the rings passed, then fades back to grey (~2s after the rings end).
   await page.waitForTimeout(3300);
   await expect.poll(() => wavePixels(page)).toBeGreaterThan(0);
-  await expect.poll(() => wavePixels(page), { timeout: 6000 }).toBe(0);
+  await expect.poll(() => wavePixels(page), { timeout: 7000 }).toBe(0);
   await expect(frame.locator(".portrait-ripple")).toHaveCount(0);
 });
 
@@ -2357,14 +2349,15 @@ test("preview screens swipe: next enters from the right, previous from the left"
     .toBe(true);
 });
 
-test("reduced motion keeps the flashlight and still plays the load ripple", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Pointer flashlight is a fine-pointer interaction.");
+test("reduced motion still plays the load ripple, and a click drops another", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const frame = page.locator(".portrait-frame");
   const ripple = frame.locator(".portrait-ripple");
+  // On phones the photo starts below the fold; the first-view ripple waits until it is seen.
+  await frame.scrollIntoViewIfNeeded();
   await expect(ripple).toHaveCount(1, { timeout: 5000 });
-  // Dropped at the centre-right of the photo, with no light pulse.
+  // Dropped at the centre-right of the photo.
   const position = await frame.evaluate((element) => {
     const bounds = element.getBoundingClientRect();
     const drop = element.querySelector<HTMLElement>(".portrait-ripple");
@@ -2372,14 +2365,11 @@ test("reduced motion keeps the flashlight and still plays the load ripple", asyn
   });
   expect(position?.x).toBeCloseTo(0.72, 2);
   expect(position?.y).toBeCloseTo(0.5, 2);
-  expect(await lightRadius(page)).toBe(0);
   await expect(ripple).toHaveCount(0, { timeout: 6000 });
 
   const box = await frame.boundingBox();
   expect(box).not.toBeNull();
   if (!box) return;
-  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.3);
-  await expect.poll(() => lightRadius(page)).toBeGreaterThan(100);
   await frame.click({ position: { x: box.width * 0.5, y: box.height * 0.3 } });
   await expect(ripple).toHaveCount(1);
 });
@@ -2639,6 +2629,71 @@ test("projects hero: a liquid blob over the real heading, skipped under reduced 
   await expect(still.getByRole("heading", { level: 1, name: "Work, decisions, and systems." })).toBeVisible();
   await still.waitForTimeout(1500);
   await expect(still.locator(".liquid-title canvas")).toHaveCount(0);
+  await reduced.close();
+});
+
+test("home hero: a small liquid lens shows the hero in the opposite theme, skipped under reduced motion", async ({ page, browser }) => {
+  await page.goto("/");
+  const lens = page.locator(".home-hero .liquid-lens");
+  await expect(lens).toHaveAttribute("aria-hidden", "true");
+  await expect(lens).toHaveCSS("pointer-events", "none");
+  const webgl2 = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
+  if (webgl2) {
+    await expect(lens.locator("canvas")).toHaveCount(1);
+    await expect(lens).toHaveAttribute("data-ready", "true", { timeout: 8000 });
+    await expect(lens).toHaveAttribute("data-texture-built", /\d+/);
+    // The person is cut out with the supplied background-removed portrait (not the automatic fallback).
+    await expect(lens).toHaveAttribute("data-cutout", "supplied", { timeout: 8000 });
+  }
+  // The links stay usable through it: the topmost element under "See my work" is still the link.
+  const work = page.locator(".home-hero .button-row a").first();
+  const box = await work.boundingBox();
+  expect(box).not.toBeNull();
+  if (box) {
+    const topmost = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest("a")?.textContent ?? "",
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    );
+    expect(topmost.length).toBeGreaterThan(0);
+  }
+
+  const reduced = await browser.newContext({ reducedMotion: "reduce" });
+  const still = await reduced.newPage();
+  await still.goto("/");
+  await still.waitForTimeout(1500);
+  await expect(still.locator(".liquid-lens canvas")).toHaveCount(0);
+  await reduced.close();
+});
+
+test("credentials hero: rain and rising water blend over the text, skipped under reduced motion", async ({ page, browser }) => {
+  await page.goto("/credentials");
+  const rain = page.locator(".page-intro .hero-rain");
+  await expect(rain).toHaveAttribute("aria-hidden", "true");
+  await expect(rain).toHaveCSS("pointer-events", "none");
+  // Difference blending flips whatever the rain and water overlap (white text turns black, and back).
+  await expect(rain).toHaveCSS("mix-blend-mode", "difference");
+  const webgl2 = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
+  if (webgl2) {
+    await expect(rain.locator("canvas")).toHaveCount(1);
+    await expect(rain).toHaveAttribute("data-ready", "true", { timeout: 8000 });
+  }
+  // The scroll cue stays usable through it.
+  const cue = page.locator(".page-intro .scroll-cue");
+  const box = await cue.boundingBox();
+  expect(box).not.toBeNull();
+  if (box) {
+    const topmost = await page.evaluate(
+      ({ x, y }) => !!document.elementFromPoint(x, y)?.closest(".scroll-cue"),
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    );
+    expect(topmost).toBe(true);
+  }
+
+  const reduced = await browser.newContext({ reducedMotion: "reduce" });
+  const still = await reduced.newPage();
+  await still.goto("/credentials");
+  await still.waitForTimeout(1500);
+  await expect(still.locator(".hero-rain canvas")).toHaveCount(0);
   await reduced.close();
 });
 

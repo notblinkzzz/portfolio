@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ProjectPreview } from "@/components/ProjectPreview";
 import { CopyEmailButton } from "@/components/CopyEmailButton";
 import { FlashlightPortrait } from "@/components/FlashlightPortrait";
+import { HomeLiquidLens } from "@/components/HomeLiquidLens";
 import { ScrollCue } from "@/components/ScrollCue";
 import { TechStack } from "@/components/TechStack";
 import { WordCascade } from "@/components/WordCascade";
@@ -57,6 +58,7 @@ export default function HomePage() {
           </div>
           <FlashlightPortrait portrait={siteProfile.portrait} />
         </div>
+        <HomeLiquidLens cutoutSrc={siteProfile.portrait?.cutout} />
       </section>
 
       <section className="stack-band section-rule" aria-labelledby="stack-title">

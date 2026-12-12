@@ -50,7 +50,8 @@ export interface SiteProfile {
   pitch: string;
   availability: string;
   email?: string;
-  portrait?: { src: string; alt: string };
+  /** `cutout`: the same photo with its background removed (same size), used by the Home hero lens. */
+  portrait?: { src: string; alt: string; cutout?: string };
   cvHref?: string;
   socialLinks: SocialLink[];
   skills: SkillGroup[];

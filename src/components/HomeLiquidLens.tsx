@@ -1,0 +1,216 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { drawPortraitPlacement } from "@/components/FlashlightPortrait";
+import { LiquidCanvas } from "@/components/liquid/LiquidCanvas";
+import { startLiquidBlob } from "@/components/liquid/liquidBlob";
+import { backdropMatte } from "@/components/liquid/portraitMatte";
+import { drawOppositeTheme, oppositeColourMapper } from "@/components/liquid/themeNegative";
+
+/** Reveal settle time: the slowest word transition (lineReveal: 500ms plus stagger). */
+const SETTLE_MS = 1300;
+
+/**
+ * Home hero: a small blob of liquid follows the cursor (shared physics: liquidBlob). Inside it the hero
+ * shows in the opposite theme (light mode on the dark page, dark mode on the light one) and the portrait
+ * shows in full colour. It shrinks away when the pointer leaves the hero; on phones it drifts over the
+ * name and a tap pulls it to the finger. The opposite-theme picture is painted once into a texture
+ * (rebuilt on resize, theme change and settled reveals), so each frame only moves the drops. Skipped
+ * under reduced motion and where WebGL2 is missing.
+ */
+interface HomeLiquidLensProps {
+  /** The portrait with its background removed (same size as the portrait): the exact cut-out. */
+  cutoutSrc?: string;
+}
+
+export function HomeLiquidLens({ cutoutSrc }: HomeLiquidLensProps) {
+  const hostRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    const hero = host?.parentElement;
+    const name = hero?.querySelector<HTMLElement>(".hero-name");
+    if (!host || !hero || !name) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let teardown: (() => void) | null = null;
+    const setup = () => {
+      teardown?.();
+      teardown = reduceMotion.matches ? null : start(host, hero, name, cutoutSrc);
+    };
+    setup();
+    reduceMotion.addEventListener("change", setup);
+    return () => {
+      reduceMotion.removeEventListener("change", setup);
+      teardown?.();
+    };
+  }, [cutoutSrc]);
+
+  return <div ref={hostRef} className="liquid-lens" aria-hidden="true" />;
+}
+
+function start(host: HTMLDivElement, hero: HTMLElement, name: HTMLElement, cutoutSrc?: string) {
+  const canvas = document.createElement("canvas");
+  host.appendChild(canvas);
+  const liquid = LiquidCanvas.create(canvas);
+  if (!liquid) {
+    canvas.remove();
+    return null;
+  }
+  liquid.setRefraction(3);
+  let settleTimer = 0;
+  let textureReady = false;
+  const disposers: (() => void)[] = [];
+
+  // The supplied cut-out (resized by the image optimizer; it keeps its transparency). Until it loads, or
+  // without one, the wall is found automatically (portraitMatte).
+  let cutout: HTMLImageElement | null = null;
+  if (cutoutSrc) {
+    const image = new Image();
+    image.decoding = "async";
+    image.addEventListener("load", () => {
+      cutout = image;
+      if (textureReady) scheduleTexture(0);
+    }, { once: true });
+    image.src = `/_next/image?url=${encodeURIComponent(cutoutSrc)}&w=1920&q=75`;
+  }
+
+  const blob = startLiquidBlob({
+    host,
+    hero,
+    liquid,
+    radius: (width, height) => Math.min(70, Math.max(45, Math.min(width, height) * 0.05)),
+    restBox: () => {
+      const hostRect = host.getBoundingClientRect();
+      const rect = name.getBoundingClientRect();
+      return { x: rect.left - hostRect.left, y: rect.top - hostRect.top, width: rect.width, height: rect.height };
+    },
+    entrance: "grow",
+    idle: "hide",
+    onResize: () => {
+      if (textureReady) scheduleTexture(150);
+    },
+  });
+
+  /** Settled: the name has revealed and no word in the hero is mid-slide. */
+  function settled() {
+    if (name.querySelector('.reveal-lw[data-line="out"]')) return false;
+    return !hero.getAnimations({ subtree: true }).some((animation) => {
+      const target = (animation.effect as KeyframeEffect | null)?.target;
+      return target instanceof Element && target.classList.contains("reveal-lw");
+    });
+  }
+
+  function buildTexture() {
+    if (!settled()) return false;
+    const rect = host.getBoundingClientRect();
+    const scale = Math.min(window.devicePixelRatio || 1, 2, 4096 / Math.max(rect.width, rect.height, 1));
+    const bitmap = document.createElement("canvas");
+    bitmap.width = Math.max(1, Math.round(rect.width * scale));
+    bitmap.height = Math.max(1, Math.round(rect.height * scale));
+    const context = bitmap.getContext("2d");
+    if (!context) return false;
+    context.scale(scale, scale);
+    drawOppositeTheme(context, hero, rect, ".liquid-lens, .portrait-frame");
+
+    // The portrait: the person in colour at the grey photo's brightness (colour only, no darker), and the
+    // studio wall behind them cut out crisply in the lens's plain page colour (white on the dark page,
+    // black on the light one).
+    const frame = hero.querySelector<HTMLElement>(".portrait-frame");
+    const colour = frame?.querySelector<HTMLCanvasElement>(".portrait-colour");
+    const grey = frame?.querySelector<HTMLCanvasElement>(".portrait-grey");
+    if (frame && colour && grey && colour.width > 1) {
+      const box = frame.getBoundingClientRect();
+      const radius = parseFloat(getComputedStyle(frame).borderTopLeftRadius) || 0;
+      const canvasBox = colour.getBoundingClientRect();
+      const left = canvasBox.left - rect.left;
+      const top = canvasBox.top - rect.top;
+      const filters = "filter" in CanvasRenderingContext2D.prototype;
+
+      const person = document.createElement("canvas");
+      person.width = colour.width;
+      person.height = colour.height;
+      const personContext = person.getContext("2d");
+      if (personContext) {
+        if (filters) personContext.filter = getComputedStyle(grey).filter || "none";
+        personContext.drawImage(grey, 0, 0);
+        personContext.globalCompositeOperation = "color";
+        if (filters) personContext.filter = getComputedStyle(colour).filter || "none";
+        personContext.drawImage(colour, 0, 0);
+        personContext.filter = "none";
+        personContext.globalCompositeOperation = "source-over";
+        const wall = document.createElement("canvas");
+        wall.width = person.width;
+        wall.height = person.height;
+        const wallContext = wall.getContext("2d");
+        if (wallContext) {
+          wallContext.fillStyle = oppositeColourMapper().page;
+          if (cutout) {
+            // Exact: the wall is everything outside the supplied cut-out, placed like the photo.
+            wallContext.fillRect(0, 0, wall.width, wall.height);
+            wallContext.globalCompositeOperation = "destination-out";
+            wallContext.setTransform(wall.width / canvasBox.width, 0, 0, wall.height / canvasBox.height, 0, 0);
+            drawPortraitPlacement(wallContext, cutout, canvasBox.width, canvasBox.height);
+            personContext.drawImage(wall, 0, 0);
+            host.dataset.cutout = "supplied";
+          } else {
+            const matte = backdropMatte(colour);
+            if (matte) {
+              wallContext.imageSmoothingEnabled = false;
+              wallContext.drawImage(matte, 0, 0, wall.width, wall.height);
+              wallContext.globalCompositeOperation = "source-in";
+              wallContext.fillRect(0, 0, wall.width, wall.height);
+              personContext.drawImage(wall, 0, 0);
+              host.dataset.cutout = "auto";
+            }
+          }
+        }
+        context.save();
+        context.beginPath();
+        context.roundRect(box.left - rect.left, box.top - rect.top, box.width, box.height, radius);
+        context.clip();
+        context.drawImage(person, left, top, canvasBox.width, canvasBox.height);
+        context.restore();
+      }
+    }
+    liquid!.setTexture(bitmap, { x: 0, y: 0, width: rect.width, height: rect.height });
+    host.dataset.textureBuilt = String(Date.now());
+    textureReady = true;
+    return true;
+  }
+
+  function scheduleTexture(delay = SETTLE_MS) {
+    window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(() => {
+      if (!buildTexture()) scheduleTexture(300);
+      else blob.begin();
+    }, delay);
+  }
+  void document.fonts.ready.then(() => scheduleTexture());
+
+  // Rebuild when the theme flips, the reveal settles, or the portrait is (re)painted.
+  const themeObserver = new MutationObserver(() => scheduleTexture(60));
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  const revealObserver = new MutationObserver(() => {
+    if (settled()) scheduleTexture();
+  });
+  revealObserver.observe(hero, { subtree: true, attributes: true, attributeFilter: ["data-line", "data-painted"] });
+  const onTransitionEnd = (event: TransitionEvent) => {
+    if (event.target instanceof Element && event.target.classList.contains("reveal-lw")) scheduleTexture(120);
+  };
+  hero.addEventListener("transitionend", onTransitionEnd);
+  disposers.push(
+    () => themeObserver.disconnect(),
+    () => revealObserver.disconnect(),
+    () => window.clearTimeout(settleTimer),
+    () => hero.removeEventListener("transitionend", onTransitionEnd),
+  );
+
+  return () => {
+    blob.destroy();
+    disposers.forEach((dispose) => dispose());
+    liquid.destroy();
+    canvas.remove();
+    delete host.dataset.textureBuilt;
+    delete host.dataset.cutout;
+  };
+}

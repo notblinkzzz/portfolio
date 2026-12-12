@@ -126,6 +126,7 @@ export const siteProfile: SiteProfile = {
   email: "johannejamieson.ventura@gmail.com",
   portrait: {
     src: "/assets/images/johanne-ventura-portrait.jpg",
+    cutout: "/assets/images/no-background-portrait.png",
     alt: "Portrait of Johanne Jamieson Ventura wearing glasses and a black shirt against a neutral background.",
   },
   cvHref: "/assets/documents/VENTURA_CV_2026.pdf",

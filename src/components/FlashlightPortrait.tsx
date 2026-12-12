@@ -9,7 +9,6 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
-  type PointerEvent,
 } from "react";
 import { PendingAsset } from "@/components/PendingAsset";
 import { MAX_RINGS, WaterRipple } from "@/components/liquid/WaterRipple";
@@ -19,7 +18,6 @@ interface FlashlightPortraitProps {
   portrait?: SiteProfile["portrait"];
 }
 
-const HOVER_RADIUS = 150;
 // The first-view ripple drops at the centre-right of the photo, shortly after it is painted.
 const INTRO_RIPPLE_POINT = { x: 0.72, y: 0.5 };
 const INTRO_RIPPLE_DELAY_MS = 350;
@@ -79,21 +77,73 @@ function ringOpacity(progress: number) {
 
 type RippleStyle = CSSProperties & { "--ripple-size": string };
 
-/** The flashlight's current centre and radius in px (its CSS custom properties animate, so read them live). */
-function readLight(frame: HTMLElement, width: number, height: number): [number, number, number] {
-  const style = getComputedStyle(frame);
-  const toPx = (value: string, size: number) => {
-    const number = parseFloat(value);
-    if (Number.isNaN(number)) return size / 2;
-    return value.trim().endsWith("%") ? (number / 100) * size : number;
-  };
-  const radius = parseFloat(style.getPropertyValue("--light-r")) || 0;
-  return [toPx(style.getPropertyValue("--light-x"), width), toPx(style.getPropertyValue("--light-y"), height), radius];
+/** The water shader can draw a circle of colour; the hover flashlight is gone, so it never does. */
+const NO_LIGHT: [number, number, number] = [0, 0, 0];
+
+/**
+ * Draws the portrait (or any same-size version of it, such as its background-removed cutout) into a
+ * frame of `width` × `height` CSS px: cover-cropped, or on wide frames centred with its neutral edges
+ * mirrored out to the sides. The context must already be scaled to CSS px.
+ */
+export function drawPortraitPlacement(
+  context: CanvasRenderingContext2D,
+  source: HTMLImageElement,
+  width: number,
+  height: number,
+) {
+  const targetRatio = width / height;
+  if (targetRatio > 1) {
+    const sourceWidth = source.naturalWidth;
+    const sourceHeight = Math.min(source.naturalHeight, sourceWidth / 0.8);
+    const destinationWidth = height * (sourceWidth / sourceHeight);
+    const destinationX = (width - destinationWidth) / 2;
+    const destinationRight = destinationX + destinationWidth;
+    const backgroundStripWidth = Math.max(1, Math.round(sourceWidth * 0.1));
+
+    // Extend the portrait's neutral edge across the wide frame without stretching the subject.
+    context.save();
+    context.translate(destinationX, 0);
+    context.scale(-1, 1);
+    context.drawImage(source, 0, 0, backgroundStripWidth, sourceHeight, 0, 0, destinationX, height);
+    context.restore();
+
+    context.save();
+    context.translate(width, 0);
+    context.scale(-1, 1);
+    context.drawImage(
+      source,
+      sourceWidth - backgroundStripWidth,
+      0,
+      backgroundStripWidth,
+      sourceHeight,
+      0,
+      0,
+      width - destinationRight,
+      height,
+    );
+    context.restore();
+
+    context.drawImage(source, 0, 0, sourceWidth, sourceHeight, destinationX, 0, destinationWidth, height);
+  } else {
+    const sourceRatio = source.naturalWidth / source.naturalHeight;
+    let sourceX = 0;
+    let sourceWidth = source.naturalWidth;
+    let sourceHeight = source.naturalHeight;
+
+    if (sourceRatio > targetRatio) {
+      sourceWidth = source.naturalHeight * targetRatio;
+      sourceX = (source.naturalWidth - sourceWidth) / 2;
+    } else {
+      sourceHeight = source.naturalWidth / targetRatio;
+    }
+
+    context.drawImage(source, sourceX, 0, sourceWidth, sourceHeight, 0, 0, width, height);
+  }
 }
 
 /**
- * Greyscale portrait with a "colour flashlight": a soft circle of colour follows the pointer,
- * and a click, tap, Enter or Space drops a water-droplet ripple whose rings carry a band of
+ * Greyscale portrait (the hover "colour flashlight" was removed 2026-12-13; the Home liquid lens shows
+ * the photo in colour instead). A click, tap, Enter or Space drops a water-droplet ripple whose rings carry a band of
  * colour across the photo. Only the bands are in colour, so the photo is grey again once the
  * rings pass. On first view a ripple drops at the centre-right to hint that the photo responds.
  * By the user's decision (2026-12-06, extended to the load ripple 2026-12-07) the droplet plays
@@ -109,7 +159,6 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
   const waterCanvasRef = useRef<HTMLCanvasElement>(null);
   const waterRef = useRef<WaterRipple | null | undefined>(undefined);
   const ringBufferRef = useRef(new Float32Array(MAX_RINGS * 4));
-  const moveFrameRef = useRef(0);
   const waveFrameRef = useRef(0);
   const maskRef = useRef<{
     canvas: HTMLCanvasElement;
@@ -128,14 +177,6 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
   const hintId = useId();
   const ensureWaterRef = useRef<(() => void) | null>(null);
 
-  const setLight = useCallback((values: { x?: string; y?: string; r?: number }) => {
-    const frame = frameRef.current;
-    if (!frame) return;
-    if (values.x !== undefined) frame.style.setProperty("--light-x", values.x);
-    if (values.y !== undefined) frame.style.setProperty("--light-y", values.y);
-    if (values.r !== undefined) frame.style.setProperty("--light-r", `${values.r}px`);
-  }, []);
-
   const paintPortrait = useCallback(() => {
     const frame = frameRef.current;
     const image = imageRef.current;
@@ -146,7 +187,6 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
 
     const rect = frame.getBoundingClientRect();
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    const targetRatio = rect.width / rect.height;
 
     // Canvases are painted unfiltered: Safari ignores CanvasRenderingContext2D.filter, so the
     // greyscale and colour boost are applied with CSS filters on the canvas elements instead.
@@ -161,53 +201,7 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, rect.width, rect.height);
 
-      if (targetRatio > 1) {
-        const sourceWidth = sourceImage.naturalWidth;
-        const sourceHeight = Math.min(sourceImage.naturalHeight, sourceWidth / 0.8);
-        const destinationWidth = rect.height * (sourceWidth / sourceHeight);
-        const destinationX = (rect.width - destinationWidth) / 2;
-        const destinationRight = destinationX + destinationWidth;
-        const backgroundStripWidth = Math.max(1, Math.round(sourceWidth * 0.1));
-
-        // Extend the portrait's neutral edge across the wide frame without stretching the subject.
-        context.save();
-        context.translate(destinationX, 0);
-        context.scale(-1, 1);
-        context.drawImage(sourceImage, 0, 0, backgroundStripWidth, sourceHeight, 0, 0, destinationX, rect.height);
-        context.restore();
-
-        context.save();
-        context.translate(rect.width, 0);
-        context.scale(-1, 1);
-        context.drawImage(
-          sourceImage,
-          sourceWidth - backgroundStripWidth,
-          0,
-          backgroundStripWidth,
-          sourceHeight,
-          0,
-          0,
-          rect.width - destinationRight,
-          rect.height,
-        );
-        context.restore();
-
-        context.drawImage(sourceImage, 0, 0, sourceWidth, sourceHeight, destinationX, 0, destinationWidth, rect.height);
-      } else {
-        const sourceRatio = sourceImage.naturalWidth / sourceImage.naturalHeight;
-        let sourceX = 0;
-        let sourceWidth = sourceImage.naturalWidth;
-        let sourceHeight = sourceImage.naturalHeight;
-
-        if (sourceRatio > targetRatio) {
-          sourceWidth = sourceImage.naturalHeight * targetRatio;
-          sourceX = (sourceImage.naturalWidth - sourceWidth) / 2;
-        } else {
-          sourceHeight = sourceImage.naturalWidth / targetRatio;
-        }
-
-        context.drawImage(sourceImage, sourceX, 0, sourceWidth, sourceHeight, 0, 0, rect.width, rect.height);
-      }
+      drawPortraitPlacement(context, sourceImage, rect.width, rect.height);
     }
 
     paintLayer(colourCanvas);
@@ -227,6 +221,8 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
     }
 
     paintedRef.current = true;
+    // Tells the Home liquid lens the colour layer is (re)painted, so it can rebuild its texture.
+    frame.dataset.painted = String(Date.now());
     onPaintedRef.current?.();
     // Set the water up while the page is idle, so compiling its shader and uploading the photo never
     // land on the frame of a tap.
@@ -280,7 +276,7 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
       started = true;
       timers.push(
         window.setTimeout(() => {
-          if (frame.dataset.hovering === "true" || ripplesRef.current.length) return;
+          if (ripplesRef.current.length) return;
           const { width, height } = frame.getBoundingClientRect();
           dropRippleRef.current?.(width * INTRO_RIPPLE_POINT.x, height * INTRO_RIPPLE_POINT.y);
         }, INTRO_RIPPLE_DELAY_MS),
@@ -308,7 +304,6 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
 
   useEffect(
     () => () => {
-      window.cancelAnimationFrame(moveFrameRef.current);
       window.cancelAnimationFrame(waveFrameRef.current);
       waterRef.current?.destroy();
       waterRef.current = undefined;
@@ -442,7 +437,7 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
           }
         }
         water.setMask(mask.image.data, mask.image.width, mask.image.height);
-        water.draw(rings, count, readLight(frame, width, height));
+        water.draw(rings, count, NO_LIGHT);
         frame.dataset.water = "on";
         if (ringsMoving || anyColour) {
           waveFrameRef.current = window.requestAnimationFrame(tick);
@@ -479,11 +474,6 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
     waveFrameRef.current = window.requestAnimationFrame(tick);
   }, []);
 
-  function pointInFrame(event: PointerEvent<HTMLDivElement>) {
-    const bounds = event.currentTarget.getBoundingClientRect();
-    return { x: `${event.clientX - bounds.left}px`, y: `${event.clientY - bounds.top}px` };
-  }
-
   function dropRipple(x: number, y: number) {
     const id = ++rippleIdRef.current;
     const frame = frameRef.current;
@@ -507,26 +497,6 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
   useEffect(() => {
     dropRippleRef.current = dropRipple;
   });
-
-  function handlePointerEnter(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
-    const frame = event.currentTarget;
-    frame.dataset.hovering = "true";
-    setLight({ ...pointInFrame(event), r: HOVER_RADIUS });
-  }
-
-  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
-    const point = pointInFrame(event);
-    window.cancelAnimationFrame(moveFrameRef.current);
-    moveFrameRef.current = window.requestAnimationFrame(() => setLight(point));
-  }
-
-  function handlePointerLeave(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
-    delete event.currentTarget.dataset.hovering;
-    setLight({ r: 0 });
-  }
 
   function handleFrameKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== "Enter" && event.key !== " ") return;
@@ -561,9 +531,6 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
         aria-label={portrait.alt}
         aria-describedby={hintId}
         onKeyDown={handleFrameKeyDown}
-        onPointerEnter={handlePointerEnter}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
         onClick={handleFrameClick}
       >
         <Image
