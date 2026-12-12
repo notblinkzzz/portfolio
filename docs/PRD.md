@@ -13,8 +13,8 @@ The core journey is: understand Johanne's identity quickly, inspect the capstone
 - Responsive editorial layouts for mobile, tablet, laptop, and wide screens.
 - One real academic project only: Tourly Yours, a 2026 four-person capstone developed during 2025–2026 for capstone client Jazgot Tour Services. Source remains private because it is client-owned.
 - Repository-maintained content; no CMS, database, authentication, admin panel, or blog.
-- Two restrained tactile interactions—scratch-away portrait and the View CV liquid pour—plus a muted-color editorial project preview.
-- Visible email and verified social links; the contact form remains disabled until its delivery provider is configured.
+- Two restrained tactile interactions—the colour-flashlight portrait with its water-droplet ripple (replaced the scratch-away portrait on 2026-12-06) and the View CV liquid pour—plus the project preview carousel and product film.
+- Visible email (copy to clipboard, never `mailto:`) and verified social links; the contact form sends through Formspree (live and verified 2026-12-07) and stays disabled whenever no form ID is configured.
 - WCAG 2.2 AA-oriented semantics, contrast, keyboard support, focus visibility, and reduced motion.
 
 ## Page and content needs
@@ -42,4 +42,4 @@ Blog, CMS, database, authentication, admin tools, project filtering, audio, cust
 
 ## Missing materials and decisions
 
-Supplied and integrated: professional portrait, public CV PDF, email, LinkedIn/GitHub/Instagram profiles, the approved Tourly Yours narrative, ten approved interface screenshots (landing, sign in, three questionnaire steps, dashboard, two AI-itinerary setup steps, two generated-itinerary views; 2026-12-09), the project and research exhibit posters (published as supplied, including team and adviser names, by user decision 2026-12-09), a 25-second Tourly Yours walkthrough film (2026-12-09; shown silent with its audio stripped, so the audio exclusion stands), and eight certifications with certificate images and issuer logos. Pending: additional visual references, Formspree configuration, and any license proving Helvetica Neue web-embedding rights. Until supplied, the UI keeps explicit editorial pending states and omits unavailable actions.
+Supplied and integrated: professional portrait, public CV PDF, email, LinkedIn/GitHub/Instagram profiles, the approved Tourly Yours narrative, ten approved interface screenshots (landing, sign in, three questionnaire steps, dashboard, two AI-itinerary setup steps, two generated-itinerary views; 2026-12-09), the project and research exhibit posters (published as supplied, including team and adviser names, by user decision 2026-12-09), a 25-second Tourly Yours walkthrough film (2026-12-09; shown silent with its audio stripped, so the audio exclusion stands), and eight certifications with certificate images and issuer logos. Formspree is configured and verified (2026-12-07). Pending: additional visual references and any license proving Helvetica Neue web-embedding rights. Until supplied, the UI keeps explicit editorial pending states and omits unavailable actions.

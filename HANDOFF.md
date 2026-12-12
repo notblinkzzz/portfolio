@@ -1,6 +1,6 @@
 # Portfolio Handoff
 
-Last updated: 2026-12-07  
+Last updated: 2026-12-12  
 Workspace: `C:\VSCODE\Porfolio`
 
 Before changing the site, read `AGENTS.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, and `docs/MEMORY.md`. Also inspect the current files instead of relying only on this summary.
@@ -12,6 +12,22 @@ Build a polished, responsive portfolio for Johanne Jamieson Ventura that support
 The visual direction is a dark-first, full-bleed editorial portfolio inspired by the supplied Propagande references without copying their identity. It uses oversized typography, controlled grain, restrained interactions, semantic HTML, keyboard access, and reduced-motion support.
 
 ## Current state
+
+**Live and deployed.** https://jamieventura.vercel.app, built from `main` of https://github.com/notblinkzzz/portfolio (Vercel redeploys on every push). The latest commit is `5830feb` (2026-12-12). Bullets below are a dated log: where a later bullet or the "Latest changes" section contradicts an earlier one, the later one wins, and `docs/DESIGN.md` is the authoritative description of the current UI.
+
+### Latest changes (2026-12-10 to 2026-12-12)
+
+- **Case-study Screens (2026-12-10):** a Motion peek carousel of all ten screens (centre screen with dimmed neighbours, Previous/Next with "Start over" on the last screen, no autoplay), opening `GalleryViewer`. The viewer never scrolls. Phones drop the arrows and show wider peeks. The two exhibit posters moved inside Screens as a "From the exhibit" row.
+- **Case-study story block (2026-12-10):** the problem, how it works, challenges and outcome sections share one switchable block (`CaseStory.tsx`): tabs on desktop, a compact +/− accordion on phones that keeps the opened heading in view (also on iOS). Closed topics use `hidden="until-found"`.
+- **Tourly Yours copy (2026-12-10):** the story sections were rewritten and verified against the thesis codebase. The case-study Tech stack has 22 verified items in four rows ("Frontend & mobile", "Backend & APIs", "AI & maps", "Data, cloud & tools").
+- **Focus rings (2026-12-10):** `html[data-focus-source]` tracks the last input. Clicks and taps never draw a focus box; keyboard Tab still does, including inside the viewers.
+- **About key phrases (2026-12-10):** the hand-drawn underlines draw one at a time, and a page-colour strip uncovers them instead of a mask (Safari hid wrapped masked phrases).
+- **README (2026-12-10)** added, linking the live site.
+- **Credentials (2026-12-12):** certifications are a compact, unnumbered list with no count, logos or thumbnails. Each row has the title, issuer · date, the Certiport code and a "View ↗" pill that opens the certificate. Above 900px the heading and Certiport intro share the left column. "Expected graduation" is an unruled caption over its date.
+- **Copy email (2026-12-12, standing rule):** the address never changes. The copy icon morphs into a check and a small "Copied" tag fades in beside it (replaced the "Copied!" text swap). Contact dropped the "Email · click to copy" label; a muted copy icon after the address signals it.
+- **Full-screen first sections (2026-12-12):** Projects, Credentials and Contact now fill the first screen with a "Scroll to explore" cue, like Home and About. The user calls each page's first section the "hero". Sections after the hero use `clamp(66px, 9vw, 130px)` padding.
+- **/projects card (2026-12-12):** the desktop picker is "← 01/06 Landing →" (replacing the dots). Autoplay is every 3.2s, and the → arrow fills in time with it. On phones the card stacks (screenshot carousel without picker or pill, then facts, then "Read the case study →"). The CTA arrow is → (internal link).
+- **Analytics (2026-12-12):** `@vercel/analytics` `<Analytics />` renders beside Speed Insights in the root layout. Confirmed loading on the live site.
 
 - The project is a static-first Next.js 16.5 App Router site using React 19.3, strict TypeScript, Tailwind CSS 4, and custom global CSS.
 - Implemented routes: `/`, `/about`, `/projects`, `/projects/tourly-yours`, `/credentials`, and `/contact`.
@@ -47,7 +63,7 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
   - A meta row reads "© year · name · location" plus "Back to top" (an SVG arrow), above VENTURA. On phones its parts stack.
   - Label, statement, and email share one left edge.
 - **Email copy rule (2026-12-07, standing user decision):**
-  - Every email reference copies to the clipboard and briefly shows "Copied!" via `CopyEmailButton` (hero, footer, contact page). There are no `mailto:` links anywhere.
+  - Every email reference copies to the clipboard via `CopyEmailButton` (feedback changed 2026-12-12: see Latest changes) (hero, footer, contact page). There are no `mailto:` links anywhere.
   - The button keeps its width while "Copied!" shows; the hidden sizer span is `.copy-email-sizer`.
   - A test asserts there is no `a[href^="mailto:"]` on any route.
 - **Theme toggle (2026-12-07):** a bold SVG sun shows in dark mode and a solid moon in light mode (`SunIcon`/`MoonIcon` in `Icon.tsx`). They are chosen from `html[data-theme]`, so nothing flashes on load, and swap with a rotate/fade (instant under reduced motion). The icon sits close to the "THEME" label.
@@ -98,7 +114,7 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 - Footer headings `Currently`, `Explore`, and `Elsewhere` are intentionally crisp and texture-free; footer links retain a light texture. The Home "Stack", "Featured project" and "My role" labels and the closing "Start a conversation" button are crisp too, as are the menu overlay's "Based in" and "Currently" labels and About's "Background" and "Skills" labels, and the "View my capstone project" link at the end of About and Credentials (user request, 2026-12-07).
 - **Home closing band (2026-12-07, user decision):** the "Next step" label was removed, and the headline starts at the card's left edge (`.home-contact-band { grid-template-columns: minmax(0, 1fr) auto; }`). The user compared it with keeping the indented layout and chose this one.
 - **Light-mode grain and shadows (2026-12-09, user decisions):** dark mode's `.site-frame::after` grain overlay is unchanged; the user asked that it stay exactly as it was. Light mode hides it (`content: none`) and uses `--page-grain` (fine dark-speck SVG tile, rect opacity .13; dark sets it to `none`) as a background on `.site-frame` and `.site-header`, so media is never covered. Light mode also overrides `.project-preview-frame`, `.case-film-frame` and `.case-poster-frame` with a short shadow: the dark 64px-blur shadow was clipped into a grey box under the film's chapter rail.
-- **Case-study Tech stack and headings (2026-12-09, user decision):** `Project.technologies` is now `SkillGroup[]` (same 14 items in 4 groups) and renders with `TechStack variant="band"`, like Home. `.case-tech-list` was removed. `.case-section-head` is no longer `position: sticky`.
+- **Case-study Tech stack and headings (2026-12-09, user decision):** `Project.technologies` is now `SkillGroup[]` (4 groups; 22 items since 2026-12-10) and renders with `TechStack variant="band"`, like Home. `.case-tech-list` was removed. `.case-section-head` is no longer `position: sticky`.
 - **Case-study Results (2026-12-09, user decision):** the tiny `micro-label` became a `WordCascade` h2 in `.case-section-head`. `.case-results-band` uses the `.case-section` grid (heading left, figures right) with a 2-column ruled `dl`. The class name is kept so section indices in tests don't shift.
 - **Home film preview (2026-12-09, user decision):** the bottom-left chapter/pause pill was removed. `ProjectFilm` preview now renders a full-frame `.project-film-hit` button (click or tap to pause/play, with a centred `.project-film-flash` icon that clears on `animationend`) and a separate CTA `<Link>`, which is the only navigation. A persistent Play badge (`data-cue="play"`) shows under reduced motion or when autoplay is blocked.
 - **Marker underline (2026-12-09, user decision):** a hand-drawn CSS marker stroke draws under "useful" in the closing headline once its line reveals, and replays with it. The markup is in `src/app/page.tsx`, which passes a ReactNode line to `WordCascade`; the styles are the `.marker-*` rules in `globals.css`. Under reduced motion the stroke shows without the draw. On 2026-12-09 the line got its own gap (`.marker-word { margin-bottom: 0.2em }`) after the user said the stroke crowded the text on phones, and the dash became `1 2` with offset `1.5`, which removed the two dots that showed before the draw.
@@ -132,7 +148,7 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
   - The email stays on two lines, breaking before "@".
 - **Stack treatment (2026-12-07, user decision):** the home "What I build with" band and the About stack stay as wrapped groups on phones, so every skill is visible. Only the projects card's compact Stack row uses the sideways swipe strip.
 - **Header controls (2026-12-07, user decision):** at every size the theme switch is its own borderless 40px icon button (circle outline removed at the user's request), placed first (theme, Home, Menu), so it no longer sits between two links. The visible "Theme" word was dropped; the accessible name "Toggle color theme" stays. Home and Menu have at least 44×44 tap areas, 14px apart on phones.
-- **Credential logos on phones (2026-12-07, user decision):** at ≤480px the issuer chip shrinks to a 72×32 badge beside the title, instead of taking its own row. The certificate image still spans the full width below. Tablet and desktop keep the 96/112px chip.
+- **Credential logos on phones (2026-12-07; superseded 2026-12-12, logos removed):** at ≤480px the issuer chip shrinks to a 72×32 badge beside the title, instead of taking its own row. The certificate image still spans the full width below. Tablet and desktop keep the 96/112px chip.
 - **CV pour performance (2026-12-07):** same look and timing, less work per frame:
   - The drop and stream are one `<path>` built from circle arcs, replacing 142 circles (about 420 attribute writes per frame down to 1).
   - Drawing runs in Motion's frame loop (`frame.render`), after the tweens update.
@@ -188,8 +204,8 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 - **Mobile footer end (2026-12-07, user decision):** at ≤680px the © line and location (two lines) sit on the left of one row, with a round 44px ↑ "Back to top" button on the right (text visually hidden; still the link's name). The gap above the divider is tightened to 32px. Desktop is unchanged. Root metadata sets `formatDetection` (telephone, address and email off), because iOS was turning the footer name and location into dotted-underlined map links.
 - **Vercel Speed Insights (2026-12-07, user request):** `@vercel/speed-insights` is installed, and `<SpeedInsights />` is rendered at the end of `<body>` in `src/app/layout.tsx`. It collects anonymous Core Web Vitals on Vercel deployments only and does nothing in local dev.
 - **/contact form kept (2026-12-07, user decision):** the form stays as the alternative to the copy-email button, under the heading "Or send a message.". Its "Message" section label and the Name, Email and Message field labels are crisp.
-- **Formspree connected locally (2026-12-07):** form ID `xbgyjqzg` (public, not a secret) is in `.env.local`, which git ignores. One real test submission from local dev returned success; the user still needs to confirm it arrived in their inbox. When configured, the privacy note reads "Formspree processes your name, email, and message so I can reply." Tests never submit for real: the configured-form test mocks `formspree.io` (success, and a 500 error that falls back to the email); the unconfigured test skips while the ID is set. **Still to do at deploy:** set `NEXT_PUBLIC_FORMSPREE_FORM_ID=xbgyjqzg` in Vercel Production, then restrict the form to the production domain in Formspree. It goes live once the user creates a Formspree form (recipient: their own email) and supplies the form ID for `NEXT_PUBLIC_FORMSPREE_FORM_ID` in `.env.local` and, later, in Vercel. Verify with a real submission.
-- **/contact hero layout (2026-12-07, user decision, "one left edge"):** the headline no longer auto-centres (`margin: 0`). The headline, a small crisp label "Email · click to copy" (reads "tap to copy" under `hover: none`; it replaces the old "E:"), and the email stack on the page margin shared with the sections below. The email is smaller than the headline (`min(clamp(2rem, 4vw, 4.4rem), 100cqi / 18.6)`) and its underline matches the text width. The hero has less top padding (`clamp(48px, 7vw, 110px)`); `.not-found` is unchanged.
+- **Formspree connected locally (2026-12-07; production verified the same day, see Deployed):** form ID `xbgyjqzg` (public, not a secret) is in `.env.local`, which git ignores. One real test submission from local dev returned success; the user still needs to confirm it arrived in their inbox. When configured, the privacy note reads "Formspree processes your name, email, and message so I can reply." Tests never submit for real: the configured-form test mocks `formspree.io` (success, and a 500 error that falls back to the email); the unconfigured test skips while the ID is set. The Vercel variable is set and a live submission was verified.
+- **/contact hero layout (2026-12-07, user decision, "one left edge"; label replaced by a copy icon 2026-12-12):** the headline no longer auto-centres (`margin: 0`). The headline, a small crisp label "Email · click to copy" (reads "tap to copy" under `hover: none`; it replaces the old "E:"), and the email stack on the page margin shared with the sections below. The email is smaller than the headline (`min(clamp(2rem, 4vw, 4.4rem), 100cqi / 18.6)`) and its underline matches the text width. The hero has less top padding (`clamp(48px, 7vw, 110px)`); `.not-found` is unchanged.
 - **Closing CTA wording (2026-12-07, user decision):** the About and Credentials closing link reads "View my capstone project" (was "View the capstone project"); the carousel pill keeps its compact "View capstone project".
 - **Menu word size (2026-12-07, user decision):** "CREDENTIALS" overflowed the open menu on phones (and slightly at about 600 and 768px), causing sideways scroll. All five words now scale together so the longest fits: `.site-navigation` is an inline-size container with `overflow-x: clip`, and the word size is `min(<previous clamp>, (100cqi − 104px) / 7.3)` (mobile: `− 64px`). It's unchanged at 900px and wider; about 41px instead of 51px on a 393px phone.
 - **/credentials education + labels (2026-12-07, user decision):** degree and specialization merged into one ink-coloured lede, "Bachelor of Science in Information Technology, specializing in Web and Mobile Application." ("Application" singular as the user wrote it; `site.ts` `program` is now the full degree name). The Specialization fact is gone; Expected graduation is a single ruled label | value row (same pattern as the project card facts). "Education", "Certifications" (the "· 08" count removed), "Expected graduation", its date, and "Verification code" are crisp; `.cert-verify` drops the paragraph grain (a parent filter would blur the label) and the grain moves onto `.cert-code`.
@@ -202,7 +218,7 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
   - Labels and the CTA are crisp. At 900px and below the card is a single column with the preview last.
 - **Portrait load ripple (2026-12-07, user decision):** the first-view light pulse at the face was replaced by an automatic water ripple. It drops at the centre-right (72% / 50%) of the portrait about 350ms after the photo is painted and at least half in view, on every load. It plays under reduced motion too. It is skipped if the pointer is already on the photo or a ripple is running. On phones the portrait is below the fold, so the ripple plays when you scroll to it.
 - Verification after the home review (2026-12-06): lint, typecheck, Playwright 57 passed / 5 device-specific skips (62 total), and `npm run build` (12 static pages) all passed. Scripted screenshots at 1440×900, 1280×720 and Pixel 7, plus carousel frames on `/` and `/projects`, were checked.
-- `/credentials` now publishes eight verified certifications, newest first. Each row has a native-colour issuer logo on an off-white chip, the title, issuer, `<time>` date, and the Certiport verification code linking to verify.certiport.com. A certificate thumbnail opens the full image in a native `<dialog>` (`src/components/CertificationViewer.tsx`). Data lives in `src/content/site.ts`; assets were renamed to kebab-case under `public/assets/images/certifications/` and `.../logos/`.
+- `/credentials` (2026-12-06; list redesigned 2026-12-12, see Latest changes) publishes eight verified certifications, newest first. Each row has a native-colour issuer logo on an off-white chip, the title, issuer, `<time>` date, and the Certiport verification code linking to verify.certiport.com. A certificate thumbnail opens the full image in a native `<dialog>` (`src/components/CertificationViewer.tsx`). Data lives in `src/content/site.ts`; assets were renamed to kebab-case under `public/assets/images/certifications/` and `.../logos/`.
 - Contact copy is aimed at recruiters: the form heading reads "Or send a message." (two lines on desktop; was "Email works best." until 2026-12-07), and while the form is unconfigured the note says "The form is coming soon." (the contact email above it is a copy button, not a mailto link).
 - Copy pass and stack (2026-12-06):
   - All public copy is first person.
@@ -212,7 +228,6 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
   - Verification: lint, typecheck, Playwright 64 passed / 6 device-specific skips, and a production build.
 - Verification after the certifications change (2026-12-06): lint, typecheck, Playwright 48/48 (four new certification and dialog tests on both projects), and `npm run build` (12 static pages) all passed. Chromium screenshots were checked in dark and light themes at 1440px and on Pixel 7, with the dialog both open and closed.
 - The contact form is disabled ("The form is coming soon.") whenever no Formspree form ID is set; locally it is now configured (see the 2026-12-07 Formspree bullet).
-- No GitHub repository, production deployment, or external account change has been completed or claimed.
 
 ## Files involved
 
@@ -230,7 +245,10 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 - `src/app/page.tsx` — Home hero, featured Tourly Yours section, and contact prompt.
 - `src/app/globals.css` — design tokens, responsive layouts, grain, reveal animations, portrait/CV styles, footer treatment, and capstone-preview animation.
 - `src/components/ProjectPreview.tsx` — server-rendered carousel slides, slide labels, dots, and CTA.
-- `src/components/InteractiveProjectPreview.tsx` — Motion carousel (clickable dots, arrows, hover/touch autoplay, swipe, reduced-motion handling).
+- `src/components/InteractiveProjectPreview.tsx` — /projects Motion carousel ("← 01/06 Landing →" picker, timed arrow, 3.2s autoplay, swipe, reduced-motion handling).
+- `src/components/ProjectFilm.tsx` — product film (Home preview and case-study hero with chapters).
+- `src/components/GalleryViewer.tsx` and `src/components/CaseStory.tsx` — case-study Screens carousel/viewer and the switchable story block.
+- `src/components/CopyEmailButton.tsx`, `CvStrip.tsx`, `CvViewer.tsx`, `ScrollCue.tsx`, `PageIntro.tsx` — copy-email, CV row and pour, scroll cue, page intros.
 - `src/components/FlashlightPortrait.tsx` — greyscale portrait with a pointer-following colour light, water-droplet click ripple whose rings carry bands of colour, an automatic first-view ripple at the centre-right, and the photo itself as a focusable control.
 - `src/components/SiteHeader.tsx` and `src/components/SiteFooter.tsx` — navigation, menu, route context, and footer.
 - `src/content/projects.ts` and `src/content/site.ts` — authoritative public portfolio copy and links.
@@ -258,7 +276,11 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 - Added the layered slow-color preview animation and then enhanced it with a pointer-following spotlight and restrained depth.
 - Updated the planning documents at each approved design checkpoint.
 
-## Latest verification (2026-12-07)
+## Latest verification (2026-12-12)
+
+- Before commit `5830feb`: lint, typecheck, full Playwright suite (**198 passed, 18 skipped**, device-specific) and `npm run build` all passed. A secret scan of the diff found nothing.
+
+### Earlier (2026-12-07)
 
 - Lint and typecheck pass, and `npm run build` passes (12 static pages).
 - Full Playwright suite after the line-by-line reveal: **105 passed, 11 skipped** (device-specific), 0 failed, in two consecutive runs. The portrait-ripple pixel test is occasionally flaky, with or without the line reveal.
@@ -277,14 +299,15 @@ Resolved issues:
 
 Expected incomplete items:
 
-- Contact submission works locally (form ID supplied 2026-12-07); production needs the same variable in Vercel and a real submission check after deploy.
-- Production URL and Helvetica Neue embedding rights have not been supplied.
+- Helvetica Neue embedding rights have not been supplied; the site uses Archivo Black and Inter.
+- A real-iPhone check of the CV pour smoothness is still pending.
 - Tourly Yours has no public demo, and its client-owned source repository must remain private.
 
 ## Next step
 
-1. Formspree form ID supplied (2026-12-07). At deploy, add it to Vercel and restrict the form to the production domain.
-2. Publishing, GitHub repository creation, deployment, and external account changes still require explicit authorization and direct verification.
+1. Ask the user which hobbies to include in an "Outside of code" section on About (open since 2026-12-06).
+2. Formspree domain restriction is not available on the free plan; spam protection is Formshield plus the honeypot. Nothing further to do unless the plan changes.
+3. Commits follow conventional-commit messages (`feat:`, `fix:`, `chore:`, `docs:`), carry no Claude co-author line, and are pushed to `main` only when the user asks. Leave the user's `next dev` on :3000 running.
 
 Suggested opening instruction for the next conversation:
 
