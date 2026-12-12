@@ -1607,7 +1607,7 @@ test("dashboard slide uses the short Dashboard label", async ({ page }) => {
   await expect(controls.locator(".project-preview-count")).toHaveText("04/ of 06");
 });
 
-test("touch devices autoplay the preview carousel while it is in view", async ({ page, isMobile }) => {
+test("the stacked preview card hides its picker and does not autoplay (WCAG 2.2.2)", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Covered for desktop by the in-view autoplay test.");
   await page.goto("/projects");
   const preview = page.getByRole("link", { name: /View the full Tourly Yours capstone project/ });
@@ -1615,7 +1615,11 @@ test("touch devices autoplay the preview carousel while it is in view", async ({
     document.documentElement.style.scrollBehavior = "auto";
     element.scrollIntoView({ block: "center" });
   });
-  await expect.poll(() => currentScreen(page), { timeout: 9000 }).not.toBe("Landing");
+  await expect(page.locator(".project-card .project-preview-controls")).toBeHidden();
+  await expect(page.locator(".project-card .project-preview-stage")).toHaveAttribute("data-playing", "false");
+  // Longer than two autoplay intervals: the screen must not change on its own.
+  await page.waitForTimeout(7000);
+  expect(await currentScreen(page)).toBe("Landing");
 });
 
 test("footer reveals at the end of the page (closing VENTURA word removed for now)", async ({ page }) => {

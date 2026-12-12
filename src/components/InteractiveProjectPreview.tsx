@@ -47,6 +47,9 @@ const slideTransition = { x: { type: "tween", duration: 0.6, ease: [0.32, 0.72, 
  * - The image and CTA are one link to the capstone project page.
  * - Previous/Next arrow buttons (and Left/Right keys on them) switch screens; they wrap around.
  * - Autoplays every 3.2s whenever the card is mostly in view (all devices), pausing while hovered.
+ *   It autoplays only while the Previous/Next controls are shown: where a layout hides them (the stacked
+ *   /projects card, <=900px), nothing could pause or step it, so it stays put and only swipes
+ *   (WCAG 2.2.2 Pause, Stop, Hide).
  *   The Next arrow fills over the interval while playing and nudges on each change (user decision, 2026-12-12).
  * - Any manual choice stops autoplay until the card leaves the viewport. Touch can swipe.
  * - Screens change with a swipe-style slide. By the user's decision (2026-12-06) the slide
@@ -59,7 +62,9 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
   const [inView, setInView] = useState(false);
   const [manual, setManual] = useState(false);
   const [coarse, setCoarse] = useState(false);
+  const [controlsShown, setControlsShown] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
   const draggedRef = useRef(false);
   const count = slides.length;
 
@@ -82,6 +87,20 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
     return () => query.removeEventListener("change", update);
   }, []);
 
+  // Whether CSS shows the Previous/Next controls in the current layout. A hidden element has no
+  // client rects; the stage resizes whenever the layout crosses a breakpoint, so re-check then.
+  useEffect(() => {
+    const stage = stageRef.current;
+    const controls = controlsRef.current;
+    if (!stage || !controls) return;
+    const update = () => setControlsShown(controls.getClientRects().length > 0);
+    update();
+    if (!("ResizeObserver" in window)) return;
+    const observer = new ResizeObserver(update);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [count]);
+
   // Autoplay only while the card is mostly visible, on every device.
   useEffect(() => {
     const stage = stageRef.current;
@@ -100,7 +119,7 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
     return () => observer.disconnect();
   }, [count]);
 
-  const playing = count > 1 && inView && !manual && !hovering;
+  const playing = count > 1 && controlsShown && inView && !manual && !hovering;
 
   useEffect(() => {
     if (!playing) return;
@@ -206,7 +225,7 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
           </Link>
 
           {count > 1 ? (
-            <div className="project-preview-controls" role="group" aria-label="Choose a screen to preview">
+            <div ref={controlsRef} className="project-preview-controls" role="group" aria-label="Choose a screen to preview">
               <button
                 type="button"
                 className="project-preview-step"

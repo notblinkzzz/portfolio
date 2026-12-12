@@ -1745,8 +1745,8 @@ html[data-reveal-ready] .key-phrase:not(:has(.reveal-lw[data-line="out"])) {
     padding-block: clamp(66px, 9vw, 130px);
   }
 
-  /* Stacked (user decision, 2026-12-12): title and summary, then the screenshot (still a link, still
-     autoplaying and swipeable, but with no picker or "View project" pill), then the ruled facts, then the
+  /* Stacked (user decision, 2026-12-12): title and summary, then the screenshot (still a link and swipeable, but with no
+     picker or "View project" pill; with no picker it does not autoplay, since nothing could pause it), then the ruled facts, then the
      "Read the case study" link. The copy wrapper dissolves so its children can
      sit around the screenshot; each keeps its own margins. */
   .project-card {
