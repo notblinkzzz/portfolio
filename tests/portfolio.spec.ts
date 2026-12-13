@@ -2700,7 +2700,7 @@ test("projects hero: a liquid blob over the real heading, skipped under reduced 
   await reduced.close();
 });
 
-test("home hero: a small liquid lens shows the hero in the opposite theme, skipped under reduced motion", async ({ page, browser }) => {
+test("home hero: a liquid lens drifts over the hero text in the opposite theme, skipped under reduced motion", async ({ page, browser }) => {
   await page.goto("/");
   const lens = page.locator(".home-hero .liquid-lens");
   await expect(lens).toHaveAttribute("aria-hidden", "true");
@@ -2709,6 +2709,8 @@ test("home hero: a small liquid lens shows the hero in the opposite theme, skipp
   if (webgl2) {
     await expect(lens.locator("canvas")).toHaveCount(1);
     await expect(lens).toHaveAttribute("data-ready", "true", { timeout: 8000 });
+    // It wanders on its own over the text; it never follows the cursor.
+    await expect(lens).toHaveAttribute("data-motion", "drift");
     await expect(lens).toHaveAttribute("data-texture-built", /\d+/);
     // The person is cut out with the supplied background-removed portrait (not the automatic fallback).
     await expect(lens).toHaveAttribute("data-cutout", "supplied", { timeout: 8000 });

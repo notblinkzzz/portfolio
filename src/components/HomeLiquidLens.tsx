@@ -10,12 +10,15 @@ import { drawOppositeTheme, oppositeColourMapper } from "@/components/liquid/the
 /** Reveal settle time: the slowest word transition (lineReveal: 500ms plus stagger). */
 const SETTLE_MS = 1300;
 
+/** The lens's radius for the hero's size: 9% of its short side, 80–130px. */
+const lensRadius = (width: number, height: number) => Math.min(130, Math.max(80, Math.min(width, height) * 0.09));
+
 /**
- * Home hero: a small blob of liquid follows the cursor (shared physics: liquidBlob). Inside it the hero
- * shows in the opposite theme (light mode on the dark page, dark mode on the light one) and the portrait
- * shows in full colour. It shrinks away when the pointer leaves the hero; on phones it drifts over the
- * name and a tap pulls it to the finger. The opposite-theme picture is painted once into a texture
- * (rebuilt on resize, theme change and settled reveals), so each frame only moves the drops. Skipped
+ * Home hero: a blob of liquid wanders slowly over the hero text on its own (shared physics: liquidBlob,
+ * "drift"; it ignores the cursor and taps, by user decision 2026-12-13). Inside it the hero shows in the
+ * opposite theme (light mode on the dark page, dark mode on the light one). The opposite-theme picture
+ * is painted once into a texture (rebuilt on resize, theme change and settled reveals), so each frame
+ * only moves the drops. Skipped
  * under reduced motion and where WebGL2 is missing.
  */
 interface HomeLiquidLensProps {
@@ -57,6 +60,8 @@ function start(host: HTMLDivElement, hero: HTMLElement, name: HTMLElement, cutou
     return null;
   }
   liquid.setRefraction(3);
+  const copy = hero.querySelector<HTMLElement>(".hero-copy");
+  host.dataset.motion = "drift";
   let settleTimer = 0;
   let textureReady = false;
   const disposers: (() => void)[] = [];
@@ -78,14 +83,23 @@ function start(host: HTMLDivElement, hero: HTMLElement, name: HTMLElement, cutou
     host,
     hero,
     liquid,
-    radius: (width, height) => Math.min(70, Math.max(45, Math.min(width, height) * 0.05)),
+    radius: lensRadius,
+    // The hero text block (name, intro, links). Its top-left is the start of the name, where the blob first
+    // appears; the right side is pulled in by the blob's size so it never wanders onto the portrait.
     restBox: () => {
       const hostRect = host.getBoundingClientRect();
-      const rect = name.getBoundingClientRect();
-      return { x: rect.left - hostRect.left, y: rect.top - hostRect.top, width: rect.width, height: rect.height };
+      const rect = (copy ?? name).getBoundingClientRect();
+      const radius = lensRadius(hostRect.width, hostRect.height);
+      return {
+        x: rect.left - hostRect.left,
+        y: rect.top - hostRect.top,
+        width: Math.max(1, rect.width - radius * 1.2),
+        height: Math.max(1, rect.height - radius * 0.6),
+      };
     },
     entrance: "grow",
-    idle: "hide",
+    idle: "rest",
+    follow: "drift",
     onResize: () => {
       if (textureReady) scheduleTexture(150);
     },
@@ -212,5 +226,6 @@ function start(host: HTMLDivElement, hero: HTMLElement, name: HTMLElement, cutou
     canvas.remove();
     delete host.dataset.textureBuilt;
     delete host.dataset.cutout;
+    delete host.dataset.motion;
   };
 }

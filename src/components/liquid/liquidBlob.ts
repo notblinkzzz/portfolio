@@ -33,6 +33,11 @@ export interface LiquidBlobOptions {
   idle: "rest" | "hide";
   /** Called after the host changes size (e.g. to rebuild a texture). */
   onResize?: () => void;
+  /**
+   * "pointer" (default): the mouse leads it and a tap pulls it on touch. "drift": it ignores the pointer
+   * and wanders slowly over the rest box on its own, on every device.
+   */
+  follow?: "pointer" | "drift";
 }
 
 
@@ -45,6 +50,9 @@ export interface LiquidBlobOptions {
  */
 export function startLiquidBlob(options: LiquidBlobOptions) {
   const { host, hero, liquid, radius: radiusFor, restBox, entrance, idle } = options;
+  const drift = options.follow === "drift";
+  /** When the drift's clock started (the blob's first appearance). */
+  let driftOrigin = 0;
   const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
   let width = 1;
   let height = 1;
@@ -87,11 +95,20 @@ export function startLiquidBlob(options: LiquidBlobOptions) {
 
   /** Whether the blob should be showing now. */
   function wanted() {
-    return idle === "rest" || !fine.matches || pointer !== null;
+    return drift || idle === "rest" || !fine.matches || pointer !== null;
   }
 
   function target(time: number) {
     const box = restBox();
+    if (drift) {
+      // A slow Lissajous wander across the whole box; the offset rates keep the path from visibly repeating.
+      // Its clock starts when the blob appears, at the box's top-left corner (sin(-π/2) = -1).
+      const t = (time - driftOrigin) / 1000;
+      return {
+        x: box.x + box.width * (0.5 + 0.45 * Math.sin(t * 0.21 - Math.PI / 2)),
+        y: box.y + box.height * (0.5 + 0.45 * Math.sin(t * 0.29 - Math.PI / 2)),
+      };
+    }
     if (pointer) return pointer;
     if (tap && time < tap.until) return tap;
     if (fine.matches) return { x: box.x + box.width * 0.42, y: box.y + box.height * 0.42 };
@@ -198,14 +215,16 @@ export function startLiquidBlob(options: LiquidBlobOptions) {
   const onDown = (event: PointerEvent) => {
     if (event.pointerType === "touch") tap = { ...local(event), until: performance.now() + TAP_HOLD_MS };
   };
-  hero.addEventListener("pointermove", onMove, { passive: true });
-  hero.addEventListener("pointerleave", onLeave);
-  hero.addEventListener("pointerdown", onDown, { passive: true });
-  disposers.push(() => {
-    hero.removeEventListener("pointermove", onMove);
-    hero.removeEventListener("pointerleave", onLeave);
-    hero.removeEventListener("pointerdown", onDown);
-  });
+  if (!drift) {
+    hero.addEventListener("pointermove", onMove, { passive: true });
+    hero.addEventListener("pointerleave", onLeave);
+    hero.addEventListener("pointerdown", onDown, { passive: true });
+    disposers.push(() => {
+      hero.removeEventListener("pointermove", onMove);
+      hero.removeEventListener("pointerleave", onLeave);
+      hero.removeEventListener("pointerdown", onDown);
+    });
+  }
 
   return {
     /** Starts the blob (call once its texture is ready). */
@@ -216,6 +235,11 @@ export function startLiquidBlob(options: LiquidBlobOptions) {
         const x = box.x + box.width * 0.42;
         place(x, -radius * 2.5);
         lead.vy = 900;
+      } else if (drift) {
+        // Grow where the wander starts (the box's top-left: the start of the name), then set off from there.
+        driftOrigin = performance.now();
+        const start = target(driftOrigin);
+        place(start.x, start.y);
       } else {
         place(box.x + box.width * 0.45, box.y + box.height * 0.45);
       }
