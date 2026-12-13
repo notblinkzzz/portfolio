@@ -5610,6 +5610,116 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   }
 }
 
+/* ── About hero gravity hold (GravityHold, user decisions 2026-12-14): press and hold anywhere in the
+   hero and its letters spiral into a charging black hole; letting go throws them across the hero, and
+   they glide home after about 2.5s. While it runs the real text is hidden and the letters are drawn on
+   the canvas. The tooltip is always in view in the hero (clipped to it, never over the header). ── */
+:root {
+  --gravity-charge: 3500ms;
+  --gravity-return: 2500ms;
+}
+
+.gravity-layer {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gravity-canvas {
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+
+.page-intro[data-gravity] .gravity-canvas {
+  display: block;
+}
+
+/* The liquid letters (GooText) draw over the crisp letter canvas while they're gooey. */
+.gravity-goo {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+
+.page-intro[data-gravity] .gravity-layer[data-goo] .gravity-goo {
+  display: block;
+}
+
+.page-intro[data-gravity] .gravity-layer[data-goo] .gravity-canvas {
+  visibility: hidden;
+}
+
+.page-intro[data-gravity] > :not(.gravity-layer) {
+  opacity: 0;
+}
+
+.page-intro[data-gravity] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.page-intro:has(> .gravity-layer[data-ready]) {
+  cursor: grab;
+}
+
+.page-intro[data-gravity]:has(> .gravity-layer:is([data-phase="charging"], [data-phase="full"])) {
+  cursor: grabbing;
+}
+
+.gravity-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--canvas) 82%, transparent);
+  color: var(--ink);
+  text-transform: uppercase;
+  white-space: nowrap;
+  font-size: 0.64rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  opacity: 0;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+}
+
+/* Shows once the hero has revealed (the layer is ready); follows a mouse without lag. */
+.gravity-layer[data-ready] .gravity-tip {
+  opacity: 1;
+  transition-delay: 0s, 900ms;
+}
+
+.gravity-layer[data-follow] .gravity-tip,
+.gravity-layer:is([data-phase="charging"], [data-phase="full"]) .gravity-tip {
+  transition: opacity 200ms ease;
+}
+
+.gravity-layer[data-phase="full"] .gravity-tip {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--canvas);
+}
+
+.gravity-layer[data-ready]:is([data-phase="burst"], [data-phase="returning"]) .gravity-tip {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gravity-layer {
+    display: none;
+  }
+}
+
 /* ── Credentials hero rain (HeroRain): white streaks and rising water, blended with difference so
    whatever they overlap flips (white text turns black, the page turns white; reversed in light). ── */
 .hero-rain {

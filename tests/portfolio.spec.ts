@@ -2974,3 +2974,77 @@ test("the Home intro is skipped under reduced motion and when landing on another
   await expect(otherPage.locator(".intro-water")).toBeHidden();
   await other.close();
 });
+
+const gravityReady = (page: Page) =>
+  page.waitForFunction(
+    () => document.querySelector<HTMLElement>(".gravity-layer")?.dataset.ready && !document.querySelector('.page-intro .reveal-lw[data-line="out"]'),
+    null,
+    { timeout: 15000 },
+  );
+
+test("About hero: holding pulls the letters into a charge, letting go bursts them, and they come home", async ({ page }) => {
+  await page.goto("/about");
+  await gravityReady(page);
+  const hero = page.locator(".page-intro");
+  const tip = page.locator(".gravity-tip");
+  // The tooltip is in view in the hero (not over the header) before any hover.
+  await expect(tip).toHaveText("Hold");
+  await expect.poll(() => tip.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
+  const tipBox = (await tip.boundingBox())!;
+  const heroBox = (await hero.boundingBox())!;
+  const headerBox = (await page.locator(".site-header").boundingBox())!;
+  expect(tipBox.y).toBeGreaterThanOrEqual(heroBox.y);
+  expect(tipBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height);
+
+  // A plain click changes nothing: the effect only starts after a brief, still hold.
+  await page.mouse.click(heroBox.x + heroBox.width * 0.6, heroBox.y + heroBox.height * 0.45);
+  await page.waitForTimeout(400);
+  await expect(hero).not.toHaveAttribute("data-gravity", /.*/);
+  expect(await page.locator(".page-intro h1").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+
+  await page.mouse.move(heroBox.x + heroBox.width * 0.6, heroBox.y + heroBox.height * 0.45);
+  await page.mouse.down();
+  await expect(hero).toHaveAttribute("data-gravity", "active");
+  await expect(tip).toHaveText(/^Hold \d+%$/);
+  // The real text hides while the canvas draws the letters.
+  expect(await page.locator(".page-intro h1").evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+  await expect(tip).toHaveText("Release", { timeout: 6000 });
+  // Liquid at full charge wherever WebGL2 runs.
+  if (await page.evaluate(() => Boolean(document.createElement("canvas").getContext("webgl2")))) {
+    await expect(page.locator(".gravity-layer")).toHaveAttribute("data-goo", "on");
+  }
+  await page.mouse.up();
+  await expect(page.locator(".gravity-layer")).toHaveAttribute("data-phase", /burst|returning/);
+  // Pressing again mid-scatter gathers the letters and charges again, then they still come home.
+  await page.mouse.down();
+  await expect(page.locator(".gravity-layer")).toHaveAttribute("data-phase", /charging|full/);
+  await page.waitForTimeout(800);
+  await page.mouse.up();
+  await expect(page.locator(".gravity-layer")).toHaveAttribute("data-phase", /burst|returning/);
+  await expect(hero).not.toHaveAttribute("data-gravity", /.*/, { timeout: 6000 });
+  expect(await page.locator(".page-intro h1").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  await expect(page.locator(".gravity-layer")).not.toHaveAttribute("data-goo", /.*/);
+  // Between uses the canvas costs nothing.
+  expect(await page.locator(".gravity-canvas").evaluate((el: HTMLCanvasElement) => el.width * el.height)).toBe(1);
+});
+
+test("About hero: links in the gravity hero still work, and reduced motion turns the effect off", async ({ page, browser }) => {
+  await page.goto("/about");
+  await gravityReady(page);
+  await page.locator(".page-intro-facts a[href='/credentials']").click();
+  await expect(page).toHaveURL(/\/credentials$/);
+  await expect(page.locator(".page-intro[data-gravity]")).toHaveCount(0);
+
+  const reduced = await browser.newContext({ reducedMotion: "reduce" });
+  const reducedPage = await reduced.newPage();
+  await reducedPage.goto("/about");
+  await reducedPage.waitForTimeout(1500);
+  await expect(reducedPage.locator(".gravity-layer")).toBeHidden();
+  const box = (await reducedPage.locator(".page-intro").boundingBox())!;
+  await reducedPage.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await reducedPage.mouse.down();
+  await reducedPage.waitForTimeout(400);
+  await expect(reducedPage.locator(".page-intro")).not.toHaveAttribute("data-gravity", /.*/);
+  await reducedPage.mouse.up();
+  await reduced.close();
+});

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { CvStrip } from "@/components/CvStrip";
+import { GravityHold } from "@/components/GravityHold";
 import { PageIntro, type PageIntroFact } from "@/components/PageIntro";
 import { TechStack } from "@/components/TechStack";
 import { WordCascade } from "@/components/WordCascade";
@@ -56,7 +57,9 @@ export default function AboutPage() {
           </>
         }
         facts={facts}
-      />
+      >
+        <GravityHold />
+      </PageIntro>
 
       <section id="background" className="about-grid section-rule" aria-labelledby="background-title">
         <div>
