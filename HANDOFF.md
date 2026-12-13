@@ -19,6 +19,8 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 
 - **Why:** the user found the site jittery in desktop Chrome (they switched browsers to get it smooth) and the CV pour jittery on phones, and asked for a bolder /projects hero like a cursor-following liquid wordmark. Smoothness on every device is their stated priority.
 - **Text grain:** the live SVG grain filters (`#text-grain-strong/medium` in `layout.tsx`) are gone. Chrome re-rendered them on the CPU as the line reveal changed text, so scrolling dropped frames. Every device now uses the static speckle mask that phones already had (`--grain-mask` in `:root`). At the user's request, desktop display headings get their rough edges back, rougher (`#text-rough`). The filter sits on each revealing word (never the heading around them), so the edges show instantly and are never re-filtered while moving.
+- **Home closing shimmer wall (user decisions, 2026-12-13):** "Got something worth building?" repeated in four static rows with one slow sweeping light; one word per row lights and stays lit, stepping down the rows to read "Got something worth building?" with one grey sentence before "Let's talk →" at the end of the last row; the whole block links to Contact (`ShimmerWall`, `.home-closing` / `.shimmer-*` in `globals.css`). It replaced the "Let's build something useful together." card and its marker underline.
+- **Footer curtain reveal (user decisions):** the content slides up off a sticky footer (like summoner.studio). The footer is in the other theme's colours, compact, same content (a wavy top was tried and set aside for now) (`SiteFooter`, `FooterReveal`, `globals.css`).
 - **Credentials hero rain (user decisions):** diagonal rain over the hero with water rising to 30%, then the rain stops; the water keeps a gentle swell (no scroll reaction). Blended with `difference`, so text it overlaps flips white↔black (`HeroRain`, `liquid/RainCanvas.ts`). Off under reduced motion.
 - **Home hero lens (user decisions):** a small liquid blob follows the cursor over the Home hero and shows it in the opposite theme; over the photo the wall turns plain white/black and the person (cut out with the supplied `no-background-portrait.png`) shows in colour (`HomeLiquidLens`, `liquidBlob.ts`, `themeNegative.ts`, `portraitMatte.ts`). It drifts on phones and is off under reduced motion. The portrait's hover flashlight is removed.
 - **Portrait ripple:** real water where WebGL2 exists (`WaterRipple.ts`): one slow wave (3.8s, was three rings) refracts the photo with a soft glint; a CSS ring is the fallback. Same colour band and flashlight.
@@ -253,7 +255,7 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 
 ### Main implementation
 
-- `src/app/page.tsx` — Home hero, featured Tourly Yours section, and contact prompt.
+- `src/app/page.tsx` — Home hero, featured Tourly Yours section, and the closing shimmer wall (`ShimmerWall`).
 - `src/app/globals.css` — design tokens, responsive layouts, grain, reveal animations, portrait/CV styles, footer treatment, and capstone-preview animation.
 - `src/components/ProjectPreview.tsx` — server-rendered carousel slides, slide labels, dots, and CTA.
 - `src/components/InteractiveProjectPreview.tsx` — /projects Motion carousel ("← 01/06 Landing →" picker, timed arrow, 3.2s autoplay, swipe, reduced-motion handling).

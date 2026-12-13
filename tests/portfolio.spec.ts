@@ -307,9 +307,8 @@ test("icons, the email and underlines reveal with their line", async ({ page }) 
   const contactIcon = page.locator(".text-link", { hasText: "Contact me" }).locator("svg.icon");
   await expect(contactIcon).toHaveClass(/reveal-unit/);
   await expect(contactIcon).toHaveAttribute("data-line", "in");
-  // "Start a conversation" is a pill: left alone by user decision.
-  const pillIcon = page.locator(".button", { hasText: "Start a conversation" }).locator("svg.icon");
-  await expect(pillIcon).not.toHaveAttribute("data-line", /.*/);
+  // The closing shimmer wall is left out of the line reveal (its lit copy must match the grey rows).
+  await expect(page.locator(".shimmer-wall .reveal-lw")).toHaveCount(0);
 
   await page.goto("/about");
   await expect(page.locator("html")).toHaveAttribute("data-reveal-ready", "true");
@@ -320,7 +319,8 @@ test("icons, the email and underlines reveal with their line", async ({ page }) 
   const footerEmail = page.locator(".site-footer [data-line-unit]").first();
   await expect(downloadIcon).toHaveAttribute("data-line", "out");
   await expect(download).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
-  await expect(footerEmail).toHaveAttribute("data-line", "out");
+  // The curtain-reveal footer is kept out of the line reveal (it's uncovered in place instead).
+  await expect(footerEmail).not.toHaveAttribute("data-line", /.*/);
   await page.locator(".cv-strip").evaluate((element) => element.scrollIntoView({ block: "center" }));
   await expect(downloadIcon).toHaveAttribute("data-line", "in");
   await expect(arrow).toHaveAttribute("data-line", "in");
@@ -330,8 +330,8 @@ test("icons, the email and underlines reveal with their line", async ({ page }) 
     .not.toBe("rgba(0, 0, 0, 0)");
 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect(footerEmail).toHaveAttribute("data-line", "in");
-  await expect(page.locator(".site-footer .footer-top")).toHaveAttribute("data-line", "in");
+  await expect(footerEmail).toBeVisible();
+  await expect(page.locator(".site-footer .footer-top")).toBeVisible();
 });
 
 test("the Contact email fades in after its label when navigating there", async ({ page, isMobile }) => {
@@ -1638,6 +1638,44 @@ test("footer reveals at the end of the page (closing VENTURA word removed for no
   await expect(page.locator(".footer-word")).toHaveCount(0);
 });
 
+test("footer: curtain reveal in the other theme's colours", async ({ page }) => {
+  await page.goto("/credentials");
+  const footer = page.locator(".site-footer");
+  // The content is an opaque layer above the footer, which sticks to the bottom underneath.
+  await expect(page.locator("main")).toHaveCSS("z-index", "1");
+  await expect(footer).toHaveAttribute("data-reveal", "on");
+  await expect(footer).toHaveCSS("position", "sticky");
+  await expect(footer).toHaveAttribute("data-line-reveal", "off");
+
+  // Inverted: the footer wears the other theme in both themes.
+  const colours = () =>
+    page.evaluate(() => ({
+      page: getComputedStyle(document.querySelector("main")!).backgroundColor,
+      footer: getComputedStyle(document.querySelector(".site-footer")!).backgroundColor,
+    }));
+  const dark = await colours();
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
+  const light = await colours();
+  expect(dark.footer).toBe(light.page);
+  expect(light.footer).toBe(dark.page);
+
+  // At the end of the page the footer's links are on top and usable.
+  await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = "auto";
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  });
+  const link = footer.getByRole("link", { name: "Credentials" });
+  const box = await link.boundingBox();
+  expect(box).not.toBeNull();
+  if (box) {
+    const hit = await page.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest("a")?.getAttribute("href") ?? "",
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    );
+    expect(hit).toBe("/credentials");
+  }
+});
+
 test("phone hero kicker is one left-aligned line above the name", async ({ page }) => {
   const viewport = page.viewportSize();
   for (const width of [320, 390]) {
@@ -1690,56 +1728,70 @@ for (const width of [1280, 1440]) {
   });
 }
 
-test("closing card headline fits on mobile", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "Mobile layout check.");
-  await page.goto("/");
-  const heading = page.locator(".home-contact-band h2");
-  await heading.scrollIntoViewIfNeeded();
-  const overflow = await heading.evaluate((element) => element.scrollWidth - element.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(1);
-  const band = await page.locator(".home-contact-band").boundingBox();
-  const words = await heading.locator(".reveal-lw").evaluateAll((elements) =>
-    Math.max(...elements.map((element) => element.getBoundingClientRect().right)),
-  );
-  expect(band).not.toBeNull();
-  if (band) expect(words).toBeLessThanOrEqual(band.x + band.width);
-});
-
-test("a marker underline draws under 'useful' once the closing headline reveals", async ({ page }) => {
+test("Home closes with a shimmering 'Got something worth building?' wall", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
-  const heading = page.locator(".home-contact-band h2");
-  const stroke = page.locator(".home-contact-band .marker-stroke");
-  const pass = page.locator(".home-contact-band .marker-pass-1");
-  await expect(heading).toHaveAccessibleName("Let's build something useful together.");
-  await expect(stroke).toHaveAttribute("aria-hidden", "true");
-  // Nothing is painted before the draw (no round-cap dots at the path ends).
-  await expect.poll(() => pass.evaluate((element) => parseFloat(getComputedStyle(element).strokeDashoffset))).toBe(1.5);
-  await heading.scrollIntoViewIfNeeded();
-  await expect.poll(() => pass.evaluate((element) => parseFloat(getComputedStyle(element).strokeDashoffset))).toBe(0);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-  // The "useful" line has its own gap: the stroke sits below the word and above the next line.
-  const gap = await page.evaluate(() => {
-    const word = document.querySelector(".marker-word .reveal-lw")!.getBoundingClientRect();
-    const svg = document.querySelector(".marker-stroke")!.getBoundingClientRect();
-    const fontSize = parseFloat(getComputedStyle(document.querySelector(".home-contact-band h2")!).fontSize);
-    const next = [...document.querySelectorAll(".home-contact-band h2 .reveal-lw")]
-      .map((element) => element.getBoundingClientRect())
-      .find((rect) => rect.top > word.top + 5)!;
-    return { below: (svg.top - word.top) / fontSize, room: (next.top - word.top) / fontSize };
-  });
-  expect(gap.room).toBeGreaterThan(1.0);
-  expect(gap.below).toBeGreaterThan(0.8);
+  const wall = page.locator(".shimmer-wall");
+  await expect(wall).toHaveAttribute("href", "/contact");
+  await expect(wall).toHaveAccessibleName("Got something worth building? Let's talk");
+  // The visible action sits inside the wall; there is no separate arrow button.
+  // "Let's talk" closes the last row at the right.
+  await expect(wall.locator(".shimmer-text > .shimmer-rows > .shimmer-row").last().locator(".shimmer-cta")).toHaveText(/Let's talk/);
+  await expect(wall.locator(".shimmer-arrow")).toHaveCount(0);
+  await expect(wall.locator(".shimmer-text")).toHaveAttribute("aria-hidden", "true");
+  await expect(wall.locator(".shimmer-text > .shimmer-rows .shimmer-row")).toHaveCount(4);
+  // The old panel is gone: no second "Start a conversation" pill, no "useful" marker.
+  await expect(page.locator(".home-contact-band, .marker-word")).toHaveCount(0);
+
+  const sweep = wall.locator(".shimmer-window");
+  await expect(sweep).toHaveCSS("animation-play-state", "paused");
+  await wall.scrollIntoViewIfNeeded();
+  await expect(sweep).toHaveCSS("animation-name", "shimmer-window");
+  await expect(sweep).toHaveCSS("animation-play-state", "running");
+  // One word per row lights as the first sweep passes and stays lit (ink, not the grey rows); they step
+  // down the rows left to right and read the sentence. "building?" sits one grey sentence before
+  // "Let's talk" where there's room (desktop), or runs straight into it (phones).
+  const lit = wall.locator(".shimmer-text > .shimmer-rows .shimmer-word[data-lit]");
+  await expect(lit).toHaveText(["Got", "something", "worth", "building?"]);
+  const lefts = await lit.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().left));
+  for (let i = 1; i < lefts.length; i += 1) expect(lefts[i]).toBeGreaterThan(lefts[i - 1]);
+  const [gap, copyWidth] = await page.evaluate(() => [
+    document.querySelector(".shimmer-text > .shimmer-rows .shimmer-cta")!.getBoundingClientRect().left -
+      document.querySelector(".shimmer-text > .shimmer-rows .shimmer-word[data-word='3'][data-lit]")!.getBoundingClientRect().right,
+    document.querySelector(".shimmer-text > .shimmer-rows .shimmer-run")!.firstElementChild!.getBoundingClientRect().width,
+  ]);
+  expect(Math.min(Math.abs(gap), Math.abs(gap - copyWidth))).toBeLessThanOrEqual(2);
+  if ((page.viewportSize()?.width ?? 0) >= 1200) expect(Math.abs(gap - copyWidth)).toBeLessThanOrEqual(2);
+  const ink = await page.evaluate(() => getComputedStyle(document.querySelector(".shimmer-lit .shimmer-rows")!).color);
+  for (const worth of await lit.all()) {
+    await expect.poll(() => worth.evaluate((el) => getComputedStyle(el).color), { timeout: 12000 }).toBe(ink);
+  }
+  const box = (await wall.boundingBox())!;
+  for (const worth of await lit.all()) {
+    const word = (await worth.boundingBox())!;
+    expect(word.x).toBeGreaterThanOrEqual(box.x);
+    expect(word.x + word.width).toBeLessThanOrEqual(box.x + box.width);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+
+  // Off screen the sweep pauses.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(sweep).toHaveCSS("animation-play-state", "paused");
+
+  await wall.click();
+  await expect(page).toHaveURL(/\/contact$/);
 });
 
-test("reduced motion shows the marker underline without the draw", async ({ page }) => {
+test("reduced motion rests the shimmer wall with its sentence lit", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const pass = page.locator(".home-contact-band .marker-pass-1");
-  await page.locator(".home-contact-band h2").scrollIntoViewIfNeeded();
-  await expect(pass).toHaveCSS("animation-name", "none");
-  await expect.poll(() => pass.evaluate((element) => parseFloat(getComputedStyle(element).strokeDashoffset))).toBe(0);
+  const wall = page.locator(".shimmer-wall");
+  await wall.scrollIntoViewIfNeeded();
+  await expect(wall.locator(".shimmer-window")).toBeHidden();
+  const ink = await page.evaluate(() => getComputedStyle(document.querySelector(".shimmer-lit .shimmer-rows")!).color);
+  const lit = wall.locator(".shimmer-text > .shimmer-rows .shimmer-word[data-lit]");
+  await expect(lit).toHaveCount(4);
+  for (const word of await lit.all()) await expect(word).toHaveCSS("color", ink);
 });
 
 test("key phrases on the About lead underline once they reveal", async ({ page }) => {
@@ -1809,7 +1861,7 @@ test("the scroll cue's dash travels and its arrow bobs, both still under reduced
 
 test("footer section labels and links render crisp", async ({ page }) => {
   await page.goto("/");
-  for (const label of await page.locator(".feature-kicker, .feature-role .micro-label, .stack-band-rail .micro-label, .home-contact-band .button").all()) {
+  for (const label of await page.locator(".feature-kicker, .feature-role .micro-label, .stack-band-rail .micro-label").all()) {
     await expect(label).toHaveCSS("filter", "none");
     await expect(label).toHaveCSS("text-shadow", "none");
   }
@@ -1850,7 +1902,8 @@ test("footer leads with availability and groups the link columns", async ({ page
   expect(Math.abs(labelBox!.x - lineBox!.x)).toBeLessThanOrEqual(1);
   await expect(footer.locator(".footer-email svg.icon")).toHaveCount(1);
   const fontSize = await footer.locator(".footer-status-line").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-  expect(fontSize).toBeGreaterThanOrEqual(22);
+  // Compact footer (user request, 2026-12-13): the lead line is still clearly larger than body text.
+  expect(fontSize).toBeGreaterThanOrEqual(20);
   const explore = await footer.locator("nav[aria-label='Footer navigation']").boundingBox();
   const elsewhere = await footer.locator(".footer-links > div").boundingBox();
   expect(explore && elsewhere).toBeTruthy();

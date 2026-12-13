@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { CopyEmailButton } from "@/components/CopyEmailButton";
+import { FooterReveal } from "@/components/FooterReveal";
 import { ArrowUpIcon } from "@/components/Icon";
 import { primaryNavigation, siteProfile } from "@/content/site";
 
 export function SiteFooter() {
   return (
-    <footer className="site-footer">
+    // Kept out of the line reveal: as a sticky curtain-reveal footer it sits away from its layout
+    // position, which the reveal measures, so its words would stay hidden.
+    <footer className="site-footer" data-line-reveal="off">
+      <FooterReveal />
       <div className="footer-grid">
         <div className="footer-status">
           <p className="micro-label footer-label">Currently</p>

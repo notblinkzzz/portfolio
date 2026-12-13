@@ -11,23 +11,29 @@
 }
 
 /* Hand-drawn strokes (tapered pen line plus a fainter second pass), shared by the About key phrases and
-   the case study's story headings. Background SVGs can't use currentColor, so each theme supplies its ink. */
-:root {
+   the case study's story headings. Background SVGs can't use currentColor, so each theme supplies its ink.
+   The footer always wears the other theme (user decision, 2026-12-13), so it takes the other theme's set. */
+:root,
+html[data-theme="light"] .site-footer {
   --hand-stroke-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%23f3f2ed'%3E%3Cpath d='M1.5 6.4C40 5 82 5.9 121 4.8S181 3.5 198.6 3.2C199.4 3.3 199.4 4.4 198.4 4.6C171 5.4 141 6.5 101 6.9S31 8 2.6 8.1C1 8.1.6 6.5 1.5 6.4Z'/%3E%3Cpath fill-opacity='.5' d='M14 8.6C60 7.6 110 8.3 150 7.4S180 6.9 186 6.8C187 6.9 187 7.6 186 7.7C160 8.2 120 9.2 80 9.3S30 9.7 14.6 9.6C13.6 9.5 13.5 8.7 14 8.6Z'/%3E%3C/g%3E%3C/svg%3E");
   --hand-stroke-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%23f3f2ed'%3E%3Cpath d='M1 4.6C50 6.6 120 7 175 5.6C186 5.2 194 4.2 199 3C199.8 3.2 199.6 4 199 4.4C192 5.6 184 6.6 172 7C118 8.6 50 8.2 1.6 6C.6 5.6.4 4.7 1 4.6Z'/%3E%3Cpath fill-opacity='.45' d='M6 7.6C30 8.6 60 9.2 92 9.1C93 9.2 93 9.8 92 9.8C60 9.9 30 9.5 6.4 8.6C5.6 8.4 5.6 7.6 6 7.6Z'/%3E%3C/g%3E%3C/svg%3E");
   --hand-stroke-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%23f3f2ed'%3E%3Cpath d='M2 5C60 4 130 4.6 197 3.6C198.4 3.6 198.4 4.8 197 5C130 6.2 60 5.8 2.6 6.6C1.2 6.6.8 5 2 5Z'/%3E%3Cpath fill-opacity='.8' d='M18 8.2C70 7.6 130 8 182 7.4C183.2 7.5 183.2 8.5 182 8.6C130 9.4 70 9.4 18.6 9.6C17.4 9.6 17.2 8.2 18 8.2Z'/%3E%3C/g%3E%3C/svg%3E");
   --hand-stroke-4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%23f3f2ed'%3E%3Cpath d='M2 7.4C50 5.2 120 4.6 186 5.8C191 6 195 5.2 198 3.6C199 3.2 199.6 3.8 199 4.4C196 6.6 192 7.4 186 7.4C120 6.8 50 7.4 2.8 8.8C1.4 8.8 1 7.6 2 7.4Z'/%3E%3Cpath fill-opacity='.55' d='M24 9C70 8.2 120 8.2 164 8.8C165 8.9 165 9.5 164 9.6C120 9.4 70 9.6 24.4 9.8C23.4 9.8 23.4 9.1 24 9Z'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-html[data-theme="light"] {
+html[data-theme="light"],
+html[data-theme="dark"] .site-footer,
+html:not([data-theme]) .site-footer {
   --hand-stroke-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%230a0a0a'%3E%3Cpath d='M1.5 6.4C40 5 82 5.9 121 4.8S181 3.5 198.6 3.2C199.4 3.3 199.4 4.4 198.4 4.6C171 5.4 141 6.5 101 6.9S31 8 2.6 8.1C1 8.1.6 6.5 1.5 6.4Z'/%3E%3Cpath fill-opacity='.5' d='M14 8.6C60 7.6 110 8.3 150 7.4S180 6.9 186 6.8C187 6.9 187 7.6 186 7.7C160 8.2 120 9.2 80 9.3S30 9.7 14.6 9.6C13.6 9.5 13.5 8.7 14 8.6Z'/%3E%3C/g%3E%3C/svg%3E");
   --hand-stroke-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%230a0a0a'%3E%3Cpath d='M1 4.6C50 6.6 120 7 175 5.6C186 5.2 194 4.2 199 3C199.8 3.2 199.6 4 199 4.4C192 5.6 184 6.6 172 7C118 8.6 50 8.2 1.6 6C.6 5.6.4 4.7 1 4.6Z'/%3E%3Cpath fill-opacity='.45' d='M6 7.6C30 8.6 60 9.2 92 9.1C93 9.2 93 9.8 92 9.8C60 9.9 30 9.5 6.4 8.6C5.6 8.4 5.6 7.6 6 7.6Z'/%3E%3C/g%3E%3C/svg%3E");
   --hand-stroke-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%230a0a0a'%3E%3Cpath d='M2 5C60 4 130 4.6 197 3.6C198.4 3.6 198.4 4.8 197 5C130 6.2 60 5.8 2.6 6.6C1.2 6.6.8 5 2 5Z'/%3E%3Cpath fill-opacity='.8' d='M18 8.2C70 7.6 130 8 182 7.4C183.2 7.5 183.2 8.5 182 8.6C130 9.4 70 9.4 18.6 9.6C17.4 9.6 17.2 8.2 18 8.2Z'/%3E%3C/g%3E%3C/svg%3E");
   --hand-stroke-4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%230a0a0a'%3E%3Cpath d='M2 7.4C50 5.2 120 4.6 186 5.8C191 6 195 5.2 198 3.6C199 3.2 199.6 3.8 199 4.4C196 6.6 192 7.4 186 7.4C120 6.8 50 7.4 2.8 8.8C1.4 8.8 1 7.6 2 7.4Z'/%3E%3Cpath fill-opacity='.55' d='M24 9C70 8.2 120 8.2 164 8.8C165 8.9 165 9.5 164 9.6C120 9.4 70 9.6 24.4 9.8C23.4 9.8 23.4 9.1 24 9Z'/%3E%3C/g%3E%3C/svg%3E");
 }
 
+/* The footer wears the other theme's tokens (user decision, 2026-12-13): light on the dark page, dark on light. */
 :root,
-html[data-theme="dark"] {
+html[data-theme="dark"],
+html[data-theme="light"] .site-footer {
   color-scheme: dark;
   --canvas: #080808;
   --surface: #080808;
@@ -45,7 +51,9 @@ html[data-theme="dark"] {
   --page-grain: none;
 }
 
-html[data-theme="light"] {
+html[data-theme="light"],
+html[data-theme="dark"] .site-footer,
+html:not([data-theme]) .site-footer {
   color-scheme: light;
   --canvas: #efeee9;
   --surface: #efeee9;
@@ -121,20 +129,17 @@ body::-webkit-scrollbar {
    what dropped frames before. Forcing a permanent layer per word measured no better, so it isn't done.)
    Headings that aren't split keep the filter on themselves. */
 @media (hover: hover) and (pointer: fine) {
-  :is(.hero-name, .site-navigation a strong, .feature-title, .section-heading-row h2, .home-contact-band h2,
-    .about-grid h2, .skills-section h2, .cv-strip h2, .contact-form-section h2, .page-intro h1, .case-hero h1,
+  :is(.hero-name, .site-navigation a strong, .feature-title, .section-heading-row h2,     .about-grid h2, .skills-section h2, .cv-strip h2, .contact-form-section h2, .page-intro h1, .case-hero h1,
     .contact-hero h1, .project-card-title, .credential-section h2, .footer-word, .stack-band-rail h2) {
     --grain-strong: url("#text-rough");
   }
 
-  :is(.hero-name, .site-navigation a strong, .feature-title, .section-heading-row h2, .home-contact-band h2,
-    .about-grid h2, .skills-section h2, .cv-strip h2, .contact-form-section h2, .page-intro h1, .case-hero h1,
+  :is(.hero-name, .site-navigation a strong, .feature-title, .section-heading-row h2,     .about-grid h2, .skills-section h2, .cv-strip h2, .contact-form-section h2, .page-intro h1, .case-hero h1,
     .contact-hero h1, .project-card-title, .credential-section h2, .footer-word, .stack-band-rail h2):has(.reveal-lw) {
     --grain-strong: none;
   }
 
-  :is(.hero-name, .site-navigation a strong, .feature-title, .section-heading-row h2, .home-contact-band h2,
-    .about-grid h2, .skills-section h2, .cv-strip h2, .contact-form-section h2, .page-intro h1, .case-hero h1,
+  :is(.hero-name, .site-navigation a strong, .feature-title, .section-heading-row h2,     .about-grid h2, .skills-section h2, .cv-strip h2, .contact-form-section h2, .page-intro h1, .case-hero h1,
     .contact-hero h1, .project-card-title, .credential-section h2, .footer-word, .stack-band-rail h2) .reveal-lw {
     filter: url("#text-rough");
   }
@@ -517,11 +522,22 @@ main {
   min-height: 60vh;
 }
 
+/* Footer curtain reveal (user decision, 2026-12-13; like summoner.studio): the page content is an opaque
+   layer above the footer, which sticks to the bottom of the screen underneath; scrolling to the end slides
+   the content up off it. Pure CSS: no script runs while scrolling. */
+main {
+  position: relative;
+  z-index: 1;
+  /* Holds its last child's bottom margin inside, so the page background covers that space too
+     (otherwise the margin falls outside main and the footer shows through it). */
+  display: flow-root;
+  background: var(--page-grain), var(--surface);
+}
+
 .hero-name,
 .site-navigation a strong,
 .feature-title,
 .section-heading-row h2,
-.home-contact-band h2,
 .about-grid h2,
 .skills-section h2,
 .cv-strip h2,
@@ -992,7 +1008,6 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
 }
 
 .section-heading-row h2,
-.home-contact-band h2,
 .about-grid h2,
 .skills-section h2,
 .contact-form-section h2 {
@@ -1014,11 +1029,22 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
 }
 
 
+/* The free height is shared equally above the project, between it and the facts, and below the facts,
+   so the section's top and bottom read the same (user decision, 2026-12-13). The middle share never
+   drops below the old gap. */
 .feature-frame {
+  --feature-gap: clamp(14px, 2vh, 22px);
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: clamp(14px, 2vh, 22px);
+  grid-template-rows: minmax(0, 1fr) minmax(0, auto) minmax(var(--feature-gap), 1fr) auto minmax(0, 1fr);
   min-height: 0;
+}
+
+.feature-frame > .feature-showcase {
+  grid-row: 2;
+}
+
+.feature-frame > .feature-system-facts {
+  grid-row: 4;
 }
 
 .feature-showcase {
@@ -1390,101 +1416,6 @@ html[data-reveal-ready] [data-reveal="media"][data-reveal-from="above"]:not([dat
   transform: translateY(-34px);
 }
 
-.home-contact-band {
-  display: grid;
-  grid-template-columns: 0.55fr 2fr auto;
-  align-items: end;
-  gap: 30px;
-  padding: clamp(56px, 9vw, 130px) clamp(18px, 2.3vw, 36px);
-  background: var(--paper);
-  color: var(--paper-ink);
-}
-
-.home-contact-band {
-  margin: clamp(18px, 2.3vw, 36px);
-  padding: clamp(48px, 6vw, 88px);
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  border-radius: clamp(18px, 2vw, 28px);
-  overflow: hidden;
-}
-
-.home-contact-band .button {
-  min-width: 220px;
-  justify-self: start;
-  align-self: end;
-}
-
-/* Hand-drawn marker under "useful": two rough passes draw left to right once the word's line has
-   revealed, and reset with it (lineReveal.ts toggles data-line). currentColor follows the band in both
-   themes, and the headline's grain filter roughens the stroke like real ink. */
-.marker-word {
-  position: relative;
-  display: inline-block;
-  /* An inline-block's margin grows its line box: the line holding "useful" gets its own gap below,
-     so the stroke never touches "useful" or the next line (the headline's leading is only 0.88). */
-  margin-bottom: 0.2em;
-}
-
-.marker-stroke {
-  position: absolute;
-  left: -3%;
-  bottom: -0.22em;
-  width: 106%;
-  height: 0.22em;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.marker-pass {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  /* User units: the viewBox roughly matches the word's proportions, so the stroke scales with the type.
-     (No non-scaling-stroke: it measures dashes in screen pixels and breaks the pathLength draw.) */
-  stroke-width: 6;
-  /* Dash 1, gap 2, starting mid-gap: nothing is painted before the draw. (With "1" / offset 1 a
-     zero-length dash sat at each path end and the round caps showed it as a dot.) */
-  stroke-dasharray: 1 2;
-  stroke-dashoffset: 1.5;
-}
-
-.marker-pass-2 {
-  stroke-width: 3.5;
-  opacity: 0.85;
-}
-
-/* Without the reveal script (no JS, or before setup) the stroke is simply there. */
-html:not([data-reveal-ready]) .marker-pass {
-  stroke-dashoffset: 0;
-}
-
-html[data-reveal-ready] .marker-word:has(.reveal-lw[data-line="in"]) .marker-pass-1 {
-  animation: marker-draw 650ms cubic-bezier(0.65, 0, 0.35, 1) 450ms forwards;
-}
-
-html[data-reveal-ready] .marker-word:has(.reveal-lw[data-line="in"]) .marker-pass-2 {
-  animation: marker-draw 420ms cubic-bezier(0.65, 0, 0.35, 1) 980ms forwards;
-}
-
-@keyframes marker-draw {
-  from {
-    stroke-dashoffset: 1.5;
-  }
-
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  /* No drawing: the stroke is just shown with its line. */
-  html[data-reveal-ready] .marker-word:has(.reveal-lw[data-line="in"]) .marker-pass {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-}
 
 .page-intro {
   display: grid;
@@ -3533,9 +3464,25 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
 }
 
 .site-footer {
+  position: relative;
+  z-index: 0;
   padding: clamp(58px, 8vw, 110px) clamp(18px, 2.3vw, 36px) 16px;
   overflow: hidden;
-  border-top: 1px solid var(--line);
+  /* The other theme's colours (its tokens are set on .site-footer at the top of this file). */
+  color: var(--ink);
+  background: var(--page-grain), var(--surface);
+}
+
+/* On the dark page the full-screen grain overlay (.site-frame::after) already covers the footer, so its
+   light paper doesn't add its own grain too. */
+html:not([data-theme="light"]) .site-footer {
+  --page-grain: none;
+}
+
+/* The reveal, only when the whole footer fits on screen (FooterReveal); a taller one would hide its own top. */
+.site-footer[data-reveal="on"] {
+  position: sticky;
+  bottom: 0;
 }
 
 /* Footer: availability as the lead on the left, link columns grouped on the right. */
@@ -3821,8 +3768,6 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
 .feature-kicker,
 .feature-role .micro-label,
 .stack-band-rail .micro-label,
-.home-contact-band .button,
-.home-contact-band .button *,
 .menu-context .micro-label,
 .about-grid .micro-label,
 .skills-section .micro-label,
@@ -3909,39 +3854,6 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
     justify-self: end;
   }
 
-  .home-contact-band {
-    grid-template-columns: 1fr;
-    align-items: start;
-  }
-
-  .home-contact-band .button {
-    justify-self: start;
-  }
-
-  .home-contact-band {
-    margin: 18px;
-    padding: clamp(42px, 8vw, 70px);
-  }
-
-  section.home-contact-band h2 {
-    min-width: 0;
-    font-size: clamp(2.2rem, 10vw, 4.4rem);
-    overflow-wrap: anywhere;
-  }
-
-  /* Phones: ink the stroke heavier so the grain texture keeps it. */
-  .marker-pass-1 {
-    stroke-width: 10;
-  }
-
-  .marker-pass-2 {
-    stroke-width: 5.5;
-  }
-
-  .home-contact-band .button {
-    align-self: start;
-  }
-
   .feature-section {
     height: auto;
     min-height: calc(100svh - 62px);
@@ -3949,7 +3861,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   }
 
   .feature-frame {
-    gap: 44px;
+    --feature-gap: 44px;
   }
 
   .feature-showcase {
@@ -4092,7 +4004,6 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   }
 
   .section-heading-row h2,
-  .home-contact-band h2,
   .about-grid h2,
   .skills-section h2,
   .contact-form-section h2 {
@@ -5500,4 +5411,219 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
 
 .hero-rain[data-ready="true"] {
   opacity: 1;
+}
+
+/* Home's closing call to action (user decision, 2026-12-13; ShimmerWall.tsx): "Got something worth
+   building?" repeated in four static rows of small display type, edge to edge, with one soft light
+   sweeping across them. The sweep is transform-only: a band-shaped window (.shimmer-window) moves right
+   while the lit copy inside it (.shimmer-lit) moves left by the same amount, so the lit letters stay
+   exactly over the grey ones. No repaint per frame. It runs only while the block is on screen. */
+.home-closing {
+  /* A hairline like the other section rules separates it from the Featured project facts above, and it
+     takes half the main sections' rhythm above and below (user decision, 2026-12-13). */
+  padding: clamp(33px, 4.5vw, 65px) 0;
+  border-top: 1px solid var(--line);
+}
+
+.shimmer-wall {
+  --shimmer-gutter: clamp(18px, 2.3vw, 36px);
+  --shimmer-ms: 7000ms;
+  --shimmer-ease: cubic-bezier(0.45, 0, 0.2, 1);
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.shimmer-text {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  font-family: var(--font-display), Arial, sans-serif;
+  font-size: clamp(14px, 1.55vw, 22px);
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+.shimmer-rows {
+  display: block;
+  color: var(--line-strong);
+}
+
+.shimmer-row {
+  display: block;
+  white-space: nowrap;
+}
+
+/* Each row's run of copies is shifted by ShimmerWall so its lit word lands on its step; the shifts
+   differ per row, so the repeats don't line up in columns. */
+.shimmer-run {
+  display: inline-block;
+}
+
+/* Each row starts at a different point from the start (before ShimmerWall's shift is added), so the
+   rows never line up, even before the script runs. */
+.shimmer-row:nth-child(1) .shimmer-run {
+  margin-inline-start: -0.4em;
+}
+
+.shimmer-row:nth-child(2) .shimmer-run {
+  margin-inline-start: -6.2em;
+}
+
+.shimmer-row:nth-child(3) .shimmer-run {
+  margin-inline-start: -2.6em;
+}
+
+.shimmer-row:nth-child(4) .shimmer-run {
+  margin-inline-start: -9.1em;
+}
+
+.shimmer-window {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 42%, #000 58%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 42%, #000 58%, transparent);
+  transform: translateX(-100%);
+  animation: shimmer-window var(--shimmer-ms) var(--shimmer-ease) infinite paused;
+}
+
+.shimmer-lit {
+  position: absolute;
+  inset: 0 auto 0 0;
+  /* The window is 30% of the wall wide, so the lit copy is 1 / 0.3 of the window: the wall's width. */
+  width: calc(100% / 0.3);
+  transform: translateX(30%);
+  animation: shimmer-lit var(--shimmer-ms) var(--shimmer-ease) infinite paused;
+}
+
+.shimmer-lit .shimmer-rows {
+  color: var(--ink);
+}
+
+/* One word per row lights as the first sweep passes it (ShimmerWall picks them and sets each delay)
+   and stays lit: together they read "Got something worth building?", stepping down the rows. */
+.shimmer-text > .shimmer-rows .shimmer-word[data-lit] {
+  animation: shimmer-worth 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--worth-delay, 2000ms) forwards paused;
+}
+
+.shimmer-wall[data-active] :is(.shimmer-window, .shimmer-lit, .shimmer-word[data-lit]) {
+  animation-play-state: running;
+}
+
+@keyframes shimmer-window {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(calc(100% / 0.3));
+  }
+}
+
+@keyframes shimmer-lit {
+  from {
+    transform: translateX(30%);
+  }
+
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes shimmer-worth {
+  to {
+    color: var(--ink);
+  }
+}
+
+/* The last row ends in the visible action, "Let's talk →", at the far right (in line with the page's
+   right gutter) and always in full ink. The repeats before it are clipped right after "building?". */
+.shimmer-row--end {
+  display: flex;
+  align-items: baseline;
+}
+
+.shimmer-clip {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.shimmer-cta {
+  flex: none;
+  padding-inline: 0.3em var(--shimmer-gutter);
+  color: var(--ink);
+}
+
+.shimmer-cta .icon {
+  width: 0.9em;
+  height: 0.9em;
+  vertical-align: -0.08em;
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shimmer-wall:is(:hover, :focus-visible) .shimmer-cta .icon {
+  transform: translateX(0.2em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No sweep: the grey rows rest, with the chosen "worth"s lit. */
+  .shimmer-window {
+    display: none;
+  }
+
+  .shimmer-text > .shimmer-rows .shimmer-word[data-lit] {
+    animation: none;
+    color: var(--ink);
+  }
+
+  .shimmer-cta .icon {
+    transition: none;
+  }
+}
+
+/* A more compact footer (user request, 2026-12-13): less padding and spacing, a smaller status line.
+   Smaller also means it fits the screen on more devices, so the curtain reveal is on more often. */
+.site-footer {
+  padding-top: clamp(36px, 4.5vw, 64px);
+}
+
+.footer-status-line {
+  font-size: clamp(1.3rem, 1.9vw, 1.9rem);
+}
+
+.footer-meta {
+  margin-top: clamp(28px, 3.5vw, 52px);
+  margin-bottom: clamp(8px, 1.5vw, 20px);
+}
+
+@media (max-width: 680px) {
+  .footer-grid {
+    gap: 28px;
+  }
+
+  .footer-status-line {
+    font-size: 1.35rem;
+  }
+
+  .footer-meta {
+    margin-top: 24px;
+  }
+}
+
+/* Phones (user decision, 2026-12-13): the Featured section is at least one screen tall here, so its spare
+   height goes above the project and between the project and the facts, never under the facts; the
+   facts end at the section's normal padding. And since the facts already end with their own divider,
+   the closing shimmer wall drops its hairline, so there's one line, not two around an empty band. */
+@media (max-width: 680px) {
+  .feature-frame {
+    grid-template-rows: minmax(0, 1fr) minmax(0, auto) minmax(var(--feature-gap), 1fr) auto;
+  }
+
+  .home-closing {
+    border-top: 0;
+  }
 }
