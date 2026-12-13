@@ -4,6 +4,8 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { PageSweep } from "@/components/PageSweep";
+import { PageTransition } from "@/components/PageTransition";
 import { ScrollRevealController } from "@/components/ScrollRevealController";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { siteProfile } from "@/content/site";
@@ -25,9 +27,11 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
+  // Every browser tab reads just the name (user decision, 2026-12-13): the template has no %s, so a
+  // page's own title never shows in its tab.
   title: {
-    default: `${siteProfile.name} — ${siteProfile.title}`,
-    template: `%s — ${siteProfile.name}`,
+    default: siteProfile.displayName,
+    template: siteProfile.displayName,
   },
   description: `${siteProfile.title} based in ${siteProfile.location}. ${siteProfile.availability}`,
   applicationName: `${siteProfile.name} Portfolio`,
@@ -37,7 +41,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_PH",
-    title: `${siteProfile.name} — ${siteProfile.title}`,
+    title: `${siteProfile.displayName} — ${siteProfile.title}`,
     description: `${siteProfile.title} based in ${siteProfile.location}.`,
   },
   twitter: { card: "summary_large_image" },
@@ -85,9 +89,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <SiteHeader />
           <ScrollRevealController />
           <SmoothScroll />
-          <main id="main-content">{children}</main>
+          <main id="main-content">
+            <PageTransition>{children}</PageTransition>
+          </main>
           <SiteFooter />
         </div>
+        {/* The water that rises over the screen between pages. It rests off screen; only its
+            view-transition snapshot ever shows (see "Page transition" in globals.css). */}
+        <PageSweep />
         {/* Vercel Speed Insights: anonymous page-speed metrics (user request, 2026-12-07). */}
         <SpeedInsights />
         {/* Vercel Web Analytics: cookie-free visitor and page-view counts (user request, 2026-12-12). */}

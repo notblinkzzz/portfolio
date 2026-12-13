@@ -284,6 +284,159 @@ html[data-theme="light"] .case-poster-frame {
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: -0.02em;
+  /* Anchored during page transitions: only the page content fades and sweeps. */
+  view-transition-name: site-header;
+}
+
+/* Page transition (approved 2026-12-13; PageTransition.tsx): water in the current theme's colours rises
+   from the bottom with a U-shaped (upward parabola), rippling surface and swallows the old page, which
+   stays sharp until the water covers it (user decision, 2026-12-13: no fade first). Once the screen is
+   all water, the water fades away and the new page shows: the water is the page canvas colour, so that
+   reads as the new page fading in. About 1.25s in all; dark is black water, light is white. Where WebGL2
+   works the water is drawn by PageSweep.tsx + liquid/SweepWater.ts while the snapshot holds still;
+   otherwise the CSS gradient band below rises instead. Opacity, transform and a GPU canvas only. */
+:root {
+  /* The whole transition; the water reaches full cover at 72% of it (--page-rise-duration, used by
+     PageSweep; the keyframes below switch at 72% to match), then fades in the last 350ms (user
+     decision, 2026-12-13: a quicker fade after the sweep; it was 600ms). */
+  --page-sweep-duration: 1250ms;
+  --page-rise-duration: 900ms;
+  --page-transition-ease: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Rests above the viewport. A view-transition snapshot leaves the element's transform to its group, so
+   the band shows only while its group animates (below), and never on the live page. CSS fallback: a
+   U-shaped leading edge (an ellipse hanging from the top, clear inside, a faint ink glow at its rim, then
+   canvas) above a full screen of solid canvas, which rises until it covers the screen. */
+.page-sweep {
+  position: fixed;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 170vh;
+  pointer-events: none;
+  transform: translateY(-300vh);
+  background:
+    radial-gradient(70% 100% at 50% 0%, transparent 52%, color-mix(in srgb, var(--ink) 16%, var(--canvas)) 76%, var(--canvas) 100%)
+      top / 100% 70vh no-repeat,
+    linear-gradient(var(--canvas), var(--canvas)) 0 70vh / 100% 100vh no-repeat;
+  view-transition-name: page-sweep;
+}
+
+.page-sweep-canvas {
+  display: block;
+  width: 100%;
+  height: 100vh;
+}
+
+/* Water mode: the shader draws the whole rise, so the element is one screen tall and plain. */
+html[data-page-sweep="water"] .page-sweep {
+  height: 100vh;
+  background: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+/* Everything outside the page content (background, grain, footer) swaps without a crossfade. */
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(site-header) {
+  z-index: 100;
+  animation: none;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+::view-transition-group(page-sweep) {
+  z-index: 50;
+  animation: page-sweep var(--page-sweep-duration) linear both;
+}
+
+html[data-page-sweep="water"]::view-transition-group(page-sweep) {
+  animation: page-sweep-hold var(--page-sweep-duration) linear both;
+}
+
+::view-transition-old(page-sweep) {
+  display: none;
+}
+
+/* Full water while it rises and covers, then it fades away to show the new page. */
+::view-transition-new(page-sweep) {
+  animation: page-sweep-fade var(--page-sweep-duration) linear both;
+}
+
+::view-transition-group(.page-out),
+::view-transition-group(.page-in) {
+  animation: none;
+}
+
+/* The pages never fade: the old one stays until the water covers it, the new one is there underneath. */
+::view-transition-old(.page-out) {
+  animation: page-hold-out var(--page-sweep-duration) linear both;
+}
+
+::view-transition-new(.page-in) {
+  animation: page-hold-in var(--page-sweep-duration) linear both;
+}
+
+@keyframes page-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes page-hold-out {
+  0%, 71.9% { opacity: 1; }
+  72%, 100% { opacity: 0; }
+}
+
+@keyframes page-hold-in {
+  0%, 71.9% { opacity: 0; }
+  72%, 100% { opacity: 1; }
+}
+
+@keyframes page-sweep-fade {
+  0% { opacity: 1; }
+  72% { opacity: 1; animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1); }
+  100% { opacity: 0; }
+}
+
+@keyframes page-sweep {
+  0% { transform: translateY(100vh); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+  72%, 100% { transform: translateY(-70vh); }
+}
+
+@keyframes page-sweep-hold {
+  from, to { transform: none; }
+}
+
+/* Reduced motion: a short crossfade, no water, no wait. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(page-sweep) {
+    display: none;
+  }
+
+  ::view-transition-old(.page-out) {
+    animation: page-fade 200ms ease-in both reverse;
+  }
+
+  ::view-transition-new(.page-in) {
+    animation: page-fade 200ms ease-out both;
+  }
 }
 
 .header-marker {
@@ -5417,7 +5570,8 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
    building?" repeated in four static rows of small display type, edge to edge, with one soft light
    sweeping across them. The sweep is transform-only: a band-shaped window (.shimmer-window) moves right
    while the lit copy inside it (.shimmer-lit) moves left by the same amount, so the lit letters stay
-   exactly over the grey ones. No repaint per frame. It runs only while the block is on screen. */
+   exactly over the grey ones. No repaint per frame. It sweeps once per page load (user decision,
+   2026-12-13; it looped every 7s before), and only while the block is on screen. */
 .home-closing {
   /* A hairline like the other section rules separates it from the Featured project facts above, and it
      takes half the main sections' rhythm above and below (user decision, 2026-12-13). */
@@ -5430,8 +5584,6 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   --shimmer-ms: 7000ms;
   --shimmer-ease: cubic-bezier(0.45, 0, 0.2, 1);
   display: block;
-  color: inherit;
-  text-decoration: none;
 }
 
 .shimmer-text {
@@ -5487,7 +5639,9 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 42%, #000 58%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 42%, #000 58%, transparent);
   transform: translateX(-100%);
-  animation: shimmer-window var(--shimmer-ms) var(--shimmer-ease) infinite paused;
+  animation: shimmer-window var(--shimmer-ms) var(--shimmer-ease) 1 paused;
+  /* The lit copy passes over "Let's talk"; clicks go through to the link underneath. */
+  pointer-events: none;
 }
 
 .shimmer-lit {
@@ -5496,7 +5650,7 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   /* The window is 30% of the wall wide, so the lit copy is 1 / 0.3 of the window: the wall's width. */
   width: calc(100% / 0.3);
   transform: translateX(30%);
-  animation: shimmer-lit var(--shimmer-ms) var(--shimmer-ease) infinite paused;
+  animation: shimmer-lit var(--shimmer-ms) var(--shimmer-ease) 1 paused;
 }
 
 .shimmer-lit .shimmer-rows {
@@ -5556,6 +5710,7 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   flex: none;
   padding-inline: 0.3em var(--shimmer-gutter);
   color: var(--ink);
+  text-decoration: none;
 }
 
 .shimmer-cta .icon {
@@ -5565,7 +5720,8 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.shimmer-wall:is(:hover, :focus-visible) .shimmer-cta .icon {
+/* Only "Let's talk" is the link (user decision, 2026-12-13); its arrow nudges in both copies. */
+.shimmer-wall:has(a.shimmer-cta:is(:hover, :focus-visible)) .shimmer-cta .icon {
   transform: translateX(0.2em);
 }
 
@@ -5614,13 +5770,20 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   }
 }
 
-/* Phones (user decision, 2026-12-13): the Featured section is at least one screen tall here, so its spare
-   height goes above the project and between the project and the facts, never under the facts; the
-   facts end at the section's normal padding. And since the facts already end with their own divider,
-   the closing shimmer wall drops its hairline, so there's one line, not two around an empty band. */
+/* Phones (user decisions, 2026-12-13): the Featured section no longer fills a screen, so the project sits
+   at the section's normal top padding (about 56px), and it has no bottom padding, so the shimmer wall's own
+   padding is the only gap under the facts' divider. Since the facts end with that divider, the wall drops
+   its hairline: one line, not two around an empty band. */
 @media (max-width: 680px) {
+  .feature-section {
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
   .feature-frame {
-    grid-template-rows: minmax(0, 1fr) minmax(0, auto) minmax(var(--feature-gap), 1fr) auto;
+    /* Fixed rows: with no set height, flexible rows would all grow to the gap row's size and push the
+       project down. */
+    grid-template-rows: 0 auto var(--feature-gap) auto;
   }
 
   .home-closing {

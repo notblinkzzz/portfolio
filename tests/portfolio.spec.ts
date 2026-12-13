@@ -1732,13 +1732,20 @@ test("Home closes with a shimmering 'Got something worth building?' wall", async
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const wall = page.locator(".shimmer-wall");
-  await expect(wall).toHaveAttribute("href", "/contact");
-  await expect(wall).toHaveAccessibleName("Got something worth building? Let's talk");
-  // The visible action sits inside the wall; there is no separate arrow button.
-  // "Let's talk" closes the last row at the right.
-  await expect(wall.locator(".shimmer-text > .shimmer-rows > .shimmer-row").last().locator(".shimmer-cta")).toHaveText(/Let's talk/);
+  // Only "Let's talk", closing the last row at the right, links to Contact; the wall itself is no link.
+  await expect(wall).not.toHaveAttribute("href", /.*/);
+  const cta = wall.getByRole("link");
+  await expect(cta).toHaveCount(1);
+  await expect(cta).toHaveAttribute("href", "/contact");
+  await expect(cta).toHaveAccessibleName("Got something worth building? Let's talk");
+  await expect(wall.locator(".shimmer-text > .shimmer-rows > .shimmer-row").last().locator("a.shimmer-cta")).toHaveText(/Let's talk/);
   await expect(wall.locator(".shimmer-arrow")).toHaveCount(0);
-  await expect(wall.locator(".shimmer-text")).toHaveAttribute("aria-hidden", "true");
+  // The repeats and the lit copy are decoration, hidden from assistive tech.
+  await expect(wall.locator(".shimmer-window")).toHaveAttribute("aria-hidden", "true");
+  await expect(wall.locator(".shimmer-text > .shimmer-rows > .shimmer-row:not(.shimmer-row--end)")).toHaveCount(3);
+  for (const row of await wall.locator(".shimmer-text > .shimmer-rows > .shimmer-row:not(.shimmer-row--end)").all()) {
+    await expect(row).toHaveAttribute("aria-hidden", "true");
+  }
   await expect(wall.locator(".shimmer-text > .shimmer-rows .shimmer-row")).toHaveCount(4);
   // The old panel is gone: no second "Start a conversation" pill, no "useful" marker.
   await expect(page.locator(".home-contact-band, .marker-word")).toHaveCount(0);
@@ -1748,6 +1755,8 @@ test("Home closes with a shimmering 'Got something worth building?' wall", async
   await wall.scrollIntoViewIfNeeded();
   await expect(sweep).toHaveCSS("animation-name", "shimmer-window");
   await expect(sweep).toHaveCSS("animation-play-state", "running");
+  // It sweeps once, not in a loop.
+  await expect(sweep).toHaveCSS("animation-iteration-count", "1");
   // One word per row lights as the first sweep passes and stays lit (ink, not the grey rows); they step
   // down the rows left to right and read the sentence. "building?" sits one grey sentence before
   // "Let's talk" where there's room (desktop), or runs straight into it (phones).
@@ -1778,7 +1787,13 @@ test("Home closes with a shimmering 'Got something worth building?' wall", async
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(sweep).toHaveCSS("animation-play-state", "paused");
 
-  await wall.click();
+  // A click on the repeats stays on Home; only "Let's talk" goes to Contact.
+  await wall.scrollIntoViewIfNeeded();
+  const wallBox = (await wall.boundingBox())!;
+  await page.mouse.click(wallBox.x + wallBox.width * 0.3, wallBox.y + wallBox.height * 0.3);
+  await page.waitForTimeout(400);
+  await expect(page).toHaveURL(/\/$/);
+  await cta.click();
   await expect(page).toHaveURL(/\/contact$/);
 });
 
@@ -2805,4 +2820,102 @@ test("stacked projects card: screenshot under the summary, facts, then the case 
   await expect(row).toBeHidden();
   await expect(card.locator(".project-card-copy > .project-card-cta")).toBeVisible();
   await expect(card.locator(".project-preview-controls")).toBeVisible();
+});
+
+async function navigateAndRecordTransition(page: Page, href: string) {
+  return page.evaluate(async (target) => {
+    const link = document.querySelector<HTMLAnchorElement>(`main a[href="${target}"]`)!;
+    link.click();
+    const started = performance.now();
+    const pageNames = ["page-fade", "page-hold-out", "page-hold-in"];
+    const pageAnimations = () =>
+      document.getAnimations().filter((animation) => pageNames.includes((animation as CSSAnimation).animationName));
+    // Wait until both the old page's and the new page's animations exist.
+    while (pageAnimations().length < 2 && performance.now() - started < 5000) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    const header = document.querySelector(".site-header")!;
+    const canvas = document.querySelector<HTMLCanvasElement>(".page-sweep-canvas");
+    return {
+      headerName: getComputedStyle(header).viewTransitionName,
+      water: document.documentElement.getAttribute("data-page-sweep") === "water",
+      canvasPixels: canvas ? canvas.width * canvas.height : 0,
+      animations: document
+        .getAnimations()
+        .filter((animation) => (animation.effect as KeyframeEffect | null)?.pseudoElement?.includes("view-transition"))
+        .map((animation) => ({
+          pseudo: (animation.effect as KeyframeEffect).pseudoElement!,
+          name: (animation as CSSAnimation).animationName,
+          duration: Number(animation.effect!.getTiming().duration),
+          delay: Number(animation.effect!.getTiming().delay),
+        })),
+    };
+  }, href);
+}
+
+test("rising water swallows the old page, then the new page shows, while the header stays put", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator("main h1")).toBeVisible();
+  // Where WebGL2 is missing (or not set up yet) the CSS band sweeps instead of the water.
+  const { headerName, animations, water, canvasPixels } = await navigateAndRecordTransition(page, "/projects/tourly-yours");
+
+  expect(headerName).toBe("site-header");
+  const sweep = animations.find((a) => a.pseudo === "::view-transition-group(page-sweep)");
+  expect(sweep?.name).toBe(water ? "page-sweep-hold" : "page-sweep");
+  // The pages never fade: the old one holds until the water covers it, and the water itself fades away.
+  expect(animations.some((a) => a.pseudo.startsWith("::view-transition-old(") && a.name === "page-hold-out")).toBe(true);
+  expect(animations.some((a) => a.pseudo.startsWith("::view-transition-new(") && a.name === "page-hold-in")).toBe(true);
+  expect(animations.some((a) => a.name === "page-fade")).toBe(false);
+  expect(animations.some((a) => a.pseudo === "::view-transition-new(page-sweep)" && a.name === "page-sweep-fade")).toBe(true);
+  animations.forEach((a) => expect(a.delay + a.duration).toBeLessThanOrEqual(1600));
+  expect(animations.some((a) => a.pseudo.includes("site-header"))).toBe(false);
+
+  // The shader is drawing: the canvas is sized to the screen while the water is on its way...
+  if (water) expect(canvasPixels).toBeGreaterThan(1);
+  // ...and shrinks back to a single pixel afterwards, so it holds no GPU memory between pages.
+  if (water) {
+    await expect
+      .poll(() => page.locator(".page-sweep-canvas").evaluate((canvas: HTMLCanvasElement) => canvas.width * canvas.height))
+      .toBe(1);
+  }
+
+  await expect(page).toHaveURL(/\/projects\/tourly-yours$/);
+  await expect(page.locator("main h1")).toBeVisible();
+  await expect(page.locator(".site-header")).toBeVisible();
+});
+
+test("under reduced motion pages only crossfade briefly", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("main h1")).toBeVisible();
+  const { animations } = await navigateAndRecordTransition(page, "/projects/tourly-yours");
+
+  expect(animations.some((a) => a.name === "page-sweep")).toBe(false);
+  const fades = animations.filter((a) => a.name === "page-fade");
+  expect(fades.length).toBeGreaterThan(0);
+  fades.forEach((fade) => expect(fade.delay + fade.duration).toBeLessThanOrEqual(200));
+
+  await expect(page.locator("main h1")).toBeVisible();
+});
+
+test("opening the menu after scrolling keeps the header on screen", async ({ page }) => {
+  await page.goto("/about");
+  await expect(page.locator("main h1")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 1200));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
+  const scrolled = await page.evaluate(() => window.scrollY);
+
+  await page.locator(".menu-toggle").click();
+  await expect(page.locator("#menu-overlay")).toHaveAttribute("data-open", "true");
+  // The scroll lock sits on <html>, so <body> never turns into its own scroll box (which would
+  // carry the sticky header off screen).
+  expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).toBe("visible");
+  const header = (await page.locator(".site-header").boundingBox())!;
+  expect(Math.abs(header.y)).toBeLessThanOrEqual(1);
+  await expect(page.locator(".menu-toggle")).toBeInViewport();
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#menu-overlay")).toHaveAttribute("data-open", "false");
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolled)).toBeLessThanOrEqual(220);
 });

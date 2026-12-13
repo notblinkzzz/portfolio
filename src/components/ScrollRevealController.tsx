@@ -9,6 +9,11 @@ import { createLineReveal } from "@/components/lineReveal";
  * viewport and resets once it is completely off screen, so it animates again on return.
  * Elements that left through the top come back from above with their stagger reversed.
  * Reduced motion uses the same timing with opacity-only fades (see globals.css).
+ *
+ * After a page change with the transition (PageTransition/PageSweep), the new page's reveals are held
+ * hidden until the water has covered the screen (--page-rise-duration), then play as the water clears:
+ * the new page mounts while the transition is still running, so without the hold its first screen would
+ * either reveal unseen under the water or skip the reveal (the non-animated setup phase) altogether.
  */
 export function ScrollRevealController() {
   const pathname = usePathname();
@@ -30,6 +35,11 @@ export function ScrollRevealController() {
     reducedQuery.addEventListener("change", applyMotionMode);
 
     root.setAttribute("data-reveal-ready", "setup");
+    // A page change under the transition's water: hold every reveal until the water covers the screen.
+    // (`activeViewTransition` is newer than TypeScript's DOM types.)
+    const activeTransition = (document as Document & { activeViewTransition?: ViewTransition | null }).activeViewTransition ?? null;
+    const pageTransition = Boolean(activeTransition);
+    let held = pageTransition && !reducedQuery.matches;
     const registered = new WeakSet<Element>();
     // When each element was last revealed. Exit reports measured before its entrance
     // transition settled describe the hidden (offset) box, not its real position.
@@ -65,6 +75,7 @@ export function ScrollRevealController() {
       }
     };
     const reveal = (element: Element) => {
+      if (held) return;
       if (element.getAttribute("data-revealed") === "true") {
         // Already revealed (e.g. by a previous mount of this effect): make sure it still settles.
         if (element.getAttribute("data-settled") !== "true" && !settleTimers.has(element)) scheduleSettle(element);
@@ -137,6 +148,7 @@ export function ScrollRevealController() {
 
     // Body text reveals line by line (see lineReveal.ts).
     const lines = createLineReveal();
+    lines.hold(held);
     const pendingScans = new Set<ParentNode>();
     let scanFrame = 0;
     const scheduleScan = (scope: ParentNode) => {
@@ -160,6 +172,7 @@ export function ScrollRevealController() {
     // everything not above the viewport once the bottom is reached. (Hidden elements are
     // offset downward by their entrance transform, so their box can sit below the screen.)
     const revealRemainingAtPageEnd = () => {
+      if (held) return;
       const atEnd =
         window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
       lines.update({ pageEnd: atEnd });
@@ -188,8 +201,30 @@ export function ScrollRevealController() {
       });
     });
 
+    // Under the water: let the reveals go once it covers the screen, so they play as it clears.
+    let releaseTimer = 0;
+    const release = () => {
+      if (!held) return;
+      held = false;
+      lines.hold(false);
+      root.setAttribute("data-reveal-ready", "true");
+      document.querySelectorAll<HTMLElement>("[data-reveal]").forEach((element) => {
+        const bounds = element.getBoundingClientRect();
+        if (bounds.top < window.innerHeight * 0.88 && bounds.bottom > 0) reveal(element);
+      });
+      lines.update();
+      revealRemainingAtPageEnd();
+    };
+    if (held) {
+      const rise = parseFloat(getComputedStyle(root).getPropertyValue("--page-rise-duration")) || 900;
+      releaseTimer = window.setTimeout(release, rise);
+      // In case the transition ends (or is skipped) first.
+      void activeTransition?.finished.finally(release);
+    }
+
     return () => {
       window.cancelAnimationFrame(firstFrame);
+      window.clearTimeout(releaseTimer);
       if (secondFrame) window.cancelAnimationFrame(secondFrame);
       if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
       if (scanFrame) window.cancelAnimationFrame(scanFrame);

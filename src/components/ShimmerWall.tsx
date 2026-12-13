@@ -52,21 +52,32 @@ function Copies() {
   );
 }
 
-function Rows() {
+/**
+ * The rows of repeats. In the base copy (`interactive`) "Let's talk →" is the wall's one link (user
+ * decision, 2026-12-13: only it goes to Contact, not a click anywhere on the wall); the repeats are
+ * decoration and hidden from assistive tech. The lit copy repeats it as plain, hidden text.
+ */
+function Rows({ interactive = false }: { interactive?: boolean }) {
   return (
     <span className="shimmer-rows">
       {Array.from({ length: ROWS }, (_, row) =>
         row === ROWS - 1 ? (
           <span className="shimmer-row shimmer-row--end" key={row}>
-            <span className="shimmer-clip">
+            <span className="shimmer-clip" aria-hidden="true">
               <Copies />
             </span>
-            <span className="shimmer-cta">
-              Let&apos;s talk <ArrowRightIcon />
-            </span>
+            {interactive ? (
+              <Link className="shimmer-cta" href="/contact" aria-label={`${LINE} Let's talk`}>
+                Let&apos;s talk <ArrowRightIcon />
+              </Link>
+            ) : (
+              <span className="shimmer-cta">
+                Let&apos;s talk <ArrowRightIcon />
+              </span>
+            )}
           </span>
         ) : (
-          <span className="shimmer-row" key={row}>
+          <span className="shimmer-row" key={row} aria-hidden="true">
             <Copies />
           </span>
         ),
@@ -93,11 +104,11 @@ function sweepDelay(x: number) {
  * Home's closing call to action (user decision, 2026-12-13): "Got something worth building?" repeated
  * in four static rows, with one slow, soft light sweeping across them. One word per row lights as the
  * first sweep passes it and stays lit, stepping down the rows so the lit words read the sentence, and
- * "Let's talk →" ends the last row in full ink as the visible action. The whole block is one link to Contact. The sweep is transform-only
+ * "Let's talk →" ends the last row in full ink as the action: it alone links to Contact. The sweep is transform-only
  * (a moving window over a lit copy, see .shimmer-window), and runs only while the block is on screen.
  */
 export function ShimmerWall() {
-  const ref = useRef<HTMLAnchorElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const wall = ref.current;
@@ -208,15 +219,15 @@ export function ShimmerWall() {
   }, []);
 
   return (
-    <Link ref={ref} className="shimmer-wall" href="/contact" aria-label={`${LINE} Let's talk`} data-line-reveal="off">
-      <span className="shimmer-text" aria-hidden="true">
-        <Rows />
-        <span className="shimmer-window">
+    <div ref={ref} className="shimmer-wall" data-line-reveal="off">
+      <span className="shimmer-text">
+        <Rows interactive />
+        <span className="shimmer-window" aria-hidden="true">
           <span className="shimmer-lit">
             <Rows />
           </span>
         </span>
       </span>
-    </Link>
+    </div>
   );
 }

@@ -28,7 +28,7 @@ out vec4 outColor;
 
 const vec2 DIR = vec2(0.5299, 0.8480);   // fall direction (about 32° from vertical)
 const vec2 PERP = vec2(0.8480, -0.5299);
-const float LANE = 46.0;
+const float LANE = 34.0; // narrower lanes and more, closer drops: heavier rain (user request, 2026-12-13; was 46)
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -67,11 +67,11 @@ void main() {
     float h1 = hash(vec2(lane, 1.7));
     float h2 = hash(vec2(lane, 9.1));
     float speed = 760.0 + 420.0 * h1;     // px/s
-    float period = 460.0 + 560.0 * h2;    // px between drops in this lane
+    float period = 380.0 + 460.0 * h2;    // px between drops in this lane
     float travel = uTime * speed + h2 * 7919.0;
     float n = floor((travel - along) / period);   // which drop of the lane this is
     float s = (travel - along) - n * period;      // distance behind that drop's head
-    float exists = step(hash(vec2(lane, n)), 0.7);
+    float exists = step(hash(vec2(lane, n)), 0.8);
     // When this drop set off (its head at along = 0): drops after the stop never fall.
     float start = (n * period - h2 * 7919.0) / speed;
     exists *= step(start, uStop);

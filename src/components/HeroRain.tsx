@@ -6,7 +6,7 @@ import { RainCanvas, WATER_COLUMNS } from "@/components/liquid/RainCanvas";
 /** The water rises to this fraction of the hero's height, then the rain stops. */
 const MAX_LEVEL = 0.3;
 /** Seconds of rain (while the hero is on screen) to reach MAX_LEVEL. */
-const FILL_SECONDS = 28;
+const FILL_SECONDS = 8;
 /** After the last drop sets off, how long until every streak has fallen out of view. */
 const LAST_DROP_S = 3;
 
@@ -111,7 +111,7 @@ function start(host: HTMLDivElement, hero: HTMLElement) {
     }
     // Raindrops land and ripple the surface; after the rain, the odd drip.
     // (As many per pixel of width on every screen, so a phone isn't pocked more than desktop.)
-    const drops = (raining ? 4 * dt * 60 * 0.08 : 0.03 * dt * 60) * (columns / WATER_COLUMNS);
+    const drops = (raining ? 6 * dt * 60 * 0.08 : 0.03 * dt * 60) * (columns / WATER_COLUMNS);
     if (Math.random() < drops) disturb(Math.random() * columns, raining ? 1.2 : 2.5, raining ? 60 + Math.random() * 80 : 25 + Math.random() * 15);
     carry += dt;
     while (carry >= SUBSTEP) {

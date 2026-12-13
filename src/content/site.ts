@@ -113,6 +113,7 @@ const certifications: Certification[] = [
 
 export const siteProfile: SiteProfile = {
   name: "Johanne Jamieson Ventura",
+  displayName: "Jamie Ventura",
   firstName: "Johanne",
   middleName: "Jamieson",
   lastName: "Ventura",

@@ -40,6 +40,8 @@ export interface Certification {
 
 export interface SiteProfile {
   name: string;
+  /** The name used in browser tabs and link previews (user decision, 2026-12-13). */
+  displayName: string;
   firstName: string;
   middleName: string;
   lastName: string;

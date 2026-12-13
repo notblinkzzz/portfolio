@@ -74,6 +74,8 @@ interface Block {
 export interface LineRevealHandle {
   scan: (scope: ParentNode) => void;
   update: (options?: { pageEnd?: boolean }) => void;
+  /** While held, nothing reveals: lines stay hidden (used under the page transition's water). */
+  hold: (held: boolean) => void;
   destroy: () => void;
 }
 
@@ -175,6 +177,8 @@ export function createLineReveal(): LineRevealHandle {
     }, wait + TRANSITION_MS);
   };
 
+  let held = false;
+
   const update = ({ pageEnd = false } = {}) => {
     const viewport = window.innerHeight;
     const scroll = window.scrollY;
@@ -186,7 +190,7 @@ export function createLineReveal(): LineRevealHandle {
       block.lines.forEach((line) => {
         const top = line.top - scroll;
         const bottom = line.bottom - scroll;
-        const reachable = bottom > 0 && (top < enter || (pageEnd && top < viewport));
+        const reachable = !held && bottom > 0 && (top < enter || (pageEnd && top < viewport));
         if (line.state !== "in" && reachable) {
           entering.push({ line, block, top });
         } else if (line.state !== "out" && !reachable && (line.state === null || bottom <= 0 || top >= viewport)) {
@@ -348,6 +352,9 @@ export function createLineReveal(): LineRevealHandle {
   return {
     scan,
     update,
+    hold: (value: boolean) => {
+      held = value;
+    },
     destroy: () => {
       if (measureFrame) window.cancelAnimationFrame(measureFrame);
       resizeObserver.disconnect();

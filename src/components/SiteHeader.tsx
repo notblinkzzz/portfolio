@@ -62,9 +62,14 @@ export function SiteHeader() {
       }
     }
 
-    const previousOverflow = document.body.style.overflow;
+    // Lock the page scroll on <html>, never <body>: once <html> has its own overflow (Lenis's stopped
+    // state sets `overflow: clip` on it), a hidden <body> no longer locks the window but becomes its own
+    // scroll box, and the sticky header then sticks to the body's top, off screen if the page was
+    // scrolled (bug fixed 2026-12-13).
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
     const menuButton = menuButtonRef.current;
-    document.body.style.overflow = "hidden";
+    root.style.overflow = "hidden";
     getLenis()?.stop();
     window.addEventListener("keydown", handleKeyDown);
     const focusFirstLink = () => {
@@ -78,7 +83,7 @@ export function SiteHeader() {
 
     return () => {
       window.clearTimeout(focusTimer);
-      document.body.style.overflow = previousOverflow;
+      root.style.overflow = previousOverflow;
       getLenis()?.start();
       window.removeEventListener("keydown", handleKeyDown);
       menuButton?.focus();
