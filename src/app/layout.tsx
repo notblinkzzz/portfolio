@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { IntroWater } from "@/components/IntroWater";
 import { PageSweep } from "@/components/PageSweep";
 import { PageTransition } from "@/components/PageTransition";
 import { ScrollRevealController } from "@/components/ScrollRevealController";
@@ -59,6 +60,14 @@ const themeScript = `
   // which read as a stray box. Only Tab switches the rings back on (see focus rules in globals.css).
   addEventListener('pointerdown', function () { document.documentElement.dataset.focusSource = 'pointer'; }, true);
   addEventListener('keydown', function (event) { if (event.key === 'Tab') document.documentElement.dataset.focusSource = 'keyboard'; }, true);
+  // Home's water intro (IntroWater): once per visit, on Home, and never under reduced motion. Set before
+  // the first paint so the hero never shows before the water covers it.
+  try {
+    if (location.pathname === '/' && !sessionStorage.getItem('jv-intro-seen') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.dataset.intro = 'play';
+    }
+    sessionStorage.setItem('jv-intro-seen', '1');
+  } catch (_) {}
 `;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -87,6 +96,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a className="skip-link" href="#main-content">Skip to content</a>
         <div className="site-frame">
           <SiteHeader />
+          <IntroWater />
           <ScrollRevealController />
           <SmoothScroll />
           <main id="main-content">

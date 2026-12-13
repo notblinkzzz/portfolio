@@ -2,6 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { readCssMs } from "@/components/cssTime";
+import { introActive, whenIntroClears } from "@/components/introState";
 import { createLineReveal } from "@/components/lineReveal";
 
 /**
@@ -39,7 +41,9 @@ export function ScrollRevealController() {
     // (`activeViewTransition` is newer than TypeScript's DOM types.)
     const activeTransition = (document as Document & { activeViewTransition?: ViewTransition | null }).activeViewTransition ?? null;
     const pageTransition = Boolean(activeTransition);
-    let held = pageTransition && !reducedQuery.matches;
+    // The Home intro's water covers the page on the first load of a visit: hold the same way.
+    const intro = introActive();
+    let held = (pageTransition && !reducedQuery.matches) || intro;
     const registered = new WeakSet<Element>();
     // When each element was last revealed. Exit reports measured before its entrance
     // transition settled describe the hidden (offset) box, not its real position.
@@ -215,8 +219,10 @@ export function ScrollRevealController() {
       lines.update();
       revealRemainingAtPageEnd();
     };
-    if (held) {
-      const rise = parseFloat(getComputedStyle(root).getPropertyValue("--page-rise-duration")) || 900;
+    let stopIntroWait = () => {};
+    if (intro) stopIntroWait = whenIntroClears(release);
+    else if (held) {
+      const rise = readCssMs(getComputedStyle(root), "--page-rise-duration", 900);
       releaseTimer = window.setTimeout(release, rise);
       // In case the transition ends (or is skipped) first.
       void activeTransition?.finished.finally(release);
@@ -225,6 +231,7 @@ export function ScrollRevealController() {
     return () => {
       window.cancelAnimationFrame(firstFrame);
       window.clearTimeout(releaseTimer);
+      stopIntroWait();
       if (secondFrame) window.cancelAnimationFrame(secondFrame);
       if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
       if (scanFrame) window.cancelAnimationFrame(scanFrame);

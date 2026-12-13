@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { cssColorToRgb } from "@/components/liquid/LiquidCanvas";
+import { readCssMs } from "@/components/cssTime";
 import { SweepWater } from "@/components/liquid/SweepWater";
 
 /**
@@ -21,13 +22,6 @@ function ease(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-function readMs(styles: CSSStyleDeclaration, name: string, fallback: number) {
-  const value = styles.getPropertyValue(name).trim();
-  const ms = parseFloat(value);
-  if (!Number.isFinite(ms)) return fallback;
-  return value.endsWith("ms") ? ms : ms * 1000;
-}
-
 export function playPageSweep() {
   const sweep = water;
   if (!sweep || sweep.isLost) return;
@@ -39,8 +33,8 @@ export function playPageSweep() {
   const glow = canvasColor.map((c, i) => c + (ink[i] - c) * 0.16) as [number, number, number];
   // The water rises over --page-rise-duration and then stays full (the last frame stays on the canvas)
   // while the CSS fades it away over the rest of --page-sweep-duration.
-  const rise = readMs(styles, "--page-rise-duration", 900);
-  const total = Math.max(rise, readMs(styles, "--page-sweep-duration", 1250));
+  const rise = readCssMs(styles, "--page-rise-duration", 900);
+  const total = Math.max(rise, readCssMs(styles, "--page-sweep-duration", 1250));
   sweep.setSize(window.innerWidth, window.innerHeight);
 
   window.cancelAnimationFrame(frame);

@@ -439,6 +439,73 @@ html[data-page-sweep="water"]::view-transition-group(page-sweep) {
   }
 }
 
+/* Home intro (user decision, 2026-12-13; IntroWater.tsx): once per visit the page opens full of water
+   and its U-shaped, rippling surface drains down the screen over about 1s, uncovering the hero. It sits
+   under the sticky header (z-index 100), inside .site-frame. data-intro on <html>: "play" (set by the
+   inline script before the first paint: plain cover), "draining", "clearing" (reveals may start), then
+   removed. With WebGL2 the shader draws it (data-mode="water"); otherwise .intro-band drains instead. */
+:root {
+  --intro-duration: 1000ms;
+}
+
+.intro-water {
+  display: none;
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html[data-intro] .intro-water {
+  display: block;
+}
+
+/* Before the script takes over: all water. If it never does, the cover fades away by itself. */
+html[data-intro="play"] .intro-water {
+  background: var(--canvas);
+  animation: intro-failsafe 300ms ease 3s forwards;
+}
+
+.intro-canvas {
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+
+.intro-water[data-mode="water"] .intro-canvas {
+  display: block;
+}
+
+/* CSS fallback: a U edge (clear inside the ellipse, a glow at its rim, then canvas) above a full screen
+   of canvas, sliding down off the screen. */
+.intro-band {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: -40vh;
+  width: 100%;
+  height: 140vh;
+  background:
+    radial-gradient(70% 100% at 50% 0%, transparent 52%, color-mix(in srgb, var(--ink) 16%, var(--canvas)) 76%, var(--canvas) 100%)
+      top / 100% 40vh no-repeat,
+    linear-gradient(var(--canvas), var(--canvas)) 0 40vh / 100% 100vh no-repeat;
+}
+
+html:is([data-intro="draining"], [data-intro="clearing"]) .intro-water:not([data-mode="water"]) .intro-band {
+  display: block;
+  animation: intro-drain var(--intro-duration) cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+@keyframes intro-drain {
+  from { transform: none; }
+  to { transform: translateY(140vh); }
+}
+
+@keyframes intro-failsafe {
+  to { opacity: 0; visibility: hidden; }
+}
+
 .header-marker {
   display: inline-flex;
   align-items: center;

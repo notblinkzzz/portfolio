@@ -13,6 +13,7 @@ import {
 import { PendingAsset } from "@/components/PendingAsset";
 import { MAX_RINGS, WaterRipple } from "@/components/liquid/WaterRipple";
 import type { SiteProfile } from "@/types/content";
+import { whenIntroClears } from "@/components/introState";
 
 interface FlashlightPortraitProps {
   portrait?: SiteProfile["portrait"];
@@ -271,16 +272,20 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
     const timers = timersRef.current;
     let inView = false;
     let started = false;
+    let stopIntroWait = () => {};
     const start = () => {
       if (started || !inView || !paintedRef.current) return;
       started = true;
-      timers.push(
-        window.setTimeout(() => {
-          if (ripplesRef.current.length) return;
-          const { width, height } = frame.getBoundingClientRect();
-          dropRippleRef.current?.(width * INTRO_RIPPLE_POINT.x, height * INTRO_RIPPLE_POINT.y);
-        }, INTRO_RIPPLE_DELAY_MS),
-      );
+      // Under Home's water intro the ripple waits for the water to clear, so it is seen.
+      stopIntroWait = whenIntroClears(() => {
+        timers.push(
+          window.setTimeout(() => {
+            if (ripplesRef.current.length) return;
+            const { width, height } = frame.getBoundingClientRect();
+            dropRippleRef.current?.(width * INTRO_RIPPLE_POINT.x, height * INTRO_RIPPLE_POINT.y);
+          }, INTRO_RIPPLE_DELAY_MS),
+        );
+      });
     };
     onPaintedRef.current = start;
 
@@ -297,6 +302,7 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
     observer.observe(frame);
     return () => {
       observer.disconnect();
+      stopIntroWait();
       onPaintedRef.current = null;
       timers.forEach((timer) => window.clearTimeout(timer));
     };

@@ -175,4 +175,12 @@ export class SweepWater {
     this.canvas.removeEventListener("webglcontextlost", this.handleLost);
     this.onLost = null;
   }
+
+  /** For one-off use (the Home intro): also frees the GPU context. */
+  dispose() {
+    this.destroy();
+    this.canvas.width = 1;
+    this.canvas.height = 1;
+    this.gl.getExtension("WEBGL_lose_context")?.loseContext();
+  }
 }

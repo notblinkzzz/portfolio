@@ -2921,3 +2921,56 @@ test("opening the menu after scrolling keeps the header on screen", async ({ pag
   await expect(page.locator("#menu-overlay")).toHaveAttribute("data-open", "false");
   expect(Math.abs((await page.evaluate(() => window.scrollY)) - scrolled)).toBeLessThanOrEqual(220);
 });
+
+test("Home opens under water that drains away once per visit, and the hero reveals as it clears", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as Window & { __intro?: [number, string, number][] };
+    w.__intro = [];
+    const start = performance.now();
+    let last: string | undefined;
+    const id = window.setInterval(() => {
+      const state = document.documentElement?.dataset.intro ?? "-";
+      if (state === last) return;
+      last = state;
+      w.__intro!.push([performance.now() - start, state, document.querySelectorAll('.home-hero [data-line="in"]').length]);
+      if (performance.now() - start > 10000) window.clearInterval(id);
+    }, 8);
+  });
+  await page.goto("/");
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.intro ?? "done"), { timeout: 15000 }).toBe("done");
+  const log = await page.evaluate(() => (window as Window & { __intro?: [number, string, number][] }).__intro ?? []);
+  const at = (state: string) => log.find(([, s]) => s === state);
+  expect(at("play"), JSON.stringify(log)).toBeTruthy();
+  const draining = at("draining")!;
+  const clearing = at("clearing")!;
+  expect(draining, JSON.stringify(log)).toBeTruthy();
+  expect(clearing, JSON.stringify(log)).toBeTruthy();
+  // Hero text stays held under the water, then reveals once it starts clearing.
+  expect(draining[2]).toBe(0);
+  const end = log[log.length - 1];
+  expect(end[1]).toBe("-");
+  // About a second of draining.
+  expect(end[0] - draining[0]).toBeGreaterThan(700);
+  expect(end[0] - draining[0]).toBeLessThan(1800);
+  await expect(page.locator(".home-hero [data-line='in']").first()).toBeAttached();
+
+  // A reload in the same visit loads straight away.
+  await page.reload();
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => document.documentElement.dataset.intro ?? "none")).toBe("none");
+});
+
+test("the Home intro is skipped under reduced motion and when landing on another page", async ({ browser }) => {
+  const reduced = await browser.newContext({ reducedMotion: "reduce" });
+  const reducedPage = await reduced.newPage();
+  await reducedPage.goto("/");
+  expect(await reducedPage.evaluate(() => document.documentElement.dataset.intro ?? "none")).toBe("none");
+  await reduced.close();
+
+  const other = await browser.newContext();
+  const otherPage = await other.newPage();
+  await otherPage.goto("/about");
+  expect(await otherPage.evaluate(() => document.documentElement.dataset.intro ?? "none")).toBe("none");
+  await expect(otherPage.locator(".intro-water")).toBeHidden();
+  await other.close();
+});
