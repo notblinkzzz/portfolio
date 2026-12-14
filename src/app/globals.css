@@ -6217,8 +6217,11 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
 
 .shimmer-wall {
   --shimmer-gutter: clamp(18px, 2.3vw, 36px);
-  --shimmer-ms: 7000ms;
-  --shimmer-ease: cubic-bezier(0.45, 0, 0.2, 1);
+  /* Faster at an even speed (user requests, 2026-12-14; was 7s, then 5.5s, then 4.4s). */
+  --shimmer-ms: 3500ms;
+  /* An even speed across the whole section (user decision, 2026-12-14): the eased curve looked slow
+     coming in and fast going out, since its slow finish happened off screen. ShimmerWall assumes it. */
+  --shimmer-ease: linear;
   display: block;
 }
 
@@ -6372,8 +6375,9 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
 @media (min-width: 901px) {
   .shimmer-wall {
     /* One sweep crosses the rows and then "Let's talk" (user decision, 2026-12-14), at a slow pace
-       (11s; it was 7s). ShimmerWall reads this to time the lit words. */
-    --shimmer-ms: 11000ms;
+       (5.4s; it was 7s, then 11s, then 8.5s, then 6.8s, sped up at the user's requests). ShimmerWall
+       reads this to time the lit words. */
+    --shimmer-ms: 5400ms;
   }
 
   /* The base and the lit copy share one layout (the lit copy is exactly the wall's width), so the

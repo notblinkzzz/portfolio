@@ -11,20 +11,6 @@ const COPIES = 8;
 const SWEEP_MS = 7000;
 const BAND = 0.3;
 
-/** Progress of cubic-bezier(.45, 0, .2, 1) at time fraction t (sampled; good enough for a delay). */
-function eased(t: number) {
-  const [x1, y1, x2, y2] = [0.45, 0, 0.2, 1];
-  const at = (a: number, b: number, s: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
-  let lo = 0;
-  let hi = 1;
-  for (let i = 0; i < 24; i += 1) {
-    const mid = (lo + hi) / 2;
-    if (at(x1, x2, mid) < t) lo = mid;
-    else hi = mid;
-  }
-  return at(y1, y2, (lo + hi) / 2);
-}
-
 const WORDS = ["Got", "something", "worth", "building?"];
 /**
  * The lit words step down the rows and read as the sentence (user idea, 2026-12-13): "Got" at the left
@@ -112,14 +98,8 @@ function Rows({ interactive = false }: { interactive?: boolean }) {
 function sweepDelay(x: number, sweepMs: number) {
   // The band's left edge moves from -1 to 1/BAND band-widths; its centre is at (shift + 0.5) * BAND.
   const progress = (x / BAND - 0.5 + 1) / (1 / BAND + 1);
-  let lo = 0;
-  let hi = 1;
-  for (let i = 0; i < 24; i += 1) {
-    const mid = (lo + hi) / 2;
-    if (eased(mid) < progress) lo = mid;
-    else hi = mid;
-  }
-  return Math.round(lo * sweepMs);
+  // The sweep moves at an even speed (linear), so time is proportional to distance.
+  return Math.round(progress * sweepMs);
 }
 
 /**
