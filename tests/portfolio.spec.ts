@@ -362,7 +362,7 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/about");
     const classes = await page.locator(".header-actions > *").evaluateAll((els) => els.map((el) => el.className));
-    expect(classes).toEqual(["theme-toggle", "header-home", "menu-toggle"]);
+    expect(classes).toEqual(["theme-toggle", "menu-toggle"]);
     const theme = page.getByRole("button", { name: "Toggle color theme" });
     await expect(theme).toHaveText("");
     await expect(theme).toHaveCSS("border-top-width", "0px");
@@ -374,14 +374,15 @@ for (const width of [390, 1440]) {
     );
     expect(Math.round(boxes[0].width)).toBe(40);
     expect(Math.round(boxes[0].height)).toBe(40);
+    // The slimmer bar (42px, user request 2026-12-15) sets Menu's tap height.
     for (const box of boxes.slice(1)) {
       expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(40);
     }
     for (let i = 1; i < boxes.length; i += 1) {
       expect(boxes[i].x - (boxes[i - 1].x + boxes[i - 1].width)).toBeGreaterThanOrEqual(8);
     }
-    expect(boxes[2].x + boxes[2].width).toBeLessThanOrEqual(width);
+    expect(boxes[1].x + boxes[1].width).toBeLessThanOrEqual(width);
   });
 }
 
@@ -396,15 +397,9 @@ test("buttons answer hover with the fill and the arrow, never a lift", async ({ 
   await expect(button.locator(".icon")).toHaveCSS("transform", "matrix(1, 0, 0, 1, 2, -2)");
 });
 
-test("header page name is muted, and absent on Home and on pages outside the menu", async ({ page }) => {
+test("header page name is absent on Home and on pages outside the menu", async ({ page }) => {
   await page.goto("/about");
-  const name = page.locator(".header-marker span");
-  await expect(name).toHaveText("About");
-  const [nameColor, homeColor] = await Promise.all([
-    name.evaluate((el) => getComputedStyle(el).color),
-    page.locator(".header-home").evaluate((el) => getComputedStyle(el).color),
-  ]);
-  expect(nameColor).not.toBe(homeColor);
+  await expect(page.locator(".header-marker span")).toHaveText("About");
   await page.goto("/");
   await expect(page.locator(".header-marker")).toHaveText("");
   await page.goto("/no-such-page");
@@ -431,19 +426,20 @@ test("a certificate row opens its certificate anywhere but the code, which still
   await expect(code).toHaveAttribute("href", "https://verify.certiport.com");
 });
 
-test("header shows current page context and a persistent Home action", async ({ page }) => {
+test("header is the Archivo bar (black in dark, #e7e8e4 in light): page name, theme and Menu", async ({ page }) => {
   await page.goto("/about");
-  await expect(page.locator(".header-name")).toHaveCount(0);
+  const header = page.locator(".site-header");
   // The page name only: no "/02" template numbering.
   await expect(page.locator(".header-marker")).toHaveText("About");
-  await page.locator(".header-home").click();
-  await expect(page).toHaveURL(/\/$/);
-  await page.evaluate(() => {
-    document.documentElement.style.scrollBehavior = "auto";
-    window.scrollTo(0, 500);
-  });
-  await page.locator(".header-home").click();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  // No name in the bar (user decision, 2026-12-15).
+  await expect(header.locator(".header-name")).toHaveCount(0);
+  await expect(header.getByRole("button", { name: "Menu" })).toBeVisible();
+  // Black in dark theme, #e7e8e4 in light (user decision, 2026-12-15).
+  for (const [theme, background] of [["dark", "rgb(8, 8, 8)"], ["light", "rgb(231, 232, 228)"]]) {
+    await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);
+    await expect(header).toHaveCSS("background-color", background);
+    expect(await header.evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Archivo");
+  }
 });
 
 /** Whether ripple colour is showing: the WebGL water flags it on the frame; the 2D fallback paints it. */
@@ -1487,8 +1483,10 @@ test("featured capstone forms one complete desktop frame and a clean mobile stac
     expect(previewBounds.x + previewBounds.width).toBeLessThanOrEqual(sectionBounds.x + sectionBounds.width + 1);
     if (viewport.width > 900) {
       const verticalOverflow = await section.evaluate((element) => element.scrollHeight - element.clientHeight);
-      expect(sectionBounds.height).toBeLessThanOrEqual(viewport.height - 61);
-      expect(sectionBounds.y).toBeGreaterThanOrEqual(60);
+      // Fills the screen below the sticky header, whatever its height.
+      const headerHeight = await page.locator(".site-header").evaluate((el) => el.getBoundingClientRect().height);
+      expect(sectionBounds.height).toBeLessThanOrEqual(viewport.height - headerHeight + 1);
+      expect(sectionBounds.y).toBeGreaterThanOrEqual(headerHeight - 1);
       expect(sectionBounds.y + sectionBounds.height).toBeLessThanOrEqual(viewport.height + 1);
       expect(verticalOverflow).toBeLessThanOrEqual(1);
     }

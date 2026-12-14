@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Archivo_Black, Inter } from "next/font/google";
+import { Archivo, Archivo_Black, Inter } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -17,6 +17,14 @@ const archivoBlack = Archivo_Black({
   weight: "400",
   subsets: ["latin"],
   variable: "--font-display",
+  display: "swap",
+});
+
+// The header's plain grotesk (user decision, 2026-12-15): the same family as the display face.
+const archivo = Archivo({
+  weight: "500",
+  subsets: ["latin"],
+  variable: "--font-header",
   display: "swap",
 });
 
@@ -85,7 +93,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personSchema) }} />
       </head>
-      <body className={`${archivoBlack.variable} ${inter.variable}`}>
+      <body className={`${archivoBlack.variable} ${archivo.variable} ${inter.variable}`}>
         {/* Rough letter edges for display type (desktop only; drawn once per word, see globals.css). */}
         <svg className="text-texture-filters" aria-hidden="true" focusable="false">
           <filter id="text-rough" x="-8%" y="-8%" width="116%" height="116%" colorInterpolationFilters="sRGB">

@@ -19,19 +19,6 @@ export function SiteHeader() {
     href === "/" ? pathname === "/" : pathname.startsWith(href),
   );
 
-  function handleHomeClick(event: React.MouseEvent<HTMLAnchorElement>) {
-    setMenuOpen(false);
-    if (pathname !== "/") return;
-    event.preventDefault();
-    const lenis = getLenis();
-    if (lenis) {
-      lenis.scrollTo(0);
-      return;
-    }
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
-  }
-
   useEffect(() => {
     if (!menuOpen) return;
 
@@ -89,23 +76,15 @@ export function SiteHeader() {
 
   return (
     <>
+      {/* The light editorial bar (user decisions, 2026-12-15): #e7e8e4 in both themes, Archivo. The page
+          name on the left, the theme switch and "— Menu" on the right (no name or Home link in the bar). */}
       <header className="site-header" data-menu-open={menuOpen}>
-        {/* The page name; left empty on Home, where it would only repeat the Home link beside it, and on
-            pages outside the menu. The empty box keeps the header's two-column layout. */}
+        {/* The page name; left empty on Home and on pages outside the menu. */}
         <div className="header-marker">
           {current && current.href !== "/" ? <span>{current.label}</span> : null}
         </div>
         <div className="header-actions">
-          {/* Theme first, as its own round button, so it never sits between the two links. */}
           <ThemeToggle />
-          <Link
-            className="header-home"
-            href="/"
-            aria-current={pathname === "/" ? "page" : undefined}
-            onClick={handleHomeClick}
-          >
-            Home
-          </Link>
           <button
             ref={menuButtonRef}
             type="button"

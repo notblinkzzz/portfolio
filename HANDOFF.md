@@ -384,3 +384,8 @@ Suggested opening instruction for the next conversation:
 
 - `BrowserWindow` owns it: `overview` and `closed` state, `tabThumbs` and `closableTabs` props (the gallery passes its shots and `closableTabs`; the film passes neither). Closed tabs are hidden from the strip and skipped by back/forward; an effect skips a closed tab reached any other way (swipe, arrow keys). Dialog close and Reload reset `closed`.
 - Zoom: FLIP between the page rect (`.bw-page`) and the card's `.bw-card-thumb`, WAAPI only. Test: "phone viewer: the tab count opens a tab overview…" (mobile project).
+
+### Header redesign (2026-12-15)
+
+- `SiteHeader.tsx`: `.header-marker` (page name) and `.header-actions` (ThemeToggle, `.menu-toggle`); the `.header-home` link and `handleHomeClick` are gone. Archivo loads in `layout.tsx` as `--font-header`.
+- `globals.css`: `--header-h` (44px) replaces every old 62px header offset (menu overlay inset, `100svh - header` heroes, scroll margins); `--header-bg` / `--header-ink` / `--header-edge` per theme (black bar in dark, #e7e8e4 in light).

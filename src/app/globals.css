@@ -206,7 +206,6 @@ html[data-focus-source="pointer"] .case-carousel:focus-visible .case-slide[data-
   outline: none !important;
 }
 
-.header-home:focus-visible:not(:where([data-focus-source="pointer"] *)),
 .menu-toggle:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 0;
   text-decoration: underline;
@@ -265,22 +264,47 @@ html[data-theme="light"] .site-frame::after {
   content: none;
 }
 
+/* The editorial bar (user decisions, 2026-12-15): black in dark theme, #e7e8e4 with near-black text in
+   light theme; Archivo in a plain weight; a 1px line underneath as the separator from the page, in the
+   theme's own separator colour; no line on top. */
+:root {
+  --header-h: 44px;
+}
+
+:root,
+html[data-theme="dark"] {
+  --header-bg: #080808;
+  --header-ink: #f3f2ed;
+  --header-edge: #3b3b38;
+}
+
+html[data-theme="light"] {
+  --header-bg: #e7e8e4;
+  --header-ink: #121211;
+  /* The light theme's own separator colour (--line), as between the page's sections. */
+  --header-edge: #bdbcb5;
+}
+
 .site-header {
   position: sticky;
   z-index: 100;
   top: 0;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  min-height: 62px;
-  padding: 0 22px;
-  border-bottom: 1px solid var(--line);
-  background: var(--page-grain), var(--surface);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent);
+  min-height: var(--header-h);
+  padding: 0 14px;
+  /* 1px, like the page's own separators. */
+  border-bottom: 1px solid var(--header-edge);
+  color: var(--header-ink);
+  background: var(--header-bg);
   text-transform: uppercase;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-family: var(--font-header), var(--font-body), sans-serif;
+  font-size: 0.92rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  /* No faux-bold body text-shadow: the page name inherited it and read bolder than Menu. */
+  text-shadow: none;
   /* Anchored during page transitions: only the page content fades and sweeps. */
   view-transition-name: site-header;
 }
@@ -504,68 +528,69 @@ html:is([data-intro="draining"], [data-intro="clearing"]) .intro-water:not([data
 }
 
 .header-marker {
-  display: inline-flex;
-  align-items: center;
   justify-self: start;
-  gap: 9px;
-}
-
-/* The page name reads muted, as it did beside the old /01 number. */
-.header-marker span {
-  color: var(--muted);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
   justify-self: end;
-  gap: 12px;
-  /* Home and Menu carry 6px of inline padding for their tap area; keep the right edge aligned. */
+  gap: 10px;
   margin-right: -6px;
 }
 
-.header-home,
 .theme-toggle,
 .menu-toggle {
   display: inline-flex;
-  min-height: 42px;
   align-items: center;
-  gap: 7px;
   padding: 0;
   border: 0;
   color: inherit;
   background: transparent;
+  font: inherit;
   text-transform: uppercase;
-  font-weight: 800;
   cursor: pointer;
+  transition: opacity 160ms var(--ease-out);
 }
 
-.header-home,
+/* "— Menu": the dash is drawn, so the button is still named "Menu" (or "Close"). */
 .menu-toggle {
-  min-height: 44px;
+  min-height: 40px;
   min-width: 44px;
   justify-content: center;
+  gap: 8px;
   padding-inline: 6px;
 }
 
-/* The theme switch is a borderless 40px icon button, placed before the links (round focus ring). */
+.menu-toggle::before {
+  content: "";
+  width: 13px;
+  height: 1.5px;
+  background: currentColor;
+}
+
 .theme-toggle {
+  justify-content: center;
   width: 40px;
   height: 40px;
   min-height: 40px;
-  justify-content: center;
-  margin-right: 4px;
   border-radius: 999px;
+  font-size: 1rem;
 }
 
 .theme-toggle:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline-offset: 3px;
 }
 
-.header-home:hover,
-.theme-toggle:hover,
-.menu-toggle:hover {
-  opacity: 0.62;
+@media (hover: hover) and (pointer: fine) {
+  .theme-toggle:hover,
+  .menu-toggle:hover {
+    opacity: 0.6;
+  }
 }
 
 /* Sun shows in dark mode (tap for light), moon in light mode. Keyed off html[data-theme]
@@ -606,7 +631,7 @@ html[data-theme="light"] .theme-icon-moon {
 .menu-overlay {
   position: fixed;
   z-index: 90;
-  inset: 62px 0 0;
+  inset: var(--header-h) 0 0;
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(240px, 0.45fr);
   gap: clamp(40px, 8vw, 140px);
@@ -767,10 +792,6 @@ input,
 textarea,
 dt,
 dd,
-.header-marker,
-.header-home,
-.theme-toggle,
-.menu-toggle,
 .site-navigation a > span,
 .button,
 .text-link,
@@ -794,7 +815,7 @@ dd,
 
 .home-hero {
   position: relative;
-  min-height: calc(100svh - 62px);
+  min-height: calc(100svh - var(--header-h));
   padding: clamp(28px, 4vw, 58px) clamp(18px, 2.3vw, 36px) clamp(52px, 6vw, 82px);
 }
 
@@ -1206,11 +1227,11 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
 }
 
 .feature-section {
-  height: calc(100svh - 62px);
+  height: calc(100svh - var(--header-h));
   min-height: 0;
   padding: clamp(22px, 3.2vh, 42px) clamp(18px, 2.3vw, 44px);
   border-top: 1px solid var(--line);
-  scroll-margin-top: 62px;
+  scroll-margin-top: var(--header-h);
 }
 
 .cv-section {
@@ -1816,7 +1837,7 @@ html[data-reveal-ready] .key-phrase:not(:has(.reveal-lw[data-line="out"])) {
   grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
   gap: clamp(32px, 5vw, 90px);
   align-items: center;
-  min-height: calc(100svh - 62px);
+  min-height: calc(100svh - var(--header-h));
   padding: clamp(32px, 4vw, 72px) clamp(18px, 2.3vw, 36px);
 }
 
@@ -1944,7 +1965,7 @@ html[data-reveal-ready] .key-phrase:not(:has(.reveal-lw[data-line="out"])) {
 /* Heading and email centred in the first screen (the hero has no scroll cue since 2026-12-14). */
 .contact-hero {
   display: flex;
-  min-height: calc(100svh - 62px);
+  min-height: calc(100svh - var(--header-h));
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
@@ -1958,7 +1979,7 @@ html[data-reveal-ready] .key-phrase:not(:has(.reveal-lw[data-line="out"])) {
 #contact-form,
 #capstone,
 #education {
-  scroll-margin-top: 62px;
+  scroll-margin-top: var(--header-h);
 }
 
 /* Compact so the title, meta line, summary and role fit in the first screen. */
@@ -2074,7 +2095,7 @@ section.case-section .case-section-head h2,
 .case-story {
   grid-template-rows: repeat(4, auto) 1fr;
   row-gap: 0;
-  scroll-margin-top: 62px;
+  scroll-margin-top: var(--header-h);
 }
 
 .case-story[data-resizing] {
@@ -2786,7 +2807,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
 }
 
 #screens {
-  scroll-margin-top: 62px;
+  scroll-margin-top: var(--header-h);
 }
 
 @media (min-width: 681px) {
@@ -2794,7 +2815,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   .case-hero {
     display: grid;
     grid-template-rows: auto auto 1fr auto;
-    min-height: calc(100svh - 62px);
+    min-height: calc(100svh - var(--header-h));
     padding-top: clamp(40px, 6vh, 72px);
     padding-bottom: clamp(28px, 4vh, 44px);
   }
@@ -3427,7 +3448,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
     /* Centred against the left column (user decision, 2026-12-14; it used to rest on the bottom). */
     align-self: center;
     /* Keep film + chapters inside the first screen on short desktop windows. */
-    width: min(100%, calc((100svh - 62px - 190px) * 16 / 9));
+    width: min(100%, calc((100svh - var(--header-h) - 190px) * 16 / 9));
     justify-self: end;
     margin-top: 0;
   }
@@ -4041,7 +4062,7 @@ html:not([data-theme="light"]) .site-footer {
 
   .feature-section {
     height: auto;
-    min-height: calc(100svh - 62px);
+    min-height: calc(100svh - var(--header-h));
     padding-block: clamp(56px, 9vw, 88px);
   }
 
@@ -4078,24 +4099,16 @@ html:not([data-theme="light"]) .site-footer {
 
   .site-header {
     top: 0;
-    grid-template-columns: 1fr auto;
-    min-height: 56px;
-    padding: 0 14px;
-  }
-
-  .header-marker {
-    gap: 6px;
-    font-size: 0.66rem;
+    padding: 0 10px 0 14px;
+    font-size: 0.8rem;
   }
 
   .header-actions {
-    grid-column: 2;
-    grid-row: 1;
-    gap: 14px;
+    gap: 8px;
   }
 
   .menu-overlay {
-    inset: 56px 0 0;
+    inset: var(--header-h) 0 0;
     grid-template-columns: 1fr;
     align-content: space-between;
     gap: 34px;
@@ -6130,7 +6143,7 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
 
 .page-intro--fill {
   position: relative;
-  min-height: calc(100svh - 62px);
+  min-height: calc(100svh - var(--header-h));
   grid-template-rows: 1fr auto auto 1fr;
   align-content: stretch;
   padding-block: clamp(40px, 6vh, 72px) clamp(28px, 4vh, 44px);
