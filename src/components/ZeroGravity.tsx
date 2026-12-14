@@ -424,7 +424,7 @@ export function ZeroGravity() {
   }, []);
 
   return (
-    <div ref={layerRef} className="zero-g-layer" aria-hidden="true">
+    <div ref={layerRef} className="zero-g-layer" aria-hidden="true" data-line-reveal="off">
       <canvas ref={canvasRef} className="zero-g-canvas" width={1} height={1} />
     </div>
   );

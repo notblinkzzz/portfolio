@@ -137,8 +137,15 @@ export function GravityHold() {
     let ratio = 1;
     let frame = 0;
     let pointerId = -1;
+    // The black hole's centre: where the press began (the letters' orbit angles are measured from it),
+    // where it is now, and where the held pointer is (the centre eases toward it, user request
+    // 2026-12-14: the black hole follows the cursor or finger while held).
+    let pressX = 0;
+    let pressY = 0;
     let centerX = 0;
     let centerY = 0;
+    let targetX = 0;
+    let targetY = 0;
     let maxDistance = 1;
     let chargeStart = 0;
     let charge = 0;
@@ -305,6 +312,10 @@ export function GravityHold() {
         // The ring tightens as the charge builds, and breathes once full.
         const ring = (ringOuter + (ringInner - ringOuter) * easeOut(charge)) * (full ? 1 + 0.04 * Math.sin(t * 7) : 1);
         // Orbit speed rises with the charge; inner letters circle faster, as in a real orbit.
+        // The black hole glides after the held pointer (smoothed, so the letters trail and stretch).
+        const follow = 1 - Math.exp(-7 * dt);
+        centerX += (targetX - centerX) * follow;
+        centerY += (targetY - centerY) * follow;
         const spin = (0.3 + 1.2 * charge) * dt; // about half the first speed (user request: slower spin)
         for (const glyph of glyphs) {
           const p = easeInOut(Math.min(1, Math.max(0, (charge * 1.6 - glyph.delay) / 0.85)));
@@ -317,8 +328,10 @@ export function GravityHold() {
           const phase = glyph.seed * 97;
           const swayX = Math.sin(t * (17 + 9 * glyph.seed) + phase) * 0.7 + Math.sin(t * 29 + phase * 1.7) * 0.3;
           const swayY = Math.cos(t * (19 + 8 * glyph.seed) + phase * 1.3) * 0.7 + Math.sin(t * 31 + phase * 0.6) * 0.3;
-          glyph.x = centerX + Math.cos(theta) * radius + swayX * jitter;
-          glyph.y = centerY + Math.sin(theta) * radius + swayY * jitter;
+          // Each letter leaves home round the press point and, as it joins the ring, is carried along
+          // with the black hole wherever the pointer has dragged it.
+          glyph.x = pressX + Math.cos(theta) * radius + (centerX - pressX) * p + swayX * jitter;
+          glyph.y = pressY + Math.sin(theta) * radius + (centerY - pressY) * p + swayY * jitter;
           // Turned along the orbit as it arrives.
           glyph.angle = glyph.startAngle + (theta + Math.PI / 2 - glyph.startAngle) * p + swayX * shake * 0.3;
           glyph.scale = glyph.startScale + (glyph.targetScale - glyph.startScale) * p;
@@ -400,6 +413,8 @@ export function GravityHold() {
       }
       centerX = clientX - box.left;
       centerY = clientY - box.top;
+      pressX = targetX = centerX;
+      pressY = targetY = centerY;
       maxDistance = Math.max(
         1,
         ...[
@@ -533,6 +548,14 @@ export function GravityHold() {
     };
     const onPointerMove = (event: PointerEvent) => {
       if (pending?.id === event.pointerId && Math.hypot(event.clientX - pending.x, event.clientY - pending.y) > HOLD_SLOP_PX) disarm();
+      if (phase === "charging" && event.pointerId === pointerId) {
+        // Held: the black hole follows, kept inside the hero.
+        const box = hero.getBoundingClientRect();
+        const margin = 16;
+        targetX = Math.min(box.width - margin, Math.max(margin, event.clientX - box.left));
+        targetY = Math.min(box.height - margin, Math.max(margin, event.clientY - box.top));
+        if (event.pointerType === "touch") moveTip(event.clientX - box.left - 30, event.clientY - box.top - 64);
+      }
       if (event.pointerType === "touch") return;
       hovering = true;
       const box = hero.getBoundingClientRect();
@@ -549,6 +572,11 @@ export function GravityHold() {
     const blockWhileHolding = (event: Event) => {
       if (phase === "charging") event.preventDefault();
     };
+    // A held finger drags the black hole, so the page must not scroll under it (the hold only starts
+    // after a still press, so ordinary swipes still scroll).
+    const blockScrollWhileHolding = (event: TouchEvent) => {
+      if (phase === "charging" && event.cancelable) event.preventDefault();
+    };
 
     hero.addEventListener("pointerdown", onPointerDown);
     hero.addEventListener("pointerup", onPointerUp);
@@ -558,6 +586,7 @@ export function GravityHold() {
     hero.addEventListener("pointerleave", onPointerLeave, { passive: true });
     hero.addEventListener("contextmenu", blockWhileHolding);
     hero.addEventListener("selectstart", blockWhileHolding);
+    hero.addEventListener("touchmove", blockScrollWhileHolding, { passive: false });
 
     return () => {
       cancelIdle(gooSetup);
@@ -574,12 +603,15 @@ export function GravityHold() {
       hero.removeEventListener("pointerleave", onPointerLeave);
       hero.removeEventListener("contextmenu", blockWhileHolding);
       hero.removeEventListener("selectstart", blockWhileHolding);
+      hero.removeEventListener("touchmove", blockScrollWhileHolding);
       delete layer.dataset.ready;
     };
   }, []);
 
   return (
-    <div ref={layerRef} className="gravity-layer" data-phase="idle" aria-hidden="true">
+    // Kept out of the line reveal: the tooltip's text is set by script, and a split "Hold" left hidden
+    // emptied the bubble and (as a hidden revealed word in the hero) blocked every hold from starting.
+    <div ref={layerRef} className="gravity-layer" data-phase="idle" aria-hidden="true" data-line-reveal="off">
       <canvas ref={canvasRef} className="gravity-canvas" width={1} height={1} />
       <canvas ref={gooRef} className="gravity-goo" width={1} height={1} />
       <span ref={tipRef} className="gravity-tip">

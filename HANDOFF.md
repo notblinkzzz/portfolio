@@ -33,6 +33,9 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 
 ### About hero: gravity hold (2026-12-14)
 
+- Follow (later the same day): while charging, the centre eases toward the held pointer (`1 - e^(-7dt)` per frame, clamped 16px inside the hero). Orbit angles stay measured from the press point; each letter adds `(centre - press) * p` as it joins the ring, so letters still at home stay put. A non-passive `touchmove` on the hero prevents scrolling only while charging. Test: "About hero: the held black hole follows the cursor…" (canvas ink centroid before and after a drag).
+- Fix: the `.gravity-layer` (and `.zero-g-layer`) carry `data-line-reveal="off"`; the line reveal had split the tooltip's "Hold" into a word that could stay `data-line="out"`, which hid the text and made `canStart()` refuse every hold.
+
 - Liquid letters (user decisions: melt together, readable goo at full, stretch with speed, liquid return, phones too but lighter): new `src/components/liquid/GooText.ts` (WebGL2: the 2D letter canvas uploaded each frame, separable blur at half resolution, thresholded composite with a small wobble), drawn over the letter canvas while `data-goo` is set; goo rises with the charge, fades out in the first 0.4s of the burst, and swells then falls to 0 on the return so the final frames hand off crisply. Letters stretch along their smoothed per-frame motion (up to 1.9x). Measured 60fps (median/p95 16.7ms) on a 4x throttled phone and desktop. Also fixed: the heading's comma looked longer on the canvas, because the real filtered words are clipped to their own box; sprites are now clipped the same way.
 
 - Added `src/components/GravityHold.tsx` (the `PageIntro` child on `/about`) and the "About hero gravity hold" CSS in `globals.css` (`--gravity-charge` 3500ms, `--gravity-return` 2500ms).

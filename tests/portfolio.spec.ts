@@ -3095,8 +3095,10 @@ test("About hero: holding pulls the letters into a charge, letting go bursts the
   await gravityReady(page);
   const hero = page.locator(".page-intro");
   const tip = page.locator(".gravity-tip");
-  // The tooltip is in view in the hero (not over the header) before any hover.
+  // The tooltip is in view in the hero (not over the header) before any hover. It is kept out of the line
+  // reveal: a split, hidden "Hold" emptied the bubble and blocked every hold from starting.
   await expect(tip).toHaveText("Hold");
+  await expect(page.locator(".gravity-layer .reveal-lw, .zero-g-layer .reveal-lw")).toHaveCount(0);
   await expect.poll(() => tip.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
   const tipBox = (await tip.boundingBox())!;
   const heroBox = (await hero.boundingBox())!;
@@ -3260,4 +3262,47 @@ test("Contact hero: a sideways finger drag floats the letters, vertical swipes s
   await reducedPage.waitForTimeout(300);
   await expect(reducedPage.locator(".contact-hero")).not.toHaveAttribute("data-zero-g", /.*/);
   await reduced.close();
+});
+
+test("About hero: the held black hole follows the cursor, and the letters burst from where it is", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile-chromium", "mouse drag; the finger drag was checked by hand");
+  await page.goto("/about");
+  await gravityReady(page);
+  const hero = page.locator(".page-intro");
+  const box = (await hero.boundingBox())!;
+  // Where the letters are drawn: the centre of the inked canvas pixels (CSS px, relative to the hero).
+  const inkCentre = () =>
+    page.locator(".gravity-canvas").evaluate((canvas: HTMLCanvasElement) => {
+      const context = canvas.getContext("2d")!;
+      const { data, width, height } = context.getImageData(0, 0, canvas.width, canvas.height);
+      const scale = canvas.width / canvas.getBoundingClientRect().width;
+      let x = 0;
+      let y = 0;
+      let n = 0;
+      for (let row = 0; row < height; row += 6) {
+        for (let col = 0; col < width; col += 6) {
+          if (data[(row * width + col) * 4 + 3] > 32) {
+            x += col;
+            y += row;
+            n += 1;
+          }
+        }
+      }
+      return { x: x / n / scale, y: y / n / scale };
+    });
+
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await expect(page.locator(".gravity-layer")).toHaveAttribute("data-phase", "full", { timeout: 6000 });
+  const before = await inkCentre();
+  expect(Math.abs(before.x - box.width * 0.3)).toBeLessThan(box.width * 0.08);
+  // Dragged right while held, the ring glides after the cursor (smoothed) and stays round it.
+  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.4, { steps: 20 });
+  await page.waitForTimeout(900);
+  const after = await inkCentre();
+  expect(Math.abs(after.x - box.width * 0.7)).toBeLessThan(box.width * 0.08);
+  expect(Math.abs(after.y - box.height * 0.4)).toBeLessThan(box.height * 0.12);
+  await page.mouse.up();
+  await expect(page.locator(".gravity-layer")).toHaveAttribute("data-phase", /burst|returning/);
+  await expect(hero).not.toHaveAttribute("data-gravity", /.*/, { timeout: 8000 });
 });
