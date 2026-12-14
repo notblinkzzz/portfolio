@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Page } from "@playwright/test";
 
 const routes = ["/", "/about", "/projects", "/projects/tourly-yours", "/credentials", "/contact"];
 
@@ -1827,13 +1827,28 @@ test("Home closes with a shimmering 'Got something worth building?' wall", async
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const wall = page.locator(".shimmer-wall");
-  // Only "Let's talk", closing the last row at the right, links to Contact; the wall itself is no link.
+  // Only "Let's talk" links to Contact; the wall itself is no link. Up to 900px it closes the last row at
+  // the right; wider, it stands big on the right of the rows and the small one is hidden.
+  const wide = (page.viewportSize()?.width ?? 0) > 900;
   await expect(wall).not.toHaveAttribute("href", /.*/);
   const cta = wall.getByRole("link");
   await expect(cta).toHaveCount(1);
   await expect(cta).toHaveAttribute("href", "/contact");
   await expect(cta).toHaveAccessibleName("Got something worth building? Let's talk");
-  await expect(wall.locator(".shimmer-text > .shimmer-rows > .shimmer-row").last().locator("a.shimmer-cta")).toHaveText(/Let's talk/);
+  await expect(cta).toHaveText(/Let's talk/);
+  await expect(cta).toHaveClass(wide ? /shimmer-cta-big/ : /^shimmer-cta$/);
+  if (wide) {
+    const [rows, big] = await page.evaluate(() =>
+      [".shimmer-text > .shimmer-rows", ".shimmer-text > .shimmer-cta-big"].map((s) => {
+        const r = document.querySelector(s)!.getBoundingClientRect();
+        return { left: r.left, right: r.right, mid: r.top + r.height / 2 };
+      }),
+    );
+    expect(big.left).toBeGreaterThanOrEqual(rows.right);
+    expect(Math.abs(big.mid - rows.mid)).toBeLessThanOrEqual(4);
+  } else {
+    await expect(wall.locator(".shimmer-text > .shimmer-rows > .shimmer-row").last().locator("a.shimmer-cta")).toHaveText(/Let's talk/);
+  }
   await expect(wall.locator(".shimmer-arrow")).toHaveCount(0);
   // The repeats and the lit copy are decoration, hidden from assistive tech.
   await expect(wall.locator(".shimmer-window")).toHaveAttribute("aria-hidden", "true");
@@ -1859,16 +1874,41 @@ test("Home closes with a shimmering 'Got something worth building?' wall", async
   await expect(lit).toHaveText(["Got", "something", "worth", "building?"]);
   const lefts = await lit.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().left));
   for (let i = 1; i < lefts.length; i += 1) expect(lefts[i]).toBeGreaterThan(lefts[i - 1]);
-  const [gap, copyWidth] = await page.evaluate(() => [
-    document.querySelector(".shimmer-text > .shimmer-rows .shimmer-cta")!.getBoundingClientRect().left -
+  // "building?" ends at the rows' end (the small "Let's talk", or the clip edge on wide screens) or one
+  // grey sentence before it.
+  const [gap, copyWidth] = await page.evaluate((wide) => [
+    (wide
+      ? document.querySelector(".shimmer-text > .shimmer-rows .shimmer-clip")!.getBoundingClientRect().right
+      : document.querySelector(".shimmer-text > .shimmer-rows .shimmer-cta")!.getBoundingClientRect().left) -
       document.querySelector(".shimmer-text > .shimmer-rows .shimmer-word[data-word='3'][data-lit]")!.getBoundingClientRect().right,
     document.querySelector(".shimmer-text > .shimmer-rows .shimmer-run")!.firstElementChild!.getBoundingClientRect().width,
-  ]);
+  ], wide);
   expect(Math.min(Math.abs(gap), Math.abs(gap - copyWidth))).toBeLessThanOrEqual(2);
-  if ((page.viewportSize()?.width ?? 0) >= 1200) expect(Math.abs(gap - copyWidth)).toBeLessThanOrEqual(2);
   const ink = await page.evaluate(() => getComputedStyle(document.querySelector(".shimmer-lit .shimmer-rows")!).color);
   for (const worth of await lit.all()) {
     await expect.poll(() => worth.evaluate((el) => getComputedStyle(el).color), { timeout: 12000 }).toBe(ink);
+  }
+  // Wider screens: the same sweep carries on over the big "Let's talk", grey until the light reaches it;
+  // each letter (and the arrow) lights as the light passes it, left to right, and stays lit. Its lit
+  // copy sits exactly over it.
+  if (wide) {
+    const letters = cta.locator(".shimmer-letter[data-lit]");
+    await expect(letters).toHaveCount("Let's talk".length + 1);
+    const delays = await page.evaluate(() =>
+      [".shimmer-text > .shimmer-rows .shimmer-word[data-word='3'][data-lit]", ".shimmer-text > .shimmer-cta-big .shimmer-letter[data-lit]"]
+        .flatMap((s) => Array.from(document.querySelectorAll(s)))
+        .map((el) => parseFloat(getComputedStyle(el).getPropertyValue("--worth-delay"))),
+    );
+    for (let i = 1; i < delays.length; i += 1) expect(delays[i]).toBeGreaterThanOrEqual(delays[i - 1]);
+    for (const letter of await letters.all()) {
+      await expect.poll(() => letter.evaluate((el) => getComputedStyle(el).color), { timeout: 12000 }).toBe(ink);
+    }
+    const offset = await page.evaluate(() => {
+      const a = document.querySelector(".shimmer-text > .shimmer-cta-big")!.getBoundingClientRect();
+      const b = document.querySelector(".shimmer-lit > .shimmer-cta-big")!.getBoundingClientRect();
+      return Math.abs(a.top - b.top);
+    });
+    expect(offset).toBeLessThanOrEqual(1);
   }
   const box = (await wall.boundingBox())!;
   for (const worth of await lit.all()) {
@@ -3114,5 +3154,110 @@ test("About hero: links in the gravity hero still work, and reduced motion turns
   await reducedPage.waitForTimeout(400);
   await expect(reducedPage.locator(".page-intro")).not.toHaveAttribute("data-gravity", /.*/);
   await reducedPage.mouse.up();
+  await reduced.close();
+});
+
+const zeroGravityReady = (page: Page) =>
+  page.waitForFunction(
+    () =>
+      document.querySelector<HTMLElement>(".zero-g-layer")?.dataset.ready &&
+      document.documentElement.dataset.revealReady === "true" &&
+      !document.querySelector('.contact-hero .reveal-lw[data-line="out"]'),
+    null,
+    { timeout: 15000 },
+  );
+
+/** Centre of the n-th letter (from the end when negative) of `word` in the Contact heading. */
+const headingLetter = (page: Page, word: string, index: number) =>
+  page.evaluate(
+    ([word, index]) => {
+      const heading = document.querySelector(".contact-hero h1")!;
+      const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+        const at = node.data.toLowerCase().indexOf(word);
+        if (at < 0) continue;
+        const i = at + (index < 0 ? word.length + index : index);
+        const range = document.createRange();
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        const box = range.getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2, height: box.height };
+      }
+      throw new Error(`${word} not found`);
+    },
+    [word, index] as const,
+  );
+
+test("Contact hero: letters near the cursor float the way it moves, then glide home; the email never floats", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile-chromium", "mouse hover; the touch drag is covered below");
+  await page.goto("/contact");
+  await zeroGravityReady(page);
+  const hero = page.locator(".contact-hero");
+  const layer = page.locator(".zero-g-layer");
+  await expect(layer).toHaveAttribute("data-floating", "0");
+  await expect(page.locator(".zero-g-canvas")).toHaveJSProperty("width", 1);
+  // The arrow cursor over the letters, not the text I-beam.
+  await expect(page.locator(".contact-hero h1")).toHaveCSS("cursor", "default");
+
+  // Sweep up past the right end of "opportunity": only the letters within the radius lift, upward.
+  const y = await headingLetter(page, "opportunity", -1);
+  await page.mouse.move(y.x + 40, y.y + 260);
+  for (let i = 1; i <= 20; i += 1) {
+    await page.mouse.move(y.x + 40, y.y + 260 - i * 20);
+    await page.waitForTimeout(16);
+  }
+  await expect(hero).toHaveAttribute("data-zero-g", "active");
+  await expect(page.locator(".contact-hero h1")).toHaveCSS("opacity", "0");
+  const floating = Number(await layer.getAttribute("data-floating"));
+  expect(floating).toBeGreaterThan(0);
+  expect(floating).toBeLessThanOrEqual(6);
+  // The email row is never hidden or drawn on the canvas.
+  await expect(page.locator(".contact-email-row")).toHaveCSS("opacity", "1");
+
+  // Away from the heading, they linger, then glide home: the real heading is back and the canvas is 1x1.
+  const box = (await hero.boundingBox())!;
+  await page.mouse.move(box.x + box.width - 20, box.y + box.height - 20);
+  await expect(hero).not.toHaveAttribute("data-zero-g", /.*/, { timeout: 6000 });
+  await expect(layer).toHaveAttribute("data-floating", "0");
+  await expect(page.locator(".contact-hero h1")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".zero-g-canvas")).toHaveJSProperty("width", 1);
+
+  // The email still copies.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.locator(".contact-email-copy").click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("@");
+});
+
+test("Contact hero: a sideways finger drag floats the letters, vertical swipes still scroll, reduced motion is off", async ({ page, browser }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-chromium", "touch");
+  await page.goto("/contact");
+  await zeroGravityReady(page);
+  const heading = page.locator(".contact-hero h1");
+  await expect(heading).toHaveCSS("touch-action", "pan-y");
+
+  const start = await headingLetter(page, "opportunity", 2);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  await touch("touchStart", start.x, start.y);
+  for (let i = 1; i <= 12; i += 1) {
+    await touch("touchMove", start.x + i * 14, start.y);
+    await page.waitForTimeout(16);
+  }
+  await expect(page.locator(".contact-hero")).toHaveAttribute("data-zero-g", "active");
+  expect(Number(await page.locator(".zero-g-layer").getAttribute("data-floating"))).toBeGreaterThan(0);
+  await touch("touchEnd", 0, 0);
+  await expect(page.locator(".contact-hero")).not.toHaveAttribute("data-zero-g", /.*/, { timeout: 6000 });
+
+  const reduced = await browser.newContext({ ...devices["Pixel 7"], reducedMotion: "reduce" });
+  const reducedPage = await reduced.newPage();
+  await reducedPage.goto("/contact");
+  await reducedPage.waitForTimeout(1500);
+  await expect(reducedPage.locator(".zero-g-layer")).toBeHidden();
+  const box = (await reducedPage.locator(".contact-hero h1").boundingBox())!;
+  await reducedPage.mouse.move(box.x + 20, box.y + 20);
+  await reducedPage.mouse.move(box.x + 200, box.y + 40, { steps: 8 });
+  await reducedPage.waitForTimeout(300);
+  await expect(reducedPage.locator(".contact-hero")).not.toHaveAttribute("data-zero-g", /.*/);
   await reduced.close();
 });

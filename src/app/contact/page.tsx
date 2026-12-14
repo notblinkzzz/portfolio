@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ContactForm } from "@/components/ContactForm";
 import { CopyEmailButton } from "@/components/CopyEmailButton";
 import { WordCascade } from "@/components/WordCascade";
+import { ZeroGravity } from "@/components/ZeroGravity";
 import { siteProfile } from "@/content/site";
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export default function ContactPage() {
             <p>Email address pending.</p>
           )}
         </div>
+        <ZeroGravity />
       </header>
       <section id="contact-form" className="contact-form-section section-rule" aria-labelledby="contact-form-title">
         <div>
