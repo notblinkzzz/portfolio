@@ -4704,13 +4704,21 @@ html[data-dialog-open="true"] {
   height: 34px;
   padding-left: 8px;
   gap: 2px;
+  /* Tabs, like a browser's, are never text-selected by a click, drag or double-click. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
+/* Desktop-browser tabs (user decision, 2026-12-15): every inactive tab is the same width and the
+   active one is wider; all shrink together when there are many. Hovering an inactive tab shows a
+   rounded pill, the hairlines either side of a hovered or active tab disappear, and the active tab
+   flares into the address bar at its bottom corners. */
 .bw-tab {
   container-type: inline-size;
+  isolation: isolate;
   position: relative;
   display: flex;
-  flex: 0 1 210px;
+  flex: 0 1 180px;
   align-items: center;
   min-width: 34px;
   gap: 8px;
@@ -4725,7 +4733,8 @@ html[data-dialog-open="true"] {
   text-align: left;
   white-space: nowrap;
   cursor: default;
-  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+  -webkit-user-drag: none;
+  transition: flex-basis 200ms var(--ease-out), color 160ms var(--ease-out);
 }
 
 button.bw-tab {
@@ -4734,25 +4743,74 @@ button.bw-tab {
 
 button.bw-tab:hover:not([data-active]) {
   color: var(--ink);
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
 
 .bw-tab[data-active] {
-  flex-shrink: 0;
-  min-width: min(120px, 40%);
+  z-index: 1;
+  flex-basis: 240px;
   color: var(--ink);
   background: var(--bw-bar);
 }
 
-/* A hairline between inactive tabs, as in a desktop browser. */
-.bw-tab:not([data-active]) + .bw-tab:not([data-active])::before {
+/* The hairline before each inactive tab. */
+.bw-tab:not([data-active])::before {
   content: "";
   position: absolute;
-  top: 9px;
-  bottom: 9px;
-  left: -1px;
+  top: 10px;
+  bottom: 10px;
+  left: -1.5px;
   width: 1px;
   background: var(--line);
+  transition: opacity 160ms var(--ease-out);
+}
+
+.bw-tab:first-child::before,
+.bw-tab[data-active] + .bw-tab::before,
+button.bw-tab:hover::before,
+button.bw-tab:hover + .bw-tab::before {
+  opacity: 0;
+}
+
+/* The hover pill. */
+.bw-tab:not([data-active])::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 4px 2px 5px;
+  border-radius: 8px;
+  background: transparent;
+  transition: background-color 160ms var(--ease-out);
+}
+
+button.bw-tab:hover:not([data-active])::after {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+/* The active tab's curved feet, joining it to the bar below. */
+.bw-tab[data-active]::before,
+.bw-tab[data-active]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+}
+
+.bw-tab[data-active]::before {
+  left: -10px;
+  background: radial-gradient(circle at 0 0, transparent 9.5px, var(--bw-bar) 10px);
+}
+
+.bw-tab[data-active]::after {
+  right: -10px;
+  background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--bw-bar) 10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bw-tab {
+    transition: none;
+  }
 }
 
 .bw-tab-icon {
