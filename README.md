@@ -1,4 +1,4 @@
-# Johanne Jamieson Ventura — Portfolio
+# Johanne Jamieson Ventura — Portfolio <img align="right" src="https://visit-counter.vercel.app/counter.png?page=notblinkzzz/portfolio" alt="Repository views" height="40">
 
 **Live site: [jamieventura.vercel.app](https://jamieventura.vercel.app/)**
 
