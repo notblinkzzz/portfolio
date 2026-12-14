@@ -2615,8 +2615,11 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
 }
 
 .case-carousel-count {
+  flex: none;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  /* "2 / 10" stays on one line; on a phone it had wrapped "10" under "2 /". */
+  white-space: nowrap;
 }
 
 .case-carousel-caption {
@@ -5046,6 +5049,155 @@ input.bw-address::selection {
   font-size: 0.66rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+button.bw-count {
+  color: inherit;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Phones: the tab overview the count button opens (user decisions, 2026-12-15), a phone browser's
+   2-column grid of tab cards, the current one outlined. It covers the screen above the viewer. */
+.bw-overview {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(20px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+  background: var(--canvas);
+  outline: none;
+}
+
+/* Leaving: only the tapped card's picture is left, growing back into the page. */
+.bw-overview[data-leaving] .bw-card {
+  background: transparent;
+  box-shadow: none;
+}
+
+.bw-overview[data-leaving] .bw-card-close {
+  visibility: hidden;
+}
+
+.bw-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bw-card {
+  position: relative;
+  border-radius: 18px;
+  background: var(--surface-raised);
+}
+
+.bw-card[data-active] {
+  box-shadow: 0 0 0 3px var(--ink);
+}
+
+.bw-card-open {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0 6px 6px;
+  border: 0;
+  border-radius: inherit;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bw-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  /* Room for the close button on the right. */
+  padding: 0 34px 0 6px;
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.bw-card-icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+}
+
+.bw-card-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bw-card-thumb {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+  background: var(--canvas);
+  transform-origin: center;
+}
+
+.bw-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.bw-card-placeholder {
+  width: 28px;
+  height: 28px;
+  color: var(--muted);
+}
+
+.bw-card-close {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bw-card-close svg {
+  width: 15px;
+  height: 15px;
+}
+
+.bw-card-close:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.bw-card-open:focus-visible:not(:where([data-focus-source="pointer"] *)),
+.bw-card-close:focus-visible:not(:where([data-focus-source="pointer"] *)),
+.bw-count:focus-visible:not(:where([data-focus-source="pointer"] *)) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* The loading line along the toolbar's bottom: it creeps while media loads, then completes and fades. */

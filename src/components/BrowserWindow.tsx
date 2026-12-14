@@ -1,11 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type HTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import {
@@ -30,6 +33,13 @@ interface NavAction {
   onClick?: () => void;
 }
 
+/** A tab's picture in the phone tab overview. */
+interface TabThumb {
+  src: string;
+  width: number;
+  height: number;
+}
+
 interface BrowserWindowProps {
   /** One label per tab; the active one is raised. */
   tabs: string[];
@@ -41,6 +51,10 @@ interface BrowserWindowProps {
   /** Accessible name of the clickable tab group. */
   tabsLabel?: string;
   tabIcon: "image" | "film";
+  /** Pictures for the phone tab overview's cards (one per tab); without them a card shows the icon. */
+  tabThumbs?: TabThumb[];
+  /** Lets the overview's cards be closed (hidden until reload or the next opening). */
+  closableTabs?: boolean;
   /** Put on the active tab's text, so the dialog can be named by it. */
   titleId?: string;
   /** The description shown in the address bar, written as a slug. */
@@ -97,6 +111,8 @@ export function BrowserWindow({
   tabLabel,
   tabsLabel,
   tabIcon,
+  tabThumbs,
+  closableTabs = false,
   titleId,
   address,
   back,
@@ -135,6 +151,23 @@ export function BrowserWindow({
   const shrinkAnimations = useRef<Animation[]>([]);
   const [maximized, setMaximized] = useState(false);
   const Icon = tabIcon === "film" ? PlayIcon : ImageIcon;
+  /**
+   * The phone tab overview (user decisions, 2026-12-15): the tab-count button opens a 2-column grid of
+   * cards, one per tab, the current one outlined; tapping a card shows that tab. The current page
+   * shrinks into its card on the way in and the tapped card grows back into the page on the way out
+   * (a fade under reduced motion). Where tabs are closable, each card's x hides that tab until reload
+   * or the next opening; closing the last one closes the viewer.
+   */
+  const [overview, setOverview] = useState(false);
+  const [closed, setClosed] = useState<number[]>([]);
+  const overviewRef = useRef<HTMLDivElement>(null);
+  const countRef = useRef<HTMLButtonElement>(null);
+  /** Set while the overview's entrance should zoom from the page. */
+  const zoomIn = useRef(false);
+  const leaving = useRef(false);
+  const lastActive = useRef(activeTab);
+  const isOpen = (index: number) => !closed.includes(index);
+  const openTabs = tabs.map((_, index) => index).filter(isOpen);
 
   const dialogOf = () => rootRef.current?.closest("dialog") ?? null;
 
@@ -194,6 +227,8 @@ export function BrowserWindow({
         dialog.removeAttribute("data-maximized");
         setMaximized(false);
         setUnreachable(null);
+        setOverview(false);
+        setClosed([]);
       }
     });
     observer.observe(dialog, { attributes: true, attributeFilter: ["open"] });
@@ -266,6 +301,7 @@ export function BrowserWindow({
       if (onRefresh) onRefresh();
       else pageRef.current?.querySelectorAll("video").forEach((video) => video.play().catch(() => undefined));
     } else {
+      setClosed([]);
       reload.onClick();
     }
     runLoad();
@@ -280,6 +316,171 @@ export function BrowserWindow({
     }
   }
 
+  // A closed tab is skipped however it was reached (a swipe or an arrow key): on in the same
+  // direction, or back the other way at the end.
+  useEffect(() => {
+    const from = lastActive.current;
+    lastActive.current = activeTab;
+    if (!onSelectTab || !closed.includes(activeTab)) return;
+    const ahead = activeTab >= from ? openTabs.filter((i) => i > activeTab) : openTabs.filter((i) => i < activeTab).reverse();
+    const behind = activeTab >= from ? openTabs.filter((i) => i < activeTab).reverse() : openTabs.filter((i) => i > activeTab);
+    const next = ahead[0] ?? behind[0];
+    if (next !== undefined) onSelectTab(next);
+  }, [activeTab, closed, onSelectTab, openTabs]);
+
+  /**
+   * Lays a card's picture exactly over the page's image (or film), framed and rounded as it is there, so
+   * the zoom lands on what the page shows rather than the bare page area around it.
+   */
+  function overPage(card: HTMLElement) {
+    const page = pageRef.current;
+    const media = page?.querySelector<HTMLElement>("img, video") ?? page;
+    const target = media?.getBoundingClientRect();
+    const thumb = card.getBoundingClientRect();
+    if (!media || !target || !target.width || !thumb.width || !thumb.height) return null;
+    const scaleX = target.width / thumb.width;
+    const scaleY = target.height / thumb.height;
+    const dx = target.left + target.width / 2 - (thumb.left + thumb.width / 2);
+    const dy = target.top + target.height / 2 - (thumb.top + thumb.height / 2);
+    // The corner radius is drawn before the scale, so it's divided by it to come out right on screen.
+    const radius = parseFloat(getComputedStyle(media).borderTopLeftRadius) || 0;
+    return {
+      transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`,
+      borderRadius: `${radius / scaleX}px / ${radius / scaleY}px`,
+    };
+  }
+
+  function thumbOf(index: number) {
+    return overviewRef.current?.querySelector<HTMLElement>(`[data-card="${index}"] .bw-card-thumb`) ?? null;
+  }
+
+  function openOverview() {
+    zoomIn.current = true;
+    leaving.current = false;
+    setOverview(true);
+  }
+
+  // The way in: the page shrinks into the current tab's card while the grid fades up behind it.
+  useLayoutEffect(() => {
+    if (!overview || !zoomIn.current) return;
+    zoomIn.current = false;
+    const root = overviewRef.current;
+    const thumb = thumbOf(activeTab);
+    thumb?.scrollIntoView({ block: "center" });
+    (thumb?.closest(".bw-card")?.querySelector<HTMLElement>(".bw-card-open") ?? root)?.focus({ preventScroll: true });
+    if (!root) return;
+    if (reducedMotion()) {
+      root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
+      return;
+    }
+    root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
+    const from = thumb ? overPage(thumb) : null;
+    if (thumb && from) {
+      thumb.animate([from, { transform: "none", borderRadius: getComputedStyle(thumb).borderRadius }], {
+        duration: 340,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per opening
+  }, [overview]);
+
+  function closeOverview(show = activeTab) {
+    const root = overviewRef.current;
+    if (!root || leaving.current) return;
+    leaving.current = true;
+    if (show !== activeTab) onSelectTab?.(show);
+    const done = () => {
+      setOverview(false);
+      leaving.current = false;
+      countRef.current?.focus({ preventScroll: true });
+    };
+    if (reducedMotion()) {
+      root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-in", fill: "forwards" }).finished.then(done, done);
+      return;
+    }
+    const thumb = thumbOf(show);
+    const to = thumb ? overPage(thumb) : null;
+    // The tapped card grows back into the page; the rest of the grid fades away under it.
+    root.dataset.leaving = "true";
+    const backdrop = getComputedStyle(root).backgroundColor;
+    root.animate([{ backgroundColor: backdrop }, { backgroundColor: "transparent" }], {
+      duration: 260,
+      easing: "ease-in",
+      fill: "forwards",
+    });
+    root.querySelectorAll<HTMLElement>(".bw-card").forEach((card) => {
+      if (card.dataset.card !== String(show)) card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" });
+    });
+    root.querySelector(`[data-card="${show}"] .bw-card-head`)?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" });
+    if (thumb && to) {
+      thumb.animate([{ transform: "none", borderRadius: getComputedStyle(thumb).borderRadius }, to], {
+        duration: 320,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fill: "forwards",
+      }).finished.then(done, done);
+    } else {
+      done();
+    }
+  }
+
+  function closeTab(index: number) {
+    if (openTabs.length <= 1) {
+      setOverview(false);
+      onClose();
+      return;
+    }
+    const finish = () => {
+      setClosed((list) => [...list, index]);
+      if (index === activeTab) {
+        // As in a browser: the next tab along takes over, or the one before at the end.
+        const next = openTabs.find((i) => i > index) ?? [...openTabs].reverse().find((i) => i < index);
+        if (next !== undefined) onSelectTab?.(next);
+      }
+      // Keep focus in the grid (selecting a screen can hand it to the viewer), on the next card along.
+      const along = openTabs.find((i) => i > index) ?? [...openTabs].reverse().find((i) => i < index);
+      window.requestAnimationFrame(() =>
+        overviewRef.current?.querySelector<HTMLElement>(`[data-card="${along}"] .bw-card-open`)?.focus({ preventScroll: true }),
+      );
+    };
+    const card = overviewRef.current?.querySelector<HTMLElement>(`[data-card="${index}"]`);
+    if (!card || reducedMotion()) {
+      finish();
+      return;
+    }
+    card
+      .animate(
+        [
+          { transform: "none", opacity: 1 },
+          { transform: "translateX(-40%) scale(0.9)", opacity: 0 },
+        ],
+        { duration: 200, easing: "cubic-bezier(0.5, 0, 0.75, 0)", fill: "forwards" },
+      )
+      .finished.then(finish, finish);
+  }
+
+  function handleOverviewKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    // The overview's keys stay in it: Escape leaves it (not the viewer), and the arrows don't move screens.
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeOverview();
+    } else if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+      event.stopPropagation();
+    }
+  }
+
+  // With tabs closed, back and forward skip them.
+  const prevOpen = [...openTabs].reverse().find((i) => i < activeTab);
+  const nextOpen = openTabs.find((i) => i > activeTab);
+  const backAction: NavAction | undefined =
+    closed.length && onSelectTab
+      ? { label: back?.label ?? "Back", onClick: prevOpen !== undefined ? () => onSelectTab(prevOpen) : undefined }
+      : back;
+  const forwardAction: NavAction | undefined =
+    closed.length && onSelectTab
+      ? { label: forward?.label ?? "Forward", onClick: nextOpen !== undefined ? () => onSelectTab(nextOpen) : undefined }
+      : forward;
+
   const many = tabs.length > 1;
 
   return (
@@ -287,6 +488,7 @@ export function BrowserWindow({
       <div className="bw-chrome">
         <div className="bw-tabs" role={onSelectTab ? "group" : undefined} aria-label={onSelectTab ? tabsLabel : undefined}>
           {tabs.map((label, index) => {
+            if (!isOpen(index)) return null;
             const active = index === activeTab;
             const text = (
               <span className="bw-tab-label" id={active ? titleId : undefined}>
@@ -336,15 +538,21 @@ export function BrowserWindow({
         >
           <CloseIcon />
         </button>
-        <button type="button" className="bw-nav bw-back" aria-label={back?.label ?? "Back"} disabled={!back?.onClick} onClick={back?.onClick}>
+        <button
+          type="button"
+          className="bw-nav bw-back"
+          aria-label={backAction?.label ?? "Back"}
+          disabled={!backAction?.onClick}
+          onClick={backAction?.onClick}
+        >
           <ArrowLeftIcon />
         </button>
         <button
           type="button"
           className="bw-nav bw-forward"
-          aria-label={forward?.label ?? "Forward"}
-          disabled={!forward?.onClick}
-          onClick={forward?.onClick}
+          aria-label={forwardAction?.label ?? "Forward"}
+          disabled={!forwardAction?.onClick}
+          onClick={forwardAction?.onClick}
         >
           <ArrowRightIcon />
         </button>
@@ -354,6 +562,9 @@ export function BrowserWindow({
         <input
           className="bw-address bw-url"
           type="text"
+          // Chrome on iOS stamps __gcruniqueid on text fields before React hydrates (as on the contact
+          // form): not ours, so it mustn't raise a hydration error.
+          suppressHydrationWarning
           aria-label="Address"
           value={draft}
           spellCheck={false}
@@ -387,9 +598,16 @@ export function BrowserWindow({
           }}
         />
         {many ? (
-          <span className="bw-count" aria-hidden="true">
-            {tabs.length}
-          </span>
+          <button
+            ref={countRef}
+            type="button"
+            className="bw-count"
+            aria-label={`Show all tabs (${openTabs.length})`}
+            aria-expanded={overview}
+            onClick={() => (overview ? closeOverview() : openOverview())}
+          >
+            {openTabs.length}
+          </button>
         ) : null}
         <span ref={lineRef} className="bw-load" aria-hidden="true" />
       </div>
@@ -418,6 +636,59 @@ export function BrowserWindow({
           </div>
         ) : null}
       </div>
+      {overview ? (
+        <div
+          ref={overviewRef}
+          className="bw-overview"
+          role="group"
+          aria-label={`${openTabs.length} tabs`}
+          tabIndex={-1}
+          onKeyDown={handleOverviewKeyDown}
+        >
+          <ul className="bw-cards">
+            {openTabs.map((index) => {
+              const thumb = tabThumbs?.[index];
+              return (
+                <li key={index} className="bw-card" data-card={index} data-active={index === activeTab ? "true" : undefined}>
+                  <button
+                    type="button"
+                    className="bw-card-open"
+                    aria-label={tabLabel?.(index) ?? tabs[index]}
+                    aria-current={index === activeTab ? "page" : undefined}
+                    onClick={() => closeOverview(index)}
+                  >
+                    <span className="bw-card-head">
+                      <Icon className="bw-card-icon" />
+                      <span className="bw-card-title">{tabs[index]}</span>
+                    </span>
+                    <span
+                      className="bw-card-thumb"
+                      // The screen's own shape, so the zoom into the page lands without a crop.
+                      style={thumb ? { aspectRatio: `${thumb.width} / ${thumb.height}` } : undefined}
+                    >
+                      {thumb ? (
+                        <Image src={thumb.src} alt="" width={thumb.width} height={thumb.height} sizes="50vw" draggable={false} />
+                      ) : (
+                        <Icon className="bw-card-placeholder" />
+                      )}
+                    </span>
+                  </button>
+                  {closableTabs ? (
+                    <button
+                      type="button"
+                      className="bw-card-close"
+                      aria-label={`Close tab: ${tabs[index]}`}
+                      onClick={() => closeTab(index)}
+                    >
+                      <CloseIcon />
+                    </button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
     </div>
   );
 }

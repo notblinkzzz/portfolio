@@ -366,6 +366,8 @@ export function GalleryViewer({ shots }: GalleryViewerProps) {
           tabsLabel="Screens"
           tabLabel={(i) => `Screen ${i + 1} of ${count}: ${shots[i].label ?? shots[i].step}`}
           tabIcon="image"
+          tabThumbs={shots}
+          closableTabs
           address={current?.caption ?? ""}
           back={{
             label: "Previous screen",

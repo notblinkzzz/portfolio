@@ -379,3 +379,8 @@ Expected incomplete items:
 Suggested opening instruction for the next conversation:
 
 > Read `HANDOFF.md`, inspect the current files, and continue from the Next step. Preserve all confirmed portfolio facts and public-disclosure decisions.
+
+### Phone tab overview (2026-12-15)
+
+- `BrowserWindow` owns it: `overview` and `closed` state, `tabThumbs` and `closableTabs` props (the gallery passes its shots and `closableTabs`; the film passes neither). Closed tabs are hidden from the strip and skipped by back/forward; an effect skips a closed tab reached any other way (swipe, arrow keys). Dialog close and Reload reset `closed`.
+- Zoom: FLIP between the page rect (`.bw-page`) and the card's `.bw-card-thumb`, WAAPI only. Test: "phone viewer: the tab count opens a tab overview…" (mobile project).

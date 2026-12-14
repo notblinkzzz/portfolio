@@ -3306,3 +3306,39 @@ test("About hero: the held black hole follows the cursor, and the letters burst 
   await expect(page.locator(".gravity-layer")).toHaveAttribute("data-phase", /burst|returning/);
   await expect(hero).not.toHaveAttribute("data-gravity", /.*/, { timeout: 8000 });
 });
+
+test("phone viewer: the tab count opens a tab overview whose cards switch and close screens", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile-chromium", "the tab count shows on phones only");
+  await page.goto("/projects/tourly-yours");
+  const frame = page.locator(".case-slide[data-active] .case-shot-frame");
+  await frame.scrollIntoViewIfNeeded();
+  await frame.click();
+  const gallery = page.locator(".case-gallery-dialog");
+  const count = gallery.locator(".bw-count");
+  await expect(count).toHaveText("10");
+  // "2 / 10" under the carousel stays on one line.
+  expect(await page.locator(".case-carousel-count").evaluate((el) => getComputedStyle(el).whiteSpace)).toBe("nowrap");
+
+  await count.click();
+  const overview = gallery.locator(".bw-overview");
+  await expect(overview.locator(".bw-card")).toHaveCount(10);
+  await expect(overview.locator('.bw-card[data-active] .bw-card-open')).toHaveAttribute("aria-label", /^Screen 1 of 10:/);
+  // Escape leaves the overview, not the viewer.
+  await page.keyboard.press("Escape");
+  await expect(overview).toHaveCount(0);
+  await expect(gallery).toHaveAttribute("open", "");
+
+  await count.click();
+  await overview.locator('[data-card="1"] .bw-card-close').click();
+  await expect(overview.locator(".bw-card")).toHaveCount(9);
+  await expect(count).toHaveText("9");
+  await overview.locator('[data-card="2"] .bw-card-open').click();
+  await expect(overview).toHaveCount(0);
+  await expect(gallery.locator('.bw-tab[aria-current="page"]')).toHaveAttribute("aria-label", /^Screen 3 of 10:/);
+  // Back skips the closed screen.
+  await gallery.locator(".bw-back").click();
+  await expect(gallery.locator('.bw-tab[aria-current="page"]')).toHaveAttribute("aria-label", /^Screen 1 of 10:/);
+  // Reload brings every tab back.
+  await gallery.locator(".bw-reload").click();
+  await expect(count).toHaveText("10");
+});
