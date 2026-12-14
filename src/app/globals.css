@@ -4535,18 +4535,9 @@ html:not([data-theme="light"]) .site-footer {
   transition: transform 200ms var(--ease-out);
 }
 
-/* The underline exists only on hover: a transparent one still picked up the title's text-shadow and
-   showed as marks between the words. */
-.cert-title {
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-}
-
+/* No underline on the title (user decision, 2026-12-15): split into revealed words, it showed as a
+   broken line under each word. Hovering still nudges the arrow. */
 @media (hover: hover) and (pointer: fine) {
-  .cert-item:has(.cert-view:hover) .cert-title {
-    text-decoration-line: underline;
-  }
-
   .cert-item:has(.cert-view:hover) .cert-view svg {
     transform: translate(2px, -2px);
   }
