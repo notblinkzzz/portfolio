@@ -237,10 +237,10 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
               </button>
               <span className="project-preview-label" aria-live={manual ? "polite" : "off"}>
                 <span className="project-preview-count">
-                  {String(active + 1).padStart(2, "0")}
+                  {active + 1}
                   <span aria-hidden="true">/</span>
                   <span className="visually-hidden"> of </span>
-                  {String(count).padStart(2, "0")}
+                  {count}
                 </span>
                 <span className="project-preview-name">{current?.label}</span>
               </span>

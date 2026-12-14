@@ -1,8 +1,7 @@
-import Link from "next/link";
 import { CopyEmailButton } from "@/components/CopyEmailButton";
 import { FooterReveal } from "@/components/FooterReveal";
 import { ArrowUpIcon } from "@/components/Icon";
-import { primaryNavigation, siteProfile } from "@/content/site";
+import { siteProfile } from "@/content/site";
 
 export function SiteFooter() {
   return (
@@ -19,16 +18,6 @@ export function SiteFooter() {
           ) : null}
         </div>
         <div className="footer-links">
-          <nav aria-label="Footer navigation">
-            <p className="micro-label footer-label">Explore</p>
-            <ul>
-              {primaryNavigation.slice(1).map((item) => (
-                <li key={item.href}>
-                  <Link href={item.href}>{item.label}</Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
           <div>
             <p className="micro-label footer-label">Elsewhere</p>
             {siteProfile.socialLinks.length ? (

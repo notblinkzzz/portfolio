@@ -7,6 +7,11 @@ import { startLiquidBlob } from "@/components/liquid/liquidBlob";
 import { backdropMatte } from "@/components/liquid/portraitMatte";
 import { drawOppositeTheme, oppositeColourMapper } from "@/components/liquid/themeNegative";
 
+/** The hero's texts and links whose boxes the lens outlines: each name line, the kicker, the pitch, the
+ * two buttons, every social link and the email button, and the scroll cue. */
+const HERO_OUTLINES =
+  ".hero-kicker p, .hero-name > span, .hero-intro > p, .button-row > a, .hero-social a, .hero-social button, .scroll-cue";
+
 /** Reveal settle time: the slowest word transition (lineReveal: 500ms plus stagger). */
 const SETTLE_MS = 1300;
 
@@ -124,7 +129,8 @@ function start(host: HTMLDivElement, hero: HTMLElement, name: HTMLElement, cutou
     const context = bitmap.getContext("2d");
     if (!context) return false;
     context.scale(scale, scale);
-    drawOppositeTheme(context, hero, rect, ".liquid-lens, .portrait-frame");
+    // Every text block and link in the hero shows its box inside the lens (user request, 2026-12-14).
+    drawOppositeTheme(context, hero, rect, ".liquid-lens, .portrait-frame", HERO_OUTLINES);
 
     // The portrait: the person in colour at the grey photo's brightness (colour only, no darker), and the
     // studio wall behind them cut out crisply in the lens's plain page colour (white on the dark page,

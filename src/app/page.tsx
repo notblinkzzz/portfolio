@@ -64,7 +64,6 @@ export default function HomePage() {
 
       <section className="stack-band section-rule" aria-labelledby="stack-title">
         <div className="stack-band-rail">
-          <p className="micro-label">Stack</p>
           <h2 id="stack-title">What I build with</h2>
         </div>
         <TechStack groups={siteProfile.skills} variant="band" />
@@ -75,7 +74,6 @@ export default function HomePage() {
           <div className="feature-frame">
             <article className="feature-showcase">
               <div className="feature-copy">
-                <p className="micro-label feature-kicker">Featured project</p>
                 <p className="feature-client">
                   Capstone project for {featuredProject.client} · {featuredProject.period}
                 </p>
@@ -96,15 +94,6 @@ export default function HomePage() {
 
               <ProjectPreview project={featuredProject} variant="featured" />
             </article>
-
-            <dl className="feature-system-facts" aria-label="Tourly Yours system facts">
-              {featuredProject.systemFacts.map((fact) => (
-                <div key={fact.label}>
-                  <dt><strong>{fact.value}</strong><span>{fact.label}</span></dt>
-                  <dd>{fact.detail}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
         </div>
       </section>

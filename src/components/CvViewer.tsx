@@ -683,7 +683,7 @@ export function CvViewer({ cvHref, variant = "link" }: CvViewerProps) {
         </svg>
         <canvas ref={liquidCanvasRef} className="cv-viewer-liquid-canvas" aria-hidden="true" />
         <div ref={barRef} className="cv-viewer-bar">
-          <p id={titleId} className="cv-viewer-title">Johanne Ventura — CV</p>
+          <p id={titleId} className="cv-viewer-title">Johanne Ventura · CV</p>
           <div className="cv-viewer-actions">
             <a className="text-link" href={cvHref} download>
               Download PDF <ArrowDownIcon />

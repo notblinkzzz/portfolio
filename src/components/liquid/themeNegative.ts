@@ -55,6 +55,96 @@ export function drawGlyphs(context: CanvasRenderingContext2D, element: HTMLEleme
   }
 }
 
+/** Space (CSS px) between the letters and an outline that hugs them. */
+const HUG_GAP = 2;
+
+/** Each glyph's ink bounds, by font and character: the same letters repeat across the hero. */
+const glyphInk = new Map<string, { left: number; right: number; up: number; down: number }>();
+
+/**
+ * The box the visible letters of `element` actually cover, from each glyph's own ink
+ * bounds rather than the layout box: tight above capitals, and including letters that overhang their
+ * box under tight tracking. null when nothing visible.
+ */
+function inkBounds(context: CanvasRenderingContext2D, element: HTMLElement, origin: DOMRect) {
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  const range = document.createRange();
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+    const parent = node.parentElement;
+    if (!parent || !node.data.trim() || parent.closest(".visually-hidden")) continue;
+    // Skips text that is there but unseen: the email button's "Copied" tag (opacity 0), its sizer.
+    if (parent.checkVisibility && !parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const style = getComputedStyle(parent);
+    context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const font = context.font;
+    const upper = style.textTransform === "uppercase";
+    let ascent = ascents.get(font);
+    if (ascent === undefined) {
+      ascent = context.measureText("H").fontBoundingBoxAscent;
+      ascents.set(font, ascent);
+    }
+    const shift = wordShift(node);
+    for (let index = 0; index < node.data.length; index += 1) {
+      const char = node.data[index];
+      if (!char.trim()) continue;
+      range.setStart(node, index);
+      range.setEnd(node, index + 1);
+      const box = range.getClientRects()[0];
+      if (!box) continue;
+      const glyph = upper ? char.toUpperCase() : char;
+      let ink = glyphInk.get(`${font}|${glyph}`);
+      if (!ink) {
+        const metrics = context.measureText(glyph);
+        ink = {
+          left: metrics.actualBoundingBoxLeft,
+          right: metrics.actualBoundingBoxRight,
+          up: metrics.actualBoundingBoxAscent,
+          down: metrics.actualBoundingBoxDescent,
+        };
+        glyphInk.set(`${font}|${glyph}`, ink);
+      }
+      const x = box.left - shift.x - origin.left;
+      const baseline = box.top - shift.y - origin.top + ascent;
+      left = Math.min(left, x - ink.left);
+      right = Math.max(right, x + ink.right);
+      top = Math.min(top, baseline - ink.up);
+      bottom = Math.max(bottom, baseline + ink.down);
+    }
+  }
+  return left < right && top < bottom ? { left, top, right, bottom } : null;
+}
+
+/** Draws a stroke icon (`Icon.tsx`: 24-unit viewBox, paths, rects, circles) where the layout shows it. */
+function drawIcon(context: CanvasRenderingContext2D, svg: SVGSVGElement, rect: DOMRect, origin: DOMRect, colour: string) {
+  const view = svg.viewBox.baseVal;
+  if (!view || !view.width || !view.height) return;
+  const style = getComputedStyle(svg);
+  context.save();
+  context.translate(rect.left - origin.left, rect.top - origin.top);
+  context.scale(rect.width / view.width, rect.height / view.height);
+  context.translate(-view.x, -view.y);
+  context.strokeStyle = colour;
+  context.fillStyle = colour;
+  context.lineWidth = parseFloat(svg.getAttribute("stroke-width") ?? style.strokeWidth) || 2;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  const stroked = svg.getAttribute("stroke") !== "none";
+  for (const shape of svg.querySelectorAll("path, rect, circle")) {
+    const path = new Path2D();
+    const number = (name: string) => parseFloat(shape.getAttribute(name) ?? "0") || 0;
+    if (shape.tagName === "path") path.addPath(new Path2D(shape.getAttribute("d") ?? ""));
+    else if (shape.tagName === "rect") path.roundRect(number("x"), number("y"), number("width"), number("height"), number("rx"));
+    else path.arc(number("cx"), number("cy"), number("r"), 0, Math.PI * 2);
+    if (shape.getAttribute("fill") === "currentColor") context.fill(path);
+    if (stroked) context.stroke(path);
+  }
+  context.restore();
+}
+
 // The two themes' page and ink colours (mirrors --canvas and --ink in globals.css).
 const DARK = { canvas: [8, 8, 8], ink: [243, 242, 237] };
 const LIGHT = { canvas: [239, 238, 233], ink: [10, 10, 10] };
@@ -99,9 +189,17 @@ function hidden(element: Element, style: CSSStyleDeclaration) {
 /**
  * Paints `root` (the rect `origin`) into `context` as it would look in the opposite theme: page colour,
  * element backgrounds and borders, and text, all colour-mapped. Elements matching `skip` are left out
- * (along with their contents). Decorative SVG icons and background images are not drawn.
+ * (along with their contents). The site's stroke icons are drawn; other SVGs and background images are not.
+ * Elements matching `outline` get a thin square outline hugging their letters (and icons), in their own
+ * text colour: the lens shows the text's boxes, like an x-ray (user requests, 2026-12-14).
  */
-export function drawOppositeTheme(context: CanvasRenderingContext2D, root: HTMLElement, origin: DOMRect, skip: string) {
+export function drawOppositeTheme(
+  context: CanvasRenderingContext2D,
+  root: HTMLElement,
+  origin: DOMRect,
+  skip: string,
+  outline?: string,
+) {
   const map = oppositeColourMapper();
   context.fillStyle = map.page;
   context.fillRect(0, 0, origin.width, origin.height);
@@ -109,6 +207,22 @@ export function drawOppositeTheme(context: CanvasRenderingContext2D, root: HTMLE
   const visit = (element: HTMLElement) => {
     if (element.matches(skip)) return;
     const style = getComputedStyle(element);
+    // The site's stroke icons (the buttons' arrows): drawn in the lens too, each with its own outline.
+    if (element instanceof SVGSVGElement && element.classList.contains("icon")) {
+      if (style.display === "none" || style.visibility === "hidden" || parseFloat(style.opacity) === 0) return;
+      const rect = element.getBoundingClientRect();
+      const ink = map(style.color);
+      if (!rect.width || !rect.height || ink.alpha <= 0) return;
+      drawIcon(context, element, rect, origin, ink.css);
+      if (outline && element.closest(outline)) {
+        context.strokeStyle = ink.css;
+        context.lineWidth = 1;
+        const left = Math.floor(rect.left - origin.left - HUG_GAP) + 0.5;
+        const top = Math.floor(rect.top - origin.top - HUG_GAP) + 0.5;
+        context.strokeRect(left, top, Math.ceil(rect.right - origin.left + HUG_GAP) - left, Math.ceil(rect.bottom - origin.top + HUG_GAP) - top);
+      }
+      return;
+    }
     if (hidden(element, style)) return;
     const shift = element.classList.contains("reveal-lw") ? wordShift(element.firstChild ?? element) : { x: 0, y: 0 };
     const rect = element.getBoundingClientRect();
@@ -135,6 +249,16 @@ export function drawOppositeTheme(context: CanvasRenderingContext2D, root: HTMLE
     });
 
     const ink = map(style.color);
+    if (outline && ink.alpha > 0 && element.matches(outline)) {
+      const hug = inkBounds(context, element, origin);
+      if (hug) {
+        context.strokeStyle = ink.css;
+        context.lineWidth = 1;
+        const left = Math.floor(hug.left - HUG_GAP) + 0.5;
+        const top = Math.floor(hug.top - HUG_GAP) + 0.5;
+        context.strokeRect(left, top, Math.ceil(hug.right + HUG_GAP) - left, Math.ceil(hug.bottom + HUG_GAP) - top);
+      }
+    }
     if (ink.alpha > 0) {
       context.fillStyle = ink.css;
       drawGlyphs(context, element, origin, false);

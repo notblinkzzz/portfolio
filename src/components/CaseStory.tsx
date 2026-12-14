@@ -324,7 +324,6 @@ export function CaseStory({ sections }: CaseStoryProps) {
                 aria-controls={panelId}
                 onClick={() => select(index)}
               >
-                <span className="story-num" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                 <span className="story-label" data-stroke={(index % 4) + 1}>{section.heading}</span>
                 <span className="story-toggle" aria-hidden="true" />
               </button>

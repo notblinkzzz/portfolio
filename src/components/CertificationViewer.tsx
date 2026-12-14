@@ -6,7 +6,8 @@ interface CertificationViewerProps {
   image: { src: string; width: number; height: number; alt: string };
 }
 
-/** "View ↗" button that opens the full certificate in the shared in-page image viewer. */
+/** Opens the full certificate in the shared in-page image viewer. Shown as a small arrow; its hit area
+ * covers the whole certificate row (see .cert-item in globals.css). */
 export function CertificationViewer({ title, image }: CertificationViewerProps) {
   return (
     <ImageViewer
@@ -14,7 +15,7 @@ export function CertificationViewer({ title, image }: CertificationViewerProps) 
       image={image}
       triggerLabel={`View certificate: ${title}`}
       triggerClassName="cert-view"
-      trigger={<span aria-hidden="true">View <ArrowUpRightIcon /></span>}
+      trigger={<ArrowUpRightIcon />}
     />
   );
 }

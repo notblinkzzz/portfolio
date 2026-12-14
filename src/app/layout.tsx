@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_PH",
-    title: `${siteProfile.displayName} — ${siteProfile.title}`,
+    title: `${siteProfile.displayName} · ${siteProfile.title}`,
     description: `${siteProfile.title} based in ${siteProfile.location}.`,
   },
   twitter: { card: "summary_large_image" },

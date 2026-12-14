@@ -5,7 +5,6 @@ export const projects: Project[] = [
     slug: "tourly-yours",
     title: "Tourly Yours",
     client: "Jazgot Tour Services",
-    eyebrow: "2025–2026 capstone project · Four-person team",
     summary:
       "A community-driven web and mobile tourism platform for CALABARZON. Travelers get AI-assisted itineraries built from their profiles and recommendations for local tour agencies, while the community adds destinations, itineraries, and reviews.",
     status: "published",
@@ -51,9 +50,9 @@ export const projects: Project[] = [
         body: [
           // Verified against the thesis (Ch. 1) and codebase (2026-12-10): staff are agency members; contributions come through mobile.
           "Travelers planning trips around CALABARZON relied on social media, general searches, and fixed agency packages, and none of them considered a traveler's own interests or pace. Information was scattered across sources, lesser-known attractions were hard to find, and every trip started from scratch, with no single platform connecting travelers and agencies.",
-          "Tourly Yours brings it all together. A short questionnaire captures each traveler's travel style, morning preference, and interests, and the platform turns that profile into AI-generated itineraries and local tour agency recommendations across CALABARZON's 5 provinces and about 141 cities and municipalities.",
+          "Tourly Yours puts it in one place. A short questionnaire captures each traveler's travel style, morning preference, and interests, and the platform turns that profile into AI-generated itineraries and local tour agency recommendations across CALABARZON's 5 provinces and about 141 cities and municipalities.",
           "Tourly Yours is a community-driven platform where travelers share new destinations and itineraries through the mobile app, and once an administrator approves them, they become part of what other travelers can explore and generate their own trips from. Travelers can also browse destinations, generate or build itineraries, save and review what others share, contact agencies, and follow the status of everything they submit.",
-          "Travel agencies get their own workspace to publish packages and destinations, verify their business, and bring in staff, with the agency's own admin managing its profile and team. Platform administrators keep everything trustworthy: they verify agencies, moderate community submissions with help from an AI scan, and manage users, reports, and logs.",
+          "Travel agencies get their own workspace to publish packages and destinations, verify their business, and bring in staff, with the agency's own admin managing its profile and team. Platform administrators keep the platform in check: they verify agencies, moderate community submissions with help from an AI scan, and manage users, reports, and logs.",
         ],
       },
       {
@@ -63,13 +62,13 @@ export const projects: Project[] = [
           {
             heading: "Architecture",
             body: [
-              "A React single-page app and a decoupled Laravel REST API on MySQL let the web and mobile apps share one reliable backend. JWT tokens and role-based middleware secure every route, while a central Axios layer handles requests and automatic token refresh. Queues keep slow work in the background, Cloudflare R2 stores media, and Leaflet, OpenStreetMap, Nominatim, and OpenRouteService power maps, geocoding, and routing.",
+              "A React single-page app and a decoupled Laravel REST API on MySQL let the web and mobile apps share one backend. JWT tokens and role-based middleware secure every route, while a central Axios layer handles requests and automatic token refresh. Queues keep slow work in the background, Cloudflare R2 stores media, and Leaflet, OpenStreetMap, Nominatim, and OpenRouteService power maps, geocoding, and routing.",
             ],
           },
           {
             heading: "AI-assisted planning",
             body: [
-              "Google Gemini or OpenAI turns each traveler's inputs into a personalized itinerary. Generation runs as a background job while the app polls for status, so even long AI requests never hold up the interface. Every itinerary is checked against real destinations before it is saved, with automatic retries and backend tests keeping the workflow reliable.",
+              "Google Gemini or OpenAI turns each traveler's inputs into a personalized itinerary. Generation runs as a background job while the app polls for status, so even long AI requests never hold up the interface. Every itinerary is checked against real destinations before it is saved, with automatic retries and backend tests behind it.",
             ],
           },
           {
@@ -96,7 +95,7 @@ export const projects: Project[] = [
           // Expanded from the user's answers (2026-12-10): API design, async AI work, testing & feedback,
           // team communication, and designing the data first next time.
           "The project sharpened how I structure a modern frontend and backend, design REST workflows, model relational data, and keep a growing full-stack system consistent. Serving the web and mobile apps from one API taught me to design endpoints both clients can rely on, and queuing AI itinerary generation taught me to keep the experience responsive even when outside services are slow.",
-          "Three testing cycles and user acceptance testing showed me how much real feedback improves a product, and working in a four-person team showed me how regular check-ins and clearly divided tasks keep everyone's work fitting together. Going forward, I'll define the data model and user roles before designing a single screen, giving every feature a stable foundation to grow from.",
+          "Three testing cycles and user acceptance testing showed me how much real feedback improves a product, and working in a four-person team showed me how regular check-ins and clearly divided tasks keep everyone's work fitting together. Going forward, I'll define the data model and user roles before designing a single screen.",
         ],
       },
     ],
@@ -106,7 +105,6 @@ export const projects: Project[] = [
       { value: "4.62/5.00", label: "Mobile app rating on the same questionnaire (Excellent)" },
       { value: "100%", label: "Functional test success: all 8 modules passed after three testing cycles" },
       { value: "50", label: "Evaluation participants: 42 travelers, 5 IT professionals, and 3 travel agency representatives" },
-      { value: "128", label: "Unique API routes in the platform's shared backend" },
     ],
     // Journey order (same as the film chapters). Gallery shows all; `carousel` marks the /projects slides.
     screenshots: [
@@ -115,7 +113,7 @@ export const projects: Project[] = [
         width: 3200,
         height: 1814,
         alt: "Tourly Yours landing page over a CALABARZON landscape with the heading Dream the route, shape the trip.",
-        caption: "Public landing page introducing destination discovery and intentional trip planning for CALABARZON.",
+        caption: "Public landing page for finding destinations and planning trips around CALABARZON.",
         previewLabel: "Landing",
         step: "Arrive",
         carousel: true,
@@ -253,23 +251,6 @@ export const projects: Project[] = [
         { label: "Itinerary", start: 18 },
       ],
     },
-    systemFacts: [
-      {
-        value: "8",
-        label: "Core modules",
-        detail: "Profiling, AI itineraries, community destinations and itineraries, agency matching, reviews, reporting, and moderation.",
-      },
-      {
-        value: "4",
-        label: "User roles",
-        detail: "Travelers, travel agencies, agency staff, and administrators.",
-      },
-      {
-        value: "2",
-        label: "Applications",
-        detail: "A web app and a mobile app, both running on one shared backend.",
-      },
-    ],
   },
 ];
 

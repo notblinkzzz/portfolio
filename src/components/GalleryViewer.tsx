@@ -11,7 +11,8 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import { ArrowRightIcon, ArrowUpRightIcon, CloseIcon, RestartIcon } from "@/components/Icon";
+import { BrowserWindow } from "@/components/BrowserWindow";
+import { ArrowRightIcon, ArrowUpRightIcon, RestartIcon } from "@/components/Icon";
 
 export interface GalleryShot {
   src: string;
@@ -20,6 +21,8 @@ export interface GalleryShot {
   alt: string;
   caption: string;
   step: string;
+  /** The screen's own short name (its viewer tab). Falls back to the step. */
+  label?: string;
 }
 
 interface GalleryViewerProps {
@@ -34,7 +37,6 @@ const SLIDE_TRANSITION = { type: "tween", duration: 0.6, ease: [0.32, 0.72, 0, 1
 /** "Start over" sweeps back across every screen in one longer, smooth move. */
 const REWIND_TRANSITION = { type: "tween", duration: 0.9, ease: [0.65, 0, 0.35, 1] } as const;
 
-const pad = (value: number) => String(value).padStart(2, "0");
 
 /**
  * Case-study Screens: a peek carousel (one large screen centred, its neighbours dimmed at the edges)
@@ -42,8 +44,9 @@ const pad = (value: number) => String(value).padStart(2, "0");
  * - It moves only on visitor input: drag or swipe, the arrows, or Left/Right (Home/End) on the focused
  *   carousel. No autoplay. It stops at the ends; on the last screen Next becomes "Start over", which
  *   sweeps back to the first.
- * - The centred screen opens the shared native <dialog> viewer (Previous/Next, keys, swipe, "03 / 10"),
- *   which also stops at the ends and offers "Start over" on its last screen.
+ * - The centred screen opens the shared native <dialog> viewer, framed as a browser window
+ *   (BrowserWindow): one tab per screen, back/forward (and keys, swipe) step through them and stop at
+ *   the ends, reload starts over from the first, and the address bar shows the caption as a slug.
  *   A peeking screen moves the carousel to it instead.
  * - Closing the viewer moves the carousel to the screen last shown there and focuses it.
  * - Motion drives the slide (approved for this carousel, 2026-12-10). Reduced motion jumps instead.
@@ -63,6 +66,8 @@ export function GalleryViewer({ shots }: GalleryViewerProps) {
   const [active, setActive] = useState(0);
   const [index, setIndex] = useState(0);
   const [stride, setStride] = useState(0);
+  /** The viewer's reload after its "can't be reached" page: loads the image again. */
+  const [refreshes, setRefreshes] = useState(0);
   const count = shots.length;
   const current = shots[index];
   const shown = shots[active];
@@ -197,6 +202,8 @@ export function GalleryViewer({ shots }: GalleryViewerProps) {
   }
 
   function handleDialogKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
+    // Typing in the address bar: its arrow keys move the caret, not the screens.
+    if (event.target instanceof HTMLInputElement) return;
     // The keys drive the viewer as a whole, so they hand focus back to it: a button clicked earlier
     // never shows its focus ring just because the arrows are used now.
     if (["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) focusViewer();
@@ -304,10 +311,10 @@ export function GalleryViewer({ shots }: GalleryViewerProps) {
           <div className="case-carousel-text" aria-live="polite">
             <p className="case-carousel-meta">
               <span className="case-carousel-count">
-                {pad(active + 1)}
+                {active + 1}
                 <span aria-hidden="true"> / </span>
                 <span className="visually-hidden"> of </span>
-                {pad(count)}
+                {count}
               </span>
               <span className="case-carousel-step">{shown?.step}</span>
             </p>
@@ -349,57 +356,62 @@ export function GalleryViewer({ shots }: GalleryViewerProps) {
           if (event.target === event.currentTarget) dialogRef.current?.close();
         }}
       >
-        <div className="cert-dialog-panel">
-          <div className="cert-dialog-bar case-gallery-bar">
-            <p className="cert-dialog-title case-gallery-title">
-              <span className="case-gallery-count">{pad(index + 1)} / {pad(count)}</span>
-              <span>{current?.step}</span>
-            </p>
-            <div className="case-gallery-nav">
-              <button
-                type="button"
-                className="case-gallery-arrow"
-                aria-label="Previous screen"
-                disabled={index === 0}
-                onClick={() => {
-                  // Reaching the first screen disables this button; keep focus inside the viewer.
-                  if (index === 1) focusViewer();
-                  viewerStep(-1);
-                }}
-              >
-                <ArrowRightIcon className="case-gallery-arrow-back" />
-              </button>
-              {/* As in the carousel: one button, which becomes "Start over" on the last screen. */}
-              {index === count - 1 ? (
-                <button type="button" className="case-gallery-arrow case-carousel-restart" onClick={() => setIndex(0)}>
-                  <RestartIcon /> Start over
-                </button>
-              ) : (
-                <button type="button" className="case-gallery-arrow" aria-label="Next screen" onClick={() => viewerStep(1)}>
-                  <ArrowRightIcon />
-                </button>
-              )}
-              <button type="button" className="cert-dialog-close text-button" onClick={() => dialogRef.current?.close()}>
-                Close <CloseIcon />
-              </button>
-            </div>
-          </div>
+        <BrowserWindow
+          tabs={shots.map((shot) => shot.label ?? shot.step)}
+          activeTab={index}
+          onSelectTab={(next) => {
+            setIndex(next);
+            focusViewer();
+          }}
+          tabsLabel="Screens"
+          tabLabel={(i) => `Screen ${i + 1} of ${count}: ${shots[i].label ?? shots[i].step}`}
+          tabIcon="image"
+          address={current?.caption ?? ""}
+          back={{
+            label: "Previous screen",
+            onClick:
+              index > 0
+                ? () => {
+                    // Reaching the first screen disables this button; keep focus inside the viewer.
+                    if (index === 1) focusViewer();
+                    viewerStep(-1);
+                  }
+                : undefined,
+          }}
+          forward={{
+            label: "Next screen",
+            onClick:
+              index < count - 1
+                ? () => {
+                    if (index === count - 2) focusViewer();
+                    viewerStep(1);
+                  }
+                : undefined,
+          }}
+          reload={{ label: "Start over", onClick: () => setIndex(0) }}
+          onRefresh={() => setRefreshes((value) => value + 1)}
+          onClose={() => dialogRef.current?.close()}
+          // The carousel's centre slot: the viewer's screen lands there as it closes.
+          getOrigin={() => slideRefs.current[active] ?? null}
+          loadKey={current?.src ?? ""}
+          pageProps={{ onPointerDown: handlePointerDown, onPointerUp: handlePointerUp, className: "case-gallery-stage" }}
+        >
           {current ? (
-            <div className="case-gallery-stage" onPointerDown={handlePointerDown} onPointerUp={handlePointerUp}>
-              <Image
-                key={current.src}
-                className="cert-dialog-image"
-                src={current.src}
-                alt={current.alt}
-                width={current.width}
-                height={current.height}
-                sizes="(max-width: 1600px) 94vw, 1500px"
-                draggable={false}
-              />
-            </div>
+            <Image
+              key={`${current.src}-${refreshes}`}
+              className="cert-dialog-image"
+              src={current.src}
+              alt={current.alt}
+              width={current.width}
+              height={current.height}
+              sizes="(max-width: 1600px) 94vw, 1500px"
+              draggable={false}
+            />
           ) : null}
-          <p id={captionId} className="case-gallery-caption" aria-live="polite">{current?.caption}</p>
-        </div>
+          <p id={captionId} className="visually-hidden" aria-live="polite">
+            {index + 1} of {count}, {current?.step}: {current?.caption}
+          </p>
+        </BrowserWindow>
       </dialog>
     </>
   );

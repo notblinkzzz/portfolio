@@ -30,6 +30,11 @@ html:not([data-theme]) .site-footer {
   --hand-stroke-4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 2.8 200 7.2' preserveAspectRatio='none'%3E%3Cg fill='%230a0a0a'%3E%3Cpath d='M2 7.4C50 5.2 120 4.6 186 5.8C191 6 195 5.2 198 3.6C199 3.2 199.6 3.8 199 4.4C196 6.6 192 7.4 186 7.4C120 6.8 50 7.4 2.8 8.8C1.4 8.8 1 7.6 2 7.4Z'/%3E%3Cpath fill-opacity='.55' d='M24 9C70 8.2 120 8.2 164 8.8C165 8.9 165 9.5 164 9.6C120 9.4 70 9.6 24.4 9.8C23.4 9.8 23.4 9.1 24 9Z'/%3E%3C/g%3E%3C/svg%3E");
 }
 
+/* One ease-out curve for every UI transition (2026-12-14), instead of the browser's plain `ease`. */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* The footer wears the other theme's tokens (user decision, 2026-12-13): light on the dark page, dark on light. */
 :root,
 html[data-theme="dark"],
@@ -258,14 +263,6 @@ html[data-focus-source="pointer"] .case-carousel:focus-visible .case-slide[data-
 /* Light mode: no overlay. Its fine grain is a background (--page-grain), so images and video stay clean. */
 html[data-theme="light"] .site-frame::after {
   content: none;
-}
-
-/* Light mode: the deep media shadows (built for the dark canvas) read as grey smudges on paper, and an
-   ancestor clips their tails into a hard-edged box. Paper gets a short, soft lift that ends before the clip. */
-html[data-theme="light"] .project-preview-frame,
-html[data-theme="light"] .case-film-frame,
-html[data-theme="light"] .case-poster-frame {
-  box-shadow: 0 14px 28px -16px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.06);
 }
 
 .site-header {
@@ -513,7 +510,8 @@ html:is([data-intro="draining"], [data-intro="clearing"]) .intro-water:not([data
   gap: 9px;
 }
 
-.header-marker span:last-child {
+/* The page name reads muted, as it did beside the old /01 number. */
+.header-marker span {
   color: var(--muted);
 }
 
@@ -585,7 +583,7 @@ html:is([data-intro="draining"], [data-intro="clearing"]) .intro-water:not([data
 
 .theme-icon > .icon {
   grid-area: 1 / 1;
-  transition: opacity 250ms ease, transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 250ms var(--ease-out), transform 350ms var(--ease-out);
 }
 
 .theme-icon-moon,
@@ -615,14 +613,12 @@ html[data-theme="light"] .theme-icon-moon {
   padding: clamp(32px, 5vw, 76px) clamp(18px, 2.3vw, 36px);
   overflow-y: auto;
   border-radius: 0;
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
-  backdrop-filter: blur(28px) saturate(0.68);
-  -webkit-backdrop-filter: blur(28px) saturate(0.68);
+  background: var(--surface);
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
   transform: translateY(-10px);
-  transition: opacity 220ms ease, transform 220ms ease, visibility 220ms;
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out), visibility 220ms;
 }
 
 .menu-overlay[data-open="true"] {
@@ -630,12 +626,6 @@ html[data-theme="light"] .theme-icon-moon {
   opacity: 1;
   pointer-events: auto;
   transform: translateY(0);
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .menu-overlay {
-    background: var(--surface);
-  }
 }
 
 .site-navigation {
@@ -652,9 +642,10 @@ html[data-theme="light"] .theme-icon-moon {
   list-style: none;
 }
 
+/* No /01-/05 numbers (dropped 2026-12-14): the five words carry the menu. */
 .site-navigation a {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 18px;
   padding: 0.09em 0;
@@ -662,7 +653,6 @@ html[data-theme="light"] .theme-icon-moon {
   text-transform: uppercase;
 }
 
-.site-navigation a > span:first-child,
 .menu-arrow {
   font-family: var(--font-body), Arial, sans-serif;
   font-size: 0.7rem;
@@ -671,8 +661,8 @@ html[data-theme="light"] .theme-icon-moon {
 
 .site-navigation a strong {
   font-family: var(--font-display), Arial, sans-serif;
-  /* Capped so "Credentials" (about 7.1em wide) fits beside the number and arrow columns. */
-  font-size: min(clamp(2.8rem, 6.4vw, 6.8rem), calc((100cqi - 104px) / 7.3));
+  /* Capped so "Credentials" (about 7.1em wide) fits beside the arrow column. */
+  font-size: min(clamp(2.8rem, 6.4vw, 6.8rem), calc((100cqi - 40px) / 7.3));
   font-weight: 400;
   line-height: 0.92;
   letter-spacing: -0.07em;
@@ -691,7 +681,7 @@ html[data-theme="light"] .theme-icon-moon {
 .menu-arrow {
   opacity: 0;
   transform: translate(-8px, 8px);
-  transition: opacity 160ms ease, transform 160ms ease;
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
 }
 
 .site-navigation a[aria-current="page"],
@@ -712,8 +702,8 @@ html[data-theme="light"] .theme-icon-moon {
   flex-direction: column;
   justify-content: flex-end;
   gap: 34px;
+  /* No rule above "Based in" (user decision, 2026-12-14). */
   padding: 24px 0 8px;
-  border-top: 1px solid var(--line);
 }
 
 .menu-context p {
@@ -729,13 +719,6 @@ html[data-theme="light"] .theme-icon-moon {
 
 .micro-label {
   margin: 0;
-}
-
-.menu-hint {
-  color: var(--muted);
-  text-transform: uppercase;
-  font-size: 0.65rem;
-  font-weight: 800;
 }
 
 main {
@@ -894,16 +877,14 @@ dd,
   padding: 8px 10px 8px 12px;
   border-radius: 999px;
   color: var(--muted);
-  background: color-mix(in srgb, var(--surface) 84%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   text-transform: uppercase;
   font-size: 0.64rem;
   font-weight: 800;
   letter-spacing: 0.02em;
   opacity: 1;
   transform: translateY(0);
-  transition: opacity 220ms ease, transform 220ms ease, visibility 220ms;
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out), visibility 220ms;
 }
 
 .scroll-cue[data-hidden="true"] {
@@ -965,7 +946,7 @@ html[data-reveal-ready="true"] [data-reveal] {
   transition-property: opacity, transform, clip-path;
   transition-duration: 500ms;
   transition-delay: var(--reveal-delay);
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-timing-function: var(--ease-out);
 }
 
 html[data-reveal-ready="true"] [data-reveal="heading"] {
@@ -1044,7 +1025,7 @@ html[data-reveal-ready="true"] .reveal-lw {
   transition-property: opacity, translate;
   transition-duration: 500ms;
   transition-delay: var(--line-delay, 0ms);
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-timing-function: var(--ease-out);
 }
 
 /* Units keep their own hover transitions (the CV arrow's nudge, the email's colour and border)
@@ -1053,7 +1034,7 @@ html[data-reveal-ready="true"] .reveal-unit {
   transition-property: opacity, translate, transform, color, border-color, background-color;
   transition-duration: 500ms, 500ms, 260ms, 200ms, 200ms, 200ms;
   transition-delay: var(--line-delay, 0ms), var(--line-delay, 0ms), 0ms, 0ms, 0ms, 0ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-timing-function: var(--ease-out);
 }
 
 /* Link underlines fade in with their words and reset with them. */
@@ -1062,7 +1043,7 @@ html[data-reveal-ready] :is(.text-link, .text-button):has(.reveal-lw[data-line="
 }
 
 html[data-reveal-ready="true"] :is(.text-link, .text-button) {
-  transition: border-color 500ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms ease;
+  transition: border-color 500ms var(--ease-out), color 200ms var(--ease-out);
 }
 
 .hero-intro {
@@ -1111,11 +1092,29 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   font-size: 0.73rem;
   font-weight: 850;
   cursor: pointer;
-  transition: transform 160ms ease, background-color 160ms ease, color 160ms ease;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
 }
 
-.button:hover {
-  transform: translateY(-2px);
+/* Hover answers with the fill and the arrow, not a lift: a solid button turns to outline and its arrow
+   steps toward where it points. */
+.button .icon {
+  transition: transform 160ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button-invert:hover:not(:disabled) {
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .button-dark:hover:not(:disabled) {
+    background: transparent;
+    color: var(--paper-ink);
+  }
+
+  .button:hover:not(:disabled) .icon {
+    transform: translate(2px, -2px);
+  }
 }
 
 .button:disabled {
@@ -1168,7 +1167,7 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   padding: 22px;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 2px;
   background: var(--surface-raised);
 }
 
@@ -1249,22 +1248,16 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
 }
 
 
-/* The free height is shared equally above the project, between it and the facts, and below the facts,
-   so the section's top and bottom read the same (user decision, 2026-12-13). The middle share never
-   drops below the old gap. */
+/* The free height is shared equally above and below the project, so the section's top and bottom read
+   the same (user decision, 2026-12-13). */
 .feature-frame {
-  --feature-gap: clamp(14px, 2vh, 22px);
   display: grid;
-  grid-template-rows: minmax(0, 1fr) minmax(0, auto) minmax(var(--feature-gap), 1fr) auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
   min-height: 0;
 }
 
 .feature-frame > .feature-showcase {
   grid-row: 2;
-}
-
-.feature-frame > .feature-system-facts {
-  grid-row: 4;
 }
 
 .feature-showcase {
@@ -1339,59 +1332,13 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   line-height: 1.28;
 }
 
-.feature-system-facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line-strong);
-}
 
-.feature-system-facts > div {
-  min-width: 0;
-  padding: clamp(11px, 1.5vh, 16px) clamp(18px, 2.2vw, 34px) 0 0;
-}
 
-.feature-system-facts > div + div {
-  padding-left: clamp(18px, 2.2vw, 34px);
-  border-left: 1px solid var(--line);
-}
 
-.feature-system-facts dt,
-.feature-system-facts dd {
-  margin: 0;
-}
 
-.feature-system-facts dt {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  text-transform: uppercase;
-}
 
-.feature-system-facts dt strong {
-  font-family: var(--font-display), Arial, sans-serif;
-  font-size: clamp(2rem, min(3vw, 5.2vh), 3.1rem);
-  font-weight: 400;
-  line-height: 0.82;
-  letter-spacing: -0.06em;
-}
 
-.feature-system-facts dt span {
-  white-space: nowrap;
-  font-size: clamp(0.82rem, 1.15vw, 1.12rem);
-  font-weight: 850;
-  line-height: 0.9;
-}
 
-.feature-system-facts dd {
-  max-width: 44ch;
-  margin-top: 8px;
-  color: color-mix(in srgb, var(--ink) 78%, var(--muted));
-  font-size: clamp(0.74rem, 0.82vw, 0.82rem);
-  line-height: 1.28;
-}
 
 .project-preview {
   position: relative;
@@ -1401,14 +1348,14 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
 
 .project-preview-stage {
   position: relative;
-  border-radius: 16px;
+  border-radius: 2px;
 }
 
 .project-preview-media {
   position: relative;
   display: block;
   width: 100%;
-  border-radius: 16px;
+  border-radius: 2px;
   touch-action: pan-y;
 }
 
@@ -1421,10 +1368,9 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   overflow: hidden;
   border: 1px solid var(--line-strong);
   border-radius: inherit;
-  background: #07111f;
-  box-shadow: 0 24px 64px color-mix(in srgb, #000 28%, transparent);
+  background: #080808;
   isolation: isolate;
-  transition: border-color 300ms ease, box-shadow 300ms ease;
+  transition: border-color 300ms var(--ease-out);
 }
 
 .project-preview-slide {
@@ -1447,7 +1393,7 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   position: absolute;
   z-index: 2;
   inset: 55% 0 0;
-  background: linear-gradient(180deg, transparent, rgba(2, 7, 15, 0.62));
+  background: linear-gradient(180deg, transparent, rgba(8, 8, 8, 0.62));
   pointer-events: none;
 }
 
@@ -1464,9 +1410,7 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
   color: #f2f1ed;
-  background: rgba(5, 9, 16, 0.72);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(8, 8, 8, 0.86);
   /* The site-wide text texture (body text-shadow) reads as fuzz at this size. */
   text-shadow: none;
 }
@@ -1501,7 +1445,7 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   font-size: 0.78rem;
   cursor: pointer;
   filter: none;
-  transition: background-color 200ms ease;
+  transition: background-color 200ms var(--ease-out);
 }
 
 .project-preview-step:hover {
@@ -1523,7 +1467,7 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
    over the interval, then the arrow nudges right as the next screen slides in (it remounts per screen). */
 .project-preview-next {
   display: grid;
-  animation: preview-arrow-nudge 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: preview-arrow-nudge 420ms var(--ease-out);
 }
 
 .project-preview-next > .icon {
@@ -1573,9 +1517,7 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 999px;
   color: #f2f1ed;
-  background: rgba(5, 9, 16, 0.72);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(8, 8, 8, 0.86);
   text-transform: uppercase;
   font-size: 0.58rem;
   font-weight: 850;
@@ -1584,14 +1526,14 @@ html[data-reveal-ready="true"] :is(.text-link, .text-button) {
   text-shadow: none;
   -webkit-font-smoothing: antialiased;
   transition:
-    color 250ms ease,
-    background-color 250ms ease,
-    border-color 250ms ease;
+    color 250ms var(--ease-out),
+    background-color 250ms var(--ease-out),
+    border-color 250ms var(--ease-out);
 }
 
 .project-preview-action-icon {
   display: inline-block;
-  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 250ms var(--ease-out);
 }
 
 .project-preview-media:focus-visible:not(:where([data-focus-source="pointer"] *)) .project-preview-frame {
@@ -1829,6 +1771,7 @@ html[data-reveal-ready] .key-phrase:not(:has(.reveal-lw[data-line="out"])) {
   font-weight: 800;
 }
 
+/* Closing strips: the case study ("Get in touch") and Credentials ("View my capstone project"). */
 .inline-cta {
   display: flex;
   align-items: center;
@@ -1842,9 +1785,9 @@ html[data-reveal-ready] .key-phrase:not(:has(.reveal-lw[data-line="out"])) {
   margin: 0;
 }
 
-/* Phones: the question, then the link on one line under it (squeezed beside the question, a long link
-   wrapped and left its arrow on a line of its own). A short link (the case study's "Get in touch",
-   --beside, 2026-12-10) stays beside the question instead: the question wraps, the link never does. */
+/* Phones: the question, then the link on one line under it (a long link squeezed beside the question
+   wrapped and left its arrow alone). The case study's short "Get in touch" (--beside, 2026-12-10) stays
+   beside the question instead: the question wraps to balanced lines, the link never does. */
 @media (max-width: 680px) {
   .inline-cta:not(.inline-cta--beside) {
     flex-direction: column;
@@ -1998,22 +1941,18 @@ html[data-reveal-ready] .key-phrase:not(:has(.reveal-lw[data-line="out"])) {
 }
 
 /* Fills the first screen like the other page intros: heading and email centred, the scroll cue at the foot. */
+/* Heading and email centred in the first screen (the hero has no scroll cue since 2026-12-14). */
 .contact-hero {
   display: flex;
   min-height: calc(100svh - 62px);
   flex-direction: column;
   align-items: flex-start;
+  justify-content: center;
   padding-block: clamp(40px, 6vh, 72px) clamp(28px, 4vh, 44px);
 }
 
 .contact-hero > .contact-email-row {
   align-self: stretch;
-  /* Minimum space above the cue on short screens. */
-  margin-bottom: clamp(28px, 4vh, 44px);
-}
-
-.contact-hero .scroll-cue {
-  margin-top: auto;
 }
 
 #contact-form,
@@ -2178,7 +2117,7 @@ section.case-section .case-section-head h2,
   cursor: pointer;
   /* The heading carries the grain; a second filter on the button would double it. */
   filter: none;
-  transition: color 240ms ease;
+  transition: color 240ms var(--ease-out);
 }
 
 .story-tab[aria-expanded="true"] {
@@ -2192,15 +2131,6 @@ section.case-section .case-section-head h2,
   }
 }
 
-.story-num {
-  display: block;
-  margin-bottom: 8px;
-  font-family: var(--font-body), Arial, sans-serif;
-  font-size: 0.69rem;
-  font-weight: 850;
-  line-height: 1;
-  letter-spacing: -0.025em;
-}
 
 /* The +/- icon is a phone-only accordion cue (shown in the ≤900px block below). */
 .story-toggle {
@@ -2321,7 +2251,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
 
   .story-tab {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 10px;
     padding-block: 18px;
@@ -2331,12 +2261,6 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
     cursor: pointer;
   }
 
-  .story-num {
-    min-width: 1.9em;
-    margin: 0;
-    font-size: 0.72rem;
-    font-variant-numeric: tabular-nums;
-  }
 
   .story-label {
     justify-self: start;
@@ -2393,33 +2317,47 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   }
 }
 
+/* "What I built" and "Tech stack" share Results' tighter padding (user request, 2026-12-14). */
+.case-section.case-section--compact {
+  padding-block: clamp(44px, 5vw, 72px);
+}
+
 .case-results-band {
   /* Laid out like .case-section: big heading in the left column, figures on the right. */
   display: grid;
   grid-template-columns: 0.8fr 1.2fr;
   gap: clamp(40px, 8vw, 130px);
-  padding: clamp(66px, 9vw, 130px) clamp(18px, 2.3vw, 36px);
+  /* Half the usual section padding: four short rows don't need a full screen of air (2026-12-14). */
+  padding: clamp(44px, 5vw, 72px) clamp(18px, 2.3vw, 36px);
 }
 
-/* Ruled figure grid: two per row, each figure under its own hairline (the ratings lead). */
+/* Ruled rows like "What I built" (2026-12-14): the figure on the left, its label beside it, one result
+   per row, so the results read as evidence rather than a big-number grid. */
+/* Same row as "What I built" below it: same column widths, sizes and padding, so the two read as one
+   system. The figure takes the label column, in the display face. */
 .case-results-band dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(22px, 2.6vw, 36px) clamp(24px, 3vw, 44px);
   margin: 0;
-}
-
-.case-results-band dl > div {
-  min-width: 0;
-  padding-top: clamp(14px, 1.4vw, 20px);
   border-top: 1px solid var(--line);
 }
 
+.case-results-band dl > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 11rem) minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 32px);
+  align-items: baseline;
+  min-width: 0;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+
 .case-results-band dt {
+  color: var(--ink);
   font-family: var(--font-display), Arial, sans-serif;
-  font-size: clamp(2.2rem, 9vw, 3rem);
-  line-height: 0.9;
-  letter-spacing: -0.06em;
+  font-size: clamp(1.05rem, 1.5vw, 1.35rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 @media (min-width: 901px) {
@@ -2427,17 +2365,61 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
 
-  /* Compact figures (user request): clearly above the labels without filling the screen. */
-  .case-results-band dt {
-    font-size: clamp(2.1rem, 3vw, 3.2rem);
+  .case-results-band dl {
+    max-width: 60rem;
   }
 }
 
 .case-results-band dd {
-  max-width: 36ch;
-  margin: 10px 0 0;
+  margin: 0;
   color: var(--muted);
-  font-size: clamp(0.9rem, 1vw, 1rem);
+  font-size: clamp(1.05rem, 1.5vw, 1.35rem);
+  line-height: 1.35;
+}
+
+/* Phones: the figure sits above its label. */
+@media (max-width: 680px) {
+  .case-results-band dl > div {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
+/* Wider screens: a two-column grid of big figures, each under its own hairline, with the label below
+   (user decision, 2026-12-14: the column design back above 900px; tablets and phones keep the rows). */
+@media (min-width: 901px) {
+  .case-results-band dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(22px, 2.6vw, 36px) clamp(24px, 3vw, 44px);
+    max-width: none;
+    border-top: 0;
+  }
+
+  .case-results-band dl > div {
+    display: block;
+    padding: clamp(14px, 1.4vw, 20px) 0 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+  }
+
+  /* The first row has no rule above it (user decision, 2026-12-14): it starts level with the heading. */
+  .case-results-band dl > div:nth-child(-n + 2) {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .case-results-band dt {
+    font-size: clamp(2.1rem, 3vw, 3.2rem);
+    line-height: 0.9;
+    letter-spacing: -0.06em;
+  }
+
+  .case-results-band dd {
+    max-width: 36ch;
+    margin-top: 10px;
+    font-size: clamp(0.9rem, 1vw, 1rem);
+  }
 }
 
 .contribution-list {
@@ -2550,7 +2532,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   transition:
     opacity 600ms cubic-bezier(0.32, 0.72, 0, 1),
     transform 600ms cubic-bezier(0.32, 0.72, 0, 1),
-    translate 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    translate 300ms var(--ease-out);
 }
 
 .case-slide[data-active] {
@@ -2690,12 +2672,12 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: clamp(10px, 1.2vw, 16px);
+  border-radius: 2px;
   color: inherit;
   background: var(--surface-raised);
   text-align: left;
   cursor: zoom-in;
-  transition: border-color 220ms ease;
+  transition: border-color 220ms var(--ease-out);
 }
 
 .case-shot-frame:focus-visible:not(:where([data-focus-source="pointer"] *)) {
@@ -2718,7 +2700,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   height: 7px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--ink) 28%, transparent);
-  transition: background-color 220ms ease;
+  transition: background-color 220ms var(--ease-out);
 }
 
 .case-shot-hint {
@@ -2738,7 +2720,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   filter: none;
   text-shadow: none;
   opacity: 0;
-  transition: opacity 200ms ease;
+  transition: opacity 200ms var(--ease-out);
 }
 
 .case-shot-frame:hover .case-shot-hint,
@@ -2902,7 +2884,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   color: var(--ink);
   background: transparent;
   cursor: pointer;
-  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out), border-color 200ms var(--ease-out);
 }
 
 .case-gallery-arrow:hover {
@@ -3004,9 +2986,8 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 2px;
   background: var(--surface-raised);
-  box-shadow: 0 24px 64px color-mix(in srgb, #000 24%, transparent);
   cursor: zoom-in;
 }
 
@@ -3109,9 +3090,8 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 1px solid var(--line-strong);
-  border-radius: 16px;
-  background: #07111f;
-  box-shadow: 0 24px 64px color-mix(in srgb, #000 28%, transparent);
+  border-radius: 2px;
+  background: #080808;
   isolation: isolate;
 }
 
@@ -3136,7 +3116,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   position: absolute;
   z-index: 1;
   inset: 62% 0 0;
-  background: linear-gradient(180deg, transparent, rgba(2, 7, 15, 0.55));
+  background: linear-gradient(180deg, transparent, rgba(8, 8, 8, 0.55));
   pointer-events: none;
 }
 
@@ -3152,9 +3132,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 999px;
   color: #f2f1ed;
-  background: rgba(5, 9, 16, 0.72);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(8, 8, 8, 0.86);
   text-transform: uppercase;
   font-size: 0.6rem;
   font-weight: 850;
@@ -3165,9 +3143,9 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   text-shadow: none;
   -webkit-font-smoothing: antialiased;
   transition:
-    color 250ms ease,
-    background-color 250ms ease,
-    border-color 250ms ease;
+    color 250ms var(--ease-out),
+    background-color 250ms var(--ease-out),
+    border-color 250ms var(--ease-out);
 }
 
 /* 44px tap area around the 32px pill. */
@@ -3227,7 +3205,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   cursor: pointer;
   filter: none;
   text-shadow: none;
-  transition: color 200ms ease;
+  transition: color 200ms var(--ease-out);
 }
 
 .case-film-chapter:hover,
@@ -3277,7 +3255,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   width: 100%;
   height: auto;
   max-height: calc(92svh - 96px);
-  border-radius: 10px;
+  border-radius: 2px;
   background: #000;
 }
 
@@ -3315,9 +3293,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   aspect-ratio: 1;
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 50%;
-  background: rgba(5, 9, 16, 0.72);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(8, 8, 8, 0.86);
   opacity: 0;
   pointer-events: none;
 }
@@ -3445,7 +3421,8 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   .case-hero[data-film] .case-film {
     grid-column: 2;
     grid-row: 1 / 4;
-    align-self: end;
+    /* Centred against the left column (user decision, 2026-12-14; it used to rest on the bottom). */
+    align-self: center;
     /* Keep film + chapters inside the first screen on short desktop windows. */
     width: min(100%, calc((100svh - 62px - 190px) * 16 / 9));
     justify-self: end;
@@ -3454,10 +3431,6 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
 }
 
 @media (max-width: 680px) {
-  .case-film-frame {
-    border-radius: 12px;
-  }
-
   .case-film-pill {
     height: 28px;
     padding: 0 11px;
@@ -3483,14 +3456,6 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
     font-size: 0.66rem;
     font-weight: 750;
     letter-spacing: 0;
-  }
-}
-
-@media (hover: none) and (pointer: coarse) {
-  .case-film-pill {
-    background: rgba(5, 9, 16, 0.86);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }
 
@@ -3525,9 +3490,8 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
 
 .contact-hero h1 {
   max-width: 18ch;
-  /* Starts at the page margin: one left edge with the header marker and the email below.
-     The auto top margin (with the cue's) centres heading and email in the first screen. */
-  margin: auto 0 0;
+  /* Starts at the page margin: one left edge with the header marker and the email below. */
+  margin: 0;
   /* Smaller and wider than the old 12ch block so the email shows on the first screen;
      capped so "Opportunity" (about 7.3em) always fits. */
   font-size: min(clamp(2.6rem, 6.2vw, 6.6rem), calc(100cqi / 7.5));
@@ -3603,9 +3567,9 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
     min-height: 52px;
     padding: 14px 16px;
     border: 1px solid var(--line-strong);
-    border-radius: 12px;
+    border-radius: 2px;
     background: color-mix(in srgb, var(--ink) 5%, transparent);
-    transition: border-color 200ms ease, box-shadow 200ms ease;
+    transition: border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
   }
 
   .form-field textarea {
@@ -3715,8 +3679,7 @@ html:not([data-theme="light"]) .site-footer {
 
 .footer-links {
   display: grid;
-  grid-template-columns: auto auto;
-  gap: clamp(40px, 5vw, 96px);
+  grid-template-columns: auto;
 }
 
 .footer-grid .micro-label {
@@ -3780,7 +3743,7 @@ html:not([data-theme="light"]) .site-footer {
   pointer-events: none;
   opacity: 0;
   translate: -4px -50%;
-  transition: opacity 200ms ease, translate 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 200ms var(--ease-out), translate 200ms var(--ease-out);
 }
 
 .copy-email[data-state="copied"] .copy-email-tag {
@@ -3802,7 +3765,7 @@ html:not([data-theme="light"]) .site-footer {
 .copy-check-copy {
   transform-box: fill-box;
   transform-origin: center;
-  transition: opacity 180ms ease 140ms, transform 260ms cubic-bezier(0.22, 1, 0.36, 1) 140ms;
+  transition: opacity 180ms var(--ease-out) 140ms, transform 260ms var(--ease-out) 140ms;
 }
 
 .copy-check-tick {
@@ -3814,7 +3777,7 @@ html:not([data-theme="light"]) .site-footer {
 .copy-email[data-state="copied"] .copy-check-copy {
   opacity: 0;
   transform: scale(0.4) rotate(-12deg);
-  transition: opacity 160ms ease, transform 220ms ease-in;
+  transition: opacity 160ms var(--ease-out), transform 220ms ease-in;
 }
 
 .copy-email[data-state="copied"] .copy-check-tick {
@@ -3879,12 +3842,12 @@ html:not([data-theme="light"]) .site-footer {
   border-bottom: 1px solid var(--line-strong);
   font-size: 0.9rem;
   overflow-wrap: anywhere;
-  transition: border-color 200ms ease, color 200ms ease;
+  transition: border-color 200ms var(--ease-out), color 200ms var(--ease-out);
 }
 
 .footer-email .icon {
   opacity: 0.6;
-  transition: opacity 200ms ease;
+  transition: opacity 200ms var(--ease-out);
 }
 
 .footer-email:hover,
@@ -3923,7 +3886,7 @@ html:not([data-theme="light"]) .site-footer {
   width: 0.5em;
   height: 0.5em;
   opacity: 0.6;
-  transition: opacity 200ms ease;
+  transition: opacity 200ms var(--ease-out);
 }
 
 .contact-email-copy:hover .icon,
@@ -4001,7 +3964,6 @@ html:not([data-theme="light"]) .site-footer {
 .cert-aside > .micro-label,
 .case-media-heading .micro-label,
 .case-exhibit-label,
-.story-num,
 .credential-facts dt,
 .credential-facts dd,
 .cert-verify-label,
@@ -4080,10 +4042,6 @@ html:not([data-theme="light"]) .site-footer {
     padding-block: clamp(56px, 9vw, 88px);
   }
 
-  .feature-frame {
-    --feature-gap: 44px;
-  }
-
   .feature-showcase {
     grid-template-columns: 1fr;
     gap: 44px;
@@ -4142,12 +4100,12 @@ html:not([data-theme="light"]) .site-footer {
   }
 
   .site-navigation a {
-    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px;
   }
 
   .site-navigation a strong {
-    font-size: min(clamp(2.6rem, 13vw, 4.6rem), calc((100cqi - 64px) / 7.3));
+    font-size: min(clamp(2.6rem, 13vw, 4.6rem), calc((100cqi - 24px) / 7.3));
   }
 
   .menu-context {
@@ -4156,10 +4114,6 @@ html:not([data-theme="light"]) .site-footer {
     grid-template-columns: 1fr 1fr;
     gap: 20px;
     padding-top: 18px;
-  }
-
-  .menu-hint {
-    grid-column: 1 / -1;
   }
 
   .home-hero {
@@ -4230,10 +4184,6 @@ html:not([data-theme="light"]) .site-footer {
     font-size: clamp(2.7rem, 14vw, 5rem);
   }
 
-  .case-results-band dl {
-    grid-template-columns: 1fr;
-  }
-
   .case-pending {
     grid-template-columns: 1fr;
   }
@@ -4250,26 +4200,14 @@ html:not([data-theme="light"]) .site-footer {
     font-size: 0.96rem;
   }
 
-  .feature-system-facts {
-    grid-template-columns: 1fr;
-  }
 
-  .feature-system-facts > div,
-  .feature-system-facts > div + div {
-    padding: 18px 0;
-    border-left: 0;
-    border-bottom: 1px solid var(--line);
-  }
 
-  .feature-system-facts dt span {
-    font-size: 1rem;
-  }
 
   /* Phones show the whole screenshot at its native ratio; the picker and CTA sit in a row below it,
      on the page canvas, so they follow the theme. Stage-scoped selectors beat the touch block below. */
   .project-preview-media {
     padding-bottom: 44px;
-    border-radius: 14px;
+    border-radius: 2px;
   }
 
   .project-preview-frame::after {
@@ -4282,8 +4220,6 @@ html:not([data-theme="light"]) .site-footer {
     border-color: var(--line-strong);
     color: var(--ink);
     background: transparent;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   /* Phones (2026-12-10): the CTA shortens to "View project" so it shares the picker's row. */
@@ -4317,8 +4253,6 @@ html:not([data-theme="light"]) .site-footer {
     border-color: color-mix(in srgb, var(--ink) 45%, transparent);
     color: var(--ink);
     background: transparent;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   .project-preview-stage .project-preview-action:hover,
@@ -4352,11 +4286,6 @@ html:not([data-theme="light"]) .site-footer {
     gap: 40px;
   }
 
-  .footer-links {
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-  }
-
   .footer-status-line {
     font-size: 1.6rem;
   }
@@ -4386,7 +4315,7 @@ html:not([data-theme="light"]) .site-footer {
     border: 1px solid var(--line);
     border-radius: 999px;
     color: var(--ink);
-    transition: border-color 160ms ease, color 160ms ease;
+    transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out);
   }
 
   .footer-top:hover,
@@ -4429,7 +4358,7 @@ html:not([data-theme="light"]) .site-footer {
     animation-iteration-count: 1 !important;
   }
 
-  .button:hover {
+  .button:hover .icon {
     transform: none;
   }
 
@@ -4511,7 +4440,8 @@ html:not([data-theme="light"]) .site-footer {
   white-space: nowrap;
 }
 
-.cert-intro a {
+.cert-intro a,
+.inline-link {
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 0.18em;
@@ -4527,7 +4457,10 @@ html:not([data-theme="light"]) .site-footer {
   list-style: none;
 }
 
+/* The whole row opens the certificate (the arrow button's hit area is stretched over it); the
+   verification code stays its own link, above that layer. */
 .cert-item {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: baseline;
@@ -4535,6 +4468,7 @@ html:not([data-theme="light"]) .site-footer {
   padding: 16px 0;
   border-bottom: 1px solid var(--line);
 }
+
 
 .cert-title {
   margin: 0;
@@ -4553,6 +4487,8 @@ html:not([data-theme="light"]) .site-footer {
 }
 
 .cert-verify {
+  position: relative;
+  z-index: 1;
   margin: 0;
 }
 
@@ -4566,50 +4502,56 @@ html:not([data-theme="light"]) .site-footer {
 }
 
 .cert-code:hover,
-.cert-intro a:hover {
+.cert-intro a:hover,
+.inline-link:hover {
   color: var(--muted);
 }
 
 .cert-view {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
   color: var(--ink);
   background: transparent;
-  text-transform: uppercase;
   font: inherit;
-  font-size: 0.62rem;
-  font-weight: 850;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
   cursor: pointer;
-  transition: border-color 200ms ease, background-color 200ms ease, color 200ms ease;
 }
 
-.cert-view > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.cert-view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
 .cert-view svg {
-  width: 0.9em;
-  height: 0.9em;
+  width: 1rem;
+  height: 1rem;
+  transition: transform 200ms var(--ease-out);
 }
 
-.cert-view:hover {
-  border-color: var(--ink);
-  color: var(--canvas);
-  background: var(--ink);
+/* The underline exists only on hover: a transparent one still picked up the title's text-shadow and
+   showed as marks between the words. */
+.cert-title {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cert-item:has(.cert-view:hover) .cert-title {
+    text-decoration-line: underline;
+  }
+
+  .cert-item:has(.cert-view:hover) .cert-view svg {
+    transform: translate(2px, -2px);
+  }
 }
 
 .cert-view:focus-visible:not(:where([data-focus-source="pointer"] *)) {
   outline: 2px solid var(--focus);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 html[data-dialog-open="true"] {
@@ -4624,15 +4566,14 @@ html[data-dialog-open="true"] {
   padding: 0;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 2px;
   color: var(--ink);
   background: var(--surface-raised);
-  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.5);
   opacity: 0;
   transform: translateY(10px) scale(0.985);
   transition:
-    opacity 240ms ease,
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms var(--ease-out),
+    transform 240ms var(--ease-out),
     overlay 240ms allow-discrete,
     display 240ms allow-discrete;
 }
@@ -4654,9 +4595,7 @@ html[data-dialog-open="true"] {
 }
 
 .cert-dialog::backdrop {
-  background: color-mix(in srgb, var(--canvas) 78%, transparent);
-  backdrop-filter: blur(18px) saturate(0.7);
-  -webkit-backdrop-filter: blur(18px) saturate(0.7);
+  background: color-mix(in srgb, var(--canvas) 88%, transparent);
 }
 
 .cert-dialog-panel {
@@ -4694,7 +4633,508 @@ html[data-dialog-open="true"] {
   max-width: 100%;
   max-height: calc(92svh - 96px);
   margin-inline: auto;
-  border-radius: 10px;
+  border-radius: 2px;
+}
+
+/* ── Media viewers as browser windows (BrowserWindow, user decision 2026-12-14) ──────────
+   Every image or film viewer but the CV: a tab strip with minimize / maximize / close, a toolbar with
+   back / forward / reload and the description as a slug in the address bar, and a loading line. Phones
+   get a phone browser instead: one bar at the bottom, no tab strip or window buttons. */
+.cert-dialog:has(> .bw) {
+  --bw-room: 92svh;
+  --bw-chrome: 87px;
+  --bw-pad: clamp(10px, 1.4vw, 16px);
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.cert-dialog[data-maximized] {
+  --bw-room: 100svh;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100svh;
+  max-height: 100svh;
+  border: 0;
+  border-radius: 0;
+}
+
+.cert-dialog-panel.bw {
+  --bw-strip: light-dark(var(--surface-raised), var(--canvas));
+  --bw-bar: light-dark(var(--canvas), var(--surface-raised));
+  display: flex;
+  flex-direction: column;
+  max-height: calc(var(--bw-room) - 2px);
+  padding: 0;
+  background: var(--bw-strip);
+}
+
+.cert-dialog[data-maximized] .bw {
+  height: 100%;
+  max-height: none;
+}
+
+.bw-chrome {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto auto;
+  grid-template-rows: 40px 46px;
+  grid-template-areas:
+    "tabs tabs tabs tabs min max close"
+    "back fwd reload addr addr addr addr";
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  background: var(--bw-bar);
+}
+
+/* The tab strip's darker band behind row one. */
+.bw-chrome::before {
+  content: "";
+  grid-row: 1;
+  grid-column: 1 / -1;
+  align-self: stretch;
+  background: var(--bw-strip);
+}
+
+.bw-tabs {
+  display: flex;
+  grid-area: tabs;
+  align-self: end;
+  min-width: 0;
+  height: 34px;
+  padding-left: 8px;
+  gap: 2px;
+}
+
+.bw-tab {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex: 0 1 210px;
+  align-items: center;
+  min-width: 34px;
+  gap: 8px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px 10px 0 0;
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 650;
+  text-align: left;
+  white-space: nowrap;
+  cursor: default;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+button.bw-tab {
+  cursor: pointer;
+}
+
+button.bw-tab:hover:not([data-active]) {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.bw-tab[data-active] {
+  flex-shrink: 0;
+  min-width: min(120px, 40%);
+  color: var(--ink);
+  background: var(--bw-bar);
+}
+
+/* A hairline between inactive tabs, as in a desktop browser. */
+.bw-tab:not([data-active]) + .bw-tab:not([data-active])::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: -1px;
+  width: 1px;
+  background: var(--line);
+}
+
+.bw-tab-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.bw-tab-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A squeezed tab shows just its icon. */
+@container (max-width: 58px) {
+  .bw-tab-label {
+    display: none;
+  }
+}
+
+.bw-control,
+.bw-nav {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), opacity 160ms var(--ease-out);
+}
+
+.bw-control {
+  width: 46px;
+  height: 40px;
+}
+
+.bw-control .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.bw-min {
+  grid-area: min;
+}
+
+.bw-max {
+  grid-area: max;
+}
+
+.bw-close {
+  grid-area: close;
+}
+
+.bw-control:hover {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+/* Close inverts (the site is monochrome: no red). */
+.bw-close:hover {
+  color: var(--canvas);
+  background: var(--ink);
+}
+
+.bw-nav {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+}
+
+.bw-nav .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.bw-back {
+  grid-area: back;
+  margin-left: 8px;
+}
+
+.bw-forward {
+  grid-area: fwd;
+}
+
+.bw-reload {
+  grid-area: reload;
+  margin-right: 6px;
+}
+
+.bw-nav:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.bw-nav:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.bw-control:focus-visible:not(:where([data-focus-source="pointer"] *)),
+.bw-nav:focus-visible:not(:where([data-focus-source="pointer"] *)),
+.bw-tab:focus-visible:not(:where([data-focus-source="pointer"] *)) {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.bw-address {
+  display: flex;
+  grid-area: addr;
+  align-items: center;
+  min-width: 0;
+  height: 32px;
+  margin-right: 10px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--bw-strip);
+  font-size: 0.8rem;
+}
+
+/* The address bar is a real field: click to edit, Enter to "go" (BrowserWindow). */
+input.bw-address {
+  width: auto;
+  border: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  outline: none;
+  cursor: text;
+  transition: box-shadow 160ms var(--ease-out);
+}
+
+input.bw-address:hover {
+  background: color-mix(in srgb, var(--bw-strip) 80%, var(--ink) 8%);
+}
+
+input.bw-address:focus {
+  background: var(--bw-strip);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+input.bw-address::selection {
+  color: var(--canvas);
+  background: var(--ink);
+}
+
+/* "This site can't be reached": a browser's own error page, over the page (which keeps its size). */
+.bw-page {
+  position: relative;
+}
+
+.bw-page[data-unreachable] > :not(.bw-error) {
+  visibility: hidden;
+}
+
+.bw-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: safe center;
+  padding: 24px clamp(24px, 16%, 220px);
+  color: var(--muted);
+  background: var(--bw-bar);
+  overflow: auto;
+}
+
+.bw-error-icon {
+  width: 36px;
+  height: 44px;
+  margin-bottom: clamp(20px, 4vh, 40px);
+  shape-rendering: crispEdges;
+}
+
+.bw-error-title {
+  margin: 0 0 14px;
+  color: color-mix(in srgb, var(--ink) 82%, var(--muted));
+  font-family: inherit;
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-transform: none;
+}
+
+.bw-error-text {
+  margin: 0 0 14px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bw-error-code {
+  margin: 0 0 clamp(28px, 6vh, 56px);
+  font-size: 0.74rem;
+  letter-spacing: 0.01em;
+}
+
+.bw-error-reload {
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--canvas);
+  background: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 160ms var(--ease-out);
+}
+
+.bw-error-reload:hover {
+  opacity: 0.85;
+}
+
+.bw-error-reload:focus-visible:not(:where([data-focus-source="pointer"] *)) {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Phones only: the tab count, as in a phone browser's tab button. */
+.bw-count {
+  display: none;
+  grid-area: count;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin: 0 7px;
+  padding: 0 4px;
+  border: 1.5px solid currentColor;
+  border-radius: 5px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The loading line along the toolbar's bottom: it creeps while media loads, then completes and fades. */
+.bw-load {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  align-self: end;
+  height: 2px;
+  margin-bottom: -1px;
+  background: var(--ink);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+
+.bw-load[data-state="idle"] {
+  opacity: 1;
+  transform: scaleX(0);
+  transition: none;
+}
+
+.bw-load[data-state="loading"] {
+  opacity: 1;
+  transform: scaleX(0.82);
+  transition: transform 2.4s cubic-bezier(0.1, 0.7, 0.2, 1);
+}
+
+.bw-load[data-state="done"] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition:
+    transform 240ms var(--ease-out),
+    opacity 320ms var(--ease-out) 220ms;
+}
+
+.bw-page {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: var(--bw-pad);
+}
+
+.cert-dialog .bw-page > :is(img, video) {
+  width: auto;
+  max-width: 100%;
+  max-height: calc(var(--bw-room) - var(--bw-chrome) - 2 * var(--bw-pad) - 2px);
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.cert-dialog[data-maximized] .bw-page > :is(img, video) {
+  height: 100%;
+}
+
+.cert-dialog .bw-page > video {
+  width: 100%;
+}
+
+@media (max-width: 680px) {
+  .cert-dialog:has(> .bw) {
+    --bw-chrome: 53px;
+    --bw-pad: 8px;
+    border-radius: 14px;
+  }
+
+  .bw-chrome {
+    order: 2;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-rows: 52px;
+    grid-template-areas: "back fwd addr reload count close";
+    padding: 0 4px;
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+  }
+
+  .bw-chrome::before,
+  .bw-tabs,
+  .bw-min,
+  .bw-max {
+    display: none;
+  }
+
+  .bw-back {
+    margin-left: 0;
+  }
+
+  /* 16px: iOS zooms the page into any smaller field it focuses. */
+  input.bw-address {
+    margin: 0 4px;
+    padding: 0 12px;
+    font-size: 16px;
+  }
+
+  .bw-error {
+    padding: 16px 22px;
+  }
+
+  .bw-error-icon {
+    width: 26px;
+    height: 32px;
+    margin-bottom: 14px;
+  }
+
+  .bw-error-title {
+    margin-bottom: 8px;
+    font-size: 1.15rem;
+  }
+
+  .bw-error-text {
+    margin-bottom: 8px;
+    font-size: 0.86rem;
+  }
+
+  .bw-error-code {
+    margin-bottom: 20px;
+    font-size: 0.68rem;
+  }
+
+  .bw-reload {
+    margin-right: 0;
+  }
+
+  .bw-count {
+    display: grid;
+  }
+
+  /* Close becomes a round toolbar button. */
+  .bw-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+  }
+
+  .bw-load {
+    grid-row: 1;
+    align-self: start;
+    margin: -1px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bw-load {
+    display: none;
+  }
 }
 
 /* ── CV viewer: liquid pour-out dialog ───────────────────────── */
@@ -4721,7 +5161,7 @@ html[data-dialog-open="true"] {
 }
 
 .cv-trigger-label .icon {
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 260ms var(--ease-out);
 }
 
 .cv-trigger-line {
@@ -4781,7 +5221,7 @@ html[data-dialog-open="true"] {
   width: 0.6em;
   height: 0.6em;
   filter: var(--grain-medium);
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 260ms var(--ease-out);
 }
 
 .cv-trigger-arrow .icon {
@@ -4828,7 +5268,7 @@ html[data-dialog-open="true"] {
 }
 
 .cv-viewer-trigger[data-surge="play"] .cv-trigger-line {
-  animation: cv-swell 1000ms cubic-bezier(0.22, 1, 0.36, 1) 560ms both;
+  animation: cv-swell 1000ms var(--ease-out) 560ms both;
 }
 
 @keyframes cv-drop {
@@ -4911,9 +5351,7 @@ html[data-dialog-open="true"] {
 .cv-viewer-dim {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--canvas) 72%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: color-mix(in srgb, var(--canvas) 80%, transparent);
   opacity: 0;
 }
 
@@ -5060,14 +5498,14 @@ html[data-theme="light"] .cv-viewer-drips {
 
 }
 
-/* Phones: the code and View button share one line under the title. */
+/* Phones: the code and the arrow share one line under the title. */
 @media (max-width: 680px) {
   .cert-item {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px 12px;
   }
 
-  /* The title takes the full row; only the second line splits into code | View. */
+  /* The title takes the full row; only the second line splits into code | arrow. */
   .cert-body {
     grid-column: 1 / -1;
   }
@@ -5083,8 +5521,12 @@ html[data-theme="light"] .cv-viewer-drips {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cert-view {
+  .cert-view svg {
     transition: none;
+  }
+
+  .cert-item:has(.cert-view:hover) .cert-view svg {
+    transform: none;
   }
 }
 
@@ -5116,7 +5558,7 @@ html[data-theme="light"] .cv-viewer-drips {
   border-bottom: 1px solid transparent;
   padding-block: 4px;
   filter: none;
-  transition: color 160ms ease, border-color 160ms ease;
+  transition: color 160ms var(--ease-out), border-color 160ms var(--ease-out);
 }
 
 .hero-social a:hover,
@@ -5243,7 +5685,7 @@ section.contact-form-section h2 {
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 2px;
   background: #858585;
   cursor: pointer;
   touch-action: pan-y;
@@ -5402,15 +5844,6 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   text-shadow: none !important;
 }
 
-/* Touch devices: no backdrop blur behind the CV viewer (it was costly to composite every frame on iOS). */
-@media (hover: none) and (pointer: coarse) {
-  .cv-viewer-dim {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background: color-mix(in srgb, var(--canvas) 80%, transparent);
-  }
-}
-
 /* ── Icons (replace Unicode arrows, which iOS can render as emoji) ── */
 
 .icon {
@@ -5422,29 +5855,12 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
 }
 
 /* ── Touch devices (iPhone and Android): keep taps and motion fast ──
-   No body ink-bleed shadow, and pills over moving slides drop backdrop blur. (The text grain is now
-   static on every device; see --grain-mask at the top.) */
+   No body ink-bleed shadow. (The text grain is now static on every device; see --grain-mask at the top.) */
 @media (hover: none) and (pointer: coarse) {
   body {
     text-shadow: none;
   }
 
-  /* No Esc key on phones and tablets. */
-  .menu-hint {
-    display: none;
-  }
-
-  .project-preview-controls,
-  .project-preview-action,
-  .scroll-cue {
-    background: rgba(5, 9, 16, 0.86);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  .scroll-cue {
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-  }
 }
 
 
@@ -5464,7 +5880,7 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 600ms ease;
+  transition: opacity 600ms var(--ease-out);
 }
 
 .liquid-title[data-ready="true"] {
@@ -5480,7 +5896,7 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 400ms ease;
+  transition: opacity 400ms var(--ease-out);
 }
 
 .liquid-lens canvas {
@@ -5564,7 +5980,7 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   color: inherit;
   text-decoration: none;
   border-bottom: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
-  transition: border-color 160ms ease;
+  transition: border-color 160ms var(--ease-out);
 }
 
 .page-intro-facts a:hover,
@@ -5689,7 +6105,7 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   letter-spacing: 0.04em;
   line-height: 1;
   opacity: 0;
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+  transition: transform 320ms var(--ease-out), opacity 200ms var(--ease-out);
 }
 
 /* Shows once the hero has revealed (the layer is ready); follows a mouse without lag. */
@@ -5700,7 +6116,7 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
 
 .gravity-layer[data-follow] .gravity-tip,
 .gravity-layer:is([data-phase="charging"], [data-phase="full"]) .gravity-tip {
-  transition: opacity 200ms ease;
+  transition: opacity 200ms var(--ease-out);
 }
 
 .gravity-layer[data-phase="full"] .gravity-tip {
@@ -5729,7 +6145,7 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   pointer-events: none;
   mix-blend-mode: difference;
   opacity: 0;
-  transition: opacity 600ms ease;
+  transition: opacity 600ms var(--ease-out);
 }
 
 .hero-rain canvas {
@@ -5837,7 +6253,7 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
 /* One word per row lights as the first sweep passes it (ShimmerWall picks them and sets each delay)
    and stays lit: together they read "Got something worth building?", stepping down the rows. */
 .shimmer-text > .shimmer-rows .shimmer-word[data-lit] {
-  animation: shimmer-worth 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--worth-delay, 2000ms) forwards paused;
+  animation: shimmer-worth 600ms var(--ease-out) var(--worth-delay, 2000ms) forwards paused;
 }
 
 .shimmer-wall[data-active] :is(.shimmer-window, .shimmer-lit, .shimmer-word[data-lit]) {
@@ -5894,7 +6310,7 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   width: 0.9em;
   height: 0.9em;
   vertical-align: -0.08em;
-  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 500ms var(--ease-out);
 }
 
 /* Only "Let's talk" is the link (user decision, 2026-12-13); its arrow nudges in both copies. */
@@ -5958,12 +6374,52 @@ html[data-cv-viewer="open"] body :not(dialog):not(dialog *) {
   }
 
   .feature-frame {
-    /* Fixed rows: with no set height, flexible rows would all grow to the gap row's size and push the
-       project down. */
-    grid-template-rows: 0 auto var(--feature-gap) auto;
+    /* Fixed rows: with no set height, flexible rows would grow and push the project down. */
+    grid-template-rows: 0 auto;
   }
 
   .home-closing {
     border-top: 0;
   }
+}
+
+/* ── Labels in sentence case (2026-12-14) ──
+   Small labels, field names and pill captions read in sentence case, so the all-caps Archivo headings
+   carry the volume alone. Display headings, buttons and the header stay uppercase. Lowercase sets
+   smaller than caps at the same size, so the sizes step up a little. One block, so it reverts cleanly. */
+.micro-label,
+.hero-kicker,
+.scroll-cue,
+.feature-client,
+.project-card-facts dt,
+.credential-facts dt,
+.case-part h3,
+.case-carousel-meta,
+.case-poster-figure figcaption strong,
+.form-field label,
+.tech-stack dt,
+.page-intro-facts dt,
+.cv-pending {
+  text-transform: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.micro-label {
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+.project-preview-label,
+.project-preview-action,
+.case-film-pill,
+.case-film-chapter-label,
+.case-shot-hint,
+.copy-email-tag,
+.gravity-tip {
+  text-transform: none;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0;
 }

@@ -6,7 +6,6 @@ import { WordCascade } from "@/components/WordCascade";
 import { getProject, projects } from "@/content/projects";
 import { ArrowRightIcon, ArrowUpRightIcon } from "@/components/Icon";
 import { ImageViewer } from "@/components/ImageViewer";
-import { ScrollCue } from "@/components/ScrollCue";
 import { GalleryViewer } from "@/components/GalleryViewer";
 import { CaseStory } from "@/components/CaseStory";
 import { ProjectFilm } from "@/components/ProjectFilm";
@@ -49,7 +48,6 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
             <p>{project.role}</p>
           </div>
         </div>
-        {approvedScreenshots.length ? <ScrollCue href="#screens" /> : null}
       </header>
 
       {/* The product first: screens come straight after the intro, with the exhibit posters underneath. */}
@@ -61,7 +59,15 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           </div>
           {approvedScreenshots.length ? (
             <GalleryViewer
-              shots={approvedScreenshots.map(({ src, width, height, alt, caption, step }) => ({ src, width, height, alt, caption, step }))}
+              shots={approvedScreenshots.map(({ src, width, height, alt, caption, step, previewLabel }) => ({
+                src,
+                width,
+                height,
+                alt,
+                caption,
+                step,
+                label: previewLabel,
+              }))}
             />
           ) : null}
           {project.posters?.length ? (
@@ -75,6 +81,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                       title={poster.title}
                       image={poster}
                       triggerLabel={`View full poster: ${poster.title}`}
+                      address={poster.caption}
                       triggerClassName="case-poster-frame"
                       thumbSizes="(max-width: 680px) 44vw, 240px"
                       hint={<span className="case-shot-hint" aria-hidden="true">Expand <ArrowUpRightIcon /></span>}
@@ -110,7 +117,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </section>
       ) : null}
 
-      <section className="case-section section-rule" aria-labelledby="contribution-title">
+      <section className="case-section case-section--compact section-rule" aria-labelledby="contribution-title">
         <div className="case-section-head">
           <WordCascade id="contribution-title" lines={["What I built"]} />
         </div>
@@ -124,7 +131,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </ul>
       </section>
 
-      <section className="case-section section-rule" aria-labelledby="technology-title">
+      <section className="case-section case-section--compact section-rule" aria-labelledby="technology-title">
         <div className="case-section-head">
           <WordCascade id="technology-title" lines={["Tech stack"]} />
         </div>
@@ -145,6 +152,8 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         </section>
       ) : null}
 
+      {/* The one closing strip kept (user decision 2026-12-14): it follows the full build story, where a
+          reader is most likely to want to talk. About and Credentials end at the footer. */}
       <section className="inline-cta inline-cta--beside">
         <p>Want to talk through how it was built?</p>
         <Link className="text-link" href="/contact">Get in <span className="nowrap">touch <ArrowRightIcon /></span></Link>

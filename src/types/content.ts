@@ -127,17 +127,10 @@ export interface ProjectMetric {
   label: string;
 }
 
-export interface ProjectSystemFact {
-  value: string;
-  label: string;
-  detail: string;
-}
-
 export interface Project {
   slug: string;
   title: string;
   client: string;
-  eyebrow: string;
   summary: string;
   status: "pending-public-content" | "published";
   featured: boolean;
@@ -155,7 +148,6 @@ export interface Project {
   film?: ProjectFilm;
   /** Exhibit posters, shown side by side in the case study. */
   posters?: ProjectPoster[];
-  systemFacts: ProjectSystemFact[];
   /** Verified results, worded as on the CV. */
   metrics?: ProjectMetric[];
 }

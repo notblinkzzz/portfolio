@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useId, useRef, type ReactNode } from "react";
-import { CloseIcon } from "@/components/Icon";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { BrowserWindow } from "@/components/BrowserWindow";
 
 interface ImageViewerProps {
   /** Names the dialog. */
@@ -21,15 +21,31 @@ interface ImageViewerProps {
   chrome?: boolean;
   /** Wider dialog for landscape screenshots. */
   wide?: boolean;
+  /** The description in the viewer's address bar (as a slug). Defaults to the image's alt text. */
+  address?: string;
 }
 
 /**
- * Thumbnail button plus a native modal <dialog> showing the full image on the page.
- * showModal() provides focus containment, Escape-to-close and focus return.
+ * Thumbnail button plus a native modal <dialog> showing the full image on the page, framed as a browser
+ * window (BrowserWindow). showModal() provides focus containment, Escape-to-close and focus return.
  */
-export function ImageViewer({ title, image, triggerLabel, triggerClassName, thumbSizes, trigger, hint, chrome, wide }: ImageViewerProps) {
+export function ImageViewer({
+  title,
+  image,
+  triggerLabel,
+  triggerClassName,
+  thumbSizes,
+  trigger,
+  hint,
+  chrome,
+  wide,
+  address,
+}: ImageViewerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
+  /** Reload remounts the image, so it loads (and fades) in again. */
+  const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -61,7 +77,7 @@ export function ImageViewer({ title, image, triggerLabel, triggerClassName, thum
 
   return (
     <>
-      <button type="button" className={triggerClassName} onClick={open} aria-haspopup="dialog" aria-label={triggerLabel}>
+      <button ref={triggerRef} type="button" className={triggerClassName} onClick={open} aria-haspopup="dialog" aria-label={triggerLabel}>
         {trigger ?? (
           <>
             {chrome ? (
@@ -83,14 +99,20 @@ export function ImageViewer({ title, image, triggerLabel, triggerClassName, thum
         aria-labelledby={titleId}
         onClick={handleDialogClick}
       >
-        <div className="cert-dialog-panel">
-          <div className="cert-dialog-bar">
-            <p id={titleId} className="cert-dialog-title">{title}</p>
-            <button type="button" className="cert-dialog-close text-button" onClick={close} autoFocus>
-              Close <CloseIcon />
-            </button>
-          </div>
+        <BrowserWindow
+          tabs={[title]}
+          tabIcon="image"
+          titleId={titleId}
+          address={address ?? image.alt}
+          reload={{ label: "Reload image", onClick: () => setReloads((value) => value + 1) }}
+          onRefresh={() => setReloads((value) => value + 1)}
+          onClose={close}
+          getOrigin={() => triggerRef.current}
+          loadKey={String(reloads)}
+          closeAutoFocus
+        >
           <Image
+            key={reloads}
             className="cert-dialog-image"
             src={image.src}
             alt={image.alt}
@@ -98,7 +120,7 @@ export function ImageViewer({ title, image, triggerLabel, triggerClassName, thum
             height={image.height}
             sizes={wide ? "(max-width: 1600px) 94vw, 1500px" : "(max-width: 1200px) 92vw, 1100px"}
           />
-        </div>
+        </BrowserWindow>
       </dialog>
     </>
   );

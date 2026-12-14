@@ -21,7 +21,6 @@ export default function CredentialsPage() {
     <>
       <PageIntro
         fill
-        cueHref="#education"
         title="Always learning. Always building."
         description="Where I'm studying, and the certifications I've earned along the way."
       >
@@ -71,7 +70,7 @@ export default function CredentialsPage() {
                   <span className="cert-verify-label visually-hidden">Verification code </span>
                   <a href={cert.verificationUrl} target="_blank" rel="noopener noreferrer" className="cert-code">
                     {cert.verificationCode}
-                    <span className="visually-hidden"> — verify at Certiport (opens in a new tab)</span>
+                    <span className="visually-hidden">, verify at Certiport (opens in a new tab)</span>
                   </a>
                 </p>
                 <CertificationViewer title={cert.title} image={cert.image} />
@@ -85,9 +84,10 @@ export default function CredentialsPage() {
           <p>Certifications will be listed here once published.</p>
         </section>
       )}
+      {/* Links the certificates to the work they back up (restored 2026-12-14, Credentials only). */}
       <section className="inline-cta">
         <p>Want to see how I apply this?</p>
-        <Link className="text-link" href={`/projects/${featuredProject.slug}`}>View my capstone project <ArrowRightIcon /></Link>
+        <Link className="text-link" href={`/projects/${featuredProject.slug}`}>View my capstone <span className="nowrap">project <ArrowRightIcon /></span></Link>
       </section>
     </>
   );

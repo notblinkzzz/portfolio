@@ -14,13 +14,10 @@ export function SiteHeader() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuOverlayRef = useRef<HTMLDivElement>(null);
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
-  const currentIndex = Math.max(
-    primaryNavigation.findIndex(({ href }) =>
-      href === "/" ? pathname === "/" : pathname.startsWith(href),
-    ),
-    0,
+  // Undefined on pages outside the menu (the 404), which then show no page name.
+  const current = primaryNavigation.find(({ href }) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href),
   );
-  const current = primaryNavigation[currentIndex];
 
   function handleHomeClick(event: React.MouseEvent<HTMLAnchorElement>) {
     setMenuOpen(false);
@@ -93,9 +90,10 @@ export function SiteHeader() {
   return (
     <>
       <header className="site-header" data-menu-open={menuOpen}>
-        <div className="header-marker" aria-label={`Page ${current.number} of 05, ${current.label}`}>
-          <span>/{current.number}</span>
-          <span>{current.label}</span>
+        {/* The page name; left empty on Home, where it would only repeat the Home link beside it, and on
+            pages outside the menu. The empty box keeps the header's two-column layout. */}
+        <div className="header-marker">
+          {current && current.href !== "/" ? <span>{current.label}</span> : null}
         </div>
         <div className="header-actions">
           {/* Theme first, as its own round button, so it never sits between the two links. */}
@@ -140,7 +138,6 @@ export function SiteHeader() {
                     aria-current={active ? "page" : undefined}
                     onClick={() => setMenuOpen(false)}
                   >
-                    <span>/{item.number}</span>
                     <strong>{item.label}</strong>
                     <span className="menu-arrow" aria-hidden="true"><ArrowUpRightIcon /></span>
                   </Link>
@@ -158,7 +155,6 @@ export function SiteHeader() {
             <p className="micro-label">Currently</p>
             <p>{siteProfile.availability}</p>
           </div>
-          <p className="menu-hint">Press Esc to close</p>
         </aside>
       </div>
     </>

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { ProjectFilm as Film } from "@/types/content";
-import { ArrowRightIcon, CloseIcon, ExpandIcon, PauseIcon, PlayIcon } from "@/components/Icon";
+import { BrowserWindow } from "@/components/BrowserWindow";
+import { ArrowRightIcon, ExpandIcon, PauseIcon, PlayIcon } from "@/components/Icon";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 /** The smaller encode is served here; keep in step with the layout's own breakpoint. */
@@ -22,7 +23,9 @@ type Choice = "play" | "pause" | null;
  * - Autoplays muted and loops while at least 60% visible; pauses off screen and in hidden tabs.
  * - A visible Pause/Play button (WCAG 2.2.2); an explicit pause sticks until the visitor plays again.
  * - Reduced motion: never autoplays; the poster shows until the visitor presses Play.
- * - "hero": chapter rail that seeks the film and tracks playback, plus a full-size dialog with controls.
+ * - "hero": chapter rail that seeks the film and tracks playback, plus a full-size dialog with controls,
+ *   framed as a browser window (BrowserWindow): one tab per chapter (they track playback and seek),
+ *   back/forward step between chapters, reload restarts the film.
  * - "preview" (Home): clicking the film pauses/plays it with a brief centred icon (no corner pill);
  *   only the "View capstone project" pill links to the case study.
  */
@@ -35,7 +38,7 @@ export function ProjectFilm(props: ProjectFilmProps) {
   const dialogVideoRef = useRef<HTMLVideoElement>(null);
   const chapterRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const descriptionId = useId();
-  const dialogTitleId = useId();
+
   const [reduced, setReduced] = useState(false);
   const [inView, setInView] = useState(false);
   const [pageVisible, setPageVisible] = useState(true);
@@ -43,6 +46,8 @@ export function ProjectFilm(props: ProjectFilmProps) {
   const [choice, setChoice] = useState<Choice>(null);
   const [playing, setPlaying] = useState(false);
   const [active, setActive] = useState(0);
+  /** The chapter playing in the full-size dialog (its tabs). */
+  const [dialogChapter, setDialogChapter] = useState(0);
   /** Autoplay was refused by the browser: the visitor has to press Play. */
   const [blocked, setBlocked] = useState(false);
   /** Home preview: the centred icon that flashes after a click (keyed so each click restarts it). */
@@ -201,6 +206,33 @@ export function ProjectFilm(props: ProjectFilmProps) {
     dialogRef.current?.close();
   }
 
+  const chapterAt = useCallback(
+    (time: number) => chapters.reduce((found, chapter, index) => (time >= chapter.start ? index : found), 0),
+    [chapters],
+  );
+
+  // The dialog's tabs follow its film.
+  useEffect(() => {
+    const big = dialogVideoRef.current;
+    if (!big) return;
+    const update = () => setDialogChapter(chapterAt(big.currentTime));
+    big.addEventListener("timeupdate", update);
+    big.addEventListener("seeked", update);
+    return () => {
+      big.removeEventListener("timeupdate", update);
+      big.removeEventListener("seeked", update);
+    };
+  }, [chapterAt]);
+
+  function seekDialog(index: number) {
+    const big = dialogVideoRef.current;
+    const chapter = chapters[index];
+    if (!big || !chapter) return;
+    big.currentTime = chapter.start;
+    setDialogChapter(index);
+    big.play().catch(() => undefined);
+  }
+
   const state = playing ? "playing" : "paused";
   const toggleLabel = playing ? "Pause film" : "Play film";
   const ToggleIcon = playing ? PauseIcon : PlayIcon;
@@ -304,7 +336,7 @@ export function ProjectFilm(props: ProjectFilmProps) {
               onKeyDown={(event) => handleChapterKeyDown(event, index)}
             >
               <span className="case-film-bar" aria-hidden="true"><span /></span>
-              <span className="case-film-chapter-number">{String(index + 1).padStart(2, "0")}</span>{" "}
+              <span className="case-film-chapter-number">{index + 1}</span>{" "}
               <span className="case-film-chapter-label">{chapter.label}</span>
             </button>
           </li>
@@ -317,18 +349,30 @@ export function ProjectFilm(props: ProjectFilmProps) {
         ref={dialogRef}
         className="cert-dialog case-film-dialog"
         data-wide="true"
-        aria-labelledby={dialogTitleId}
+        aria-label={film.label}
         onClick={(event) => {
           if (event.target === event.currentTarget) closeDialog();
         }}
       >
-        <div className="cert-dialog-panel">
-          <div className="cert-dialog-bar">
-            <p id={dialogTitleId} className="cert-dialog-title">{film.label}</p>
-            <button type="button" className="cert-dialog-close text-button" onClick={closeDialog} autoFocus>
-              Close <CloseIcon />
-            </button>
-          </div>
+        <BrowserWindow
+          tabs={chapters.map((chapter) => chapter.label)}
+          activeTab={dialogChapter}
+          onSelectTab={seekDialog}
+          tabsLabel="Film chapters"
+          tabLabel={(index) => `Chapter ${index + 1}: ${chapters[index].label}`}
+          tabIcon="film"
+          address={film.description}
+          back={{ label: "Previous chapter", onClick: dialogChapter > 0 ? () => seekDialog(dialogChapter - 1) : undefined }}
+          forward={{
+            label: "Next chapter",
+            onClick: dialogChapter < chapters.length - 1 ? () => seekDialog(dialogChapter + 1) : undefined,
+          }}
+          reload={{ label: "Restart film", onClick: () => seekDialog(0) }}
+          onClose={closeDialog}
+          getOrigin={() => rootRef.current}
+          loadKey="film"
+          closeAutoFocus
+        >
           <video
             ref={dialogVideoRef}
             className="case-film-dialog-video"
@@ -344,7 +388,7 @@ export function ProjectFilm(props: ProjectFilmProps) {
           >
             <source src={film.src} type="video/mp4" />
           </video>
-        </div>
+        </BrowserWindow>
       </dialog>
     </div>
   );

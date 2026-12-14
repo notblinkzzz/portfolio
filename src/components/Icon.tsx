@@ -159,3 +159,52 @@ export function ExpandIcon(props: IconProps) {
     </BaseIcon>
   );
 }
+
+/** Browser-window controls (the media viewers' window frame, BrowserWindow). Thinner strokes, like a
+ * desktop window's title-bar glyphs. */
+export function MinimizeIcon(props: IconProps) {
+  return (
+    <BaseIcon strokeWidth={1.75} {...props}>
+      <path d="M5 12h14" />
+    </BaseIcon>
+  );
+}
+
+export function MaximizeIcon(props: IconProps) {
+  return (
+    <BaseIcon strokeWidth={1.75} {...props}>
+      <rect x="5" y="5" width="14" height="14" rx="1" />
+    </BaseIcon>
+  );
+}
+
+/** Two overlapping squares: restore a maximized window. */
+export function RestoreIcon(props: IconProps) {
+  return (
+    <BaseIcon strokeWidth={1.75} {...props}>
+      <rect x="4" y="8" width="12" height="12" rx="1" />
+      <path d="M8 8V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-3" />
+    </BaseIcon>
+  );
+}
+
+/** A clockwise arrow: reload. */
+export function ReloadIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M20.5 12a8.5 8.5 0 1 1-2.5-6" />
+      <path d="M20.5 3.5V8H16" />
+    </BaseIcon>
+  );
+}
+
+/** A small picture frame: the tab icon for an image. */
+export function ImageIcon(props: IconProps) {
+  return (
+    <BaseIcon strokeWidth={1.75} {...props}>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+      <circle cx="9" cy="10" r="1.6" />
+      <path d="m20.5 16-5-5-9 8.5" />
+    </BaseIcon>
+  );
+}

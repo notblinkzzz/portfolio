@@ -122,7 +122,7 @@ export const siteProfile: SiteProfile = {
   introduction:
     "A fourth-year BS Information Technology student at FEU Institute of Technology, specializing in Web and Mobile Application.",
   pitch:
-    "I like turning ideas into real, working products people can actually use. Fourth-year IT student at FEU Tech, open to internships.",
+    "I build web apps end to end, from the React interface to the Laravel API behind it. Fourth-year IT student at FEU Tech, open to internships.",
   availability: "Open to internships and opportunities.",
   email: "johannejamieson.ventura@gmail.com",
   portrait: {
@@ -174,9 +174,9 @@ export const siteProfile: SiteProfile = {
 };
 
 export const primaryNavigation = [
-  { href: "/", label: "Home", number: "01" },
-  { href: "/about", label: "About", number: "02" },
-  { href: "/projects", label: "Projects", number: "03" },
-  { href: "/credentials", label: "Credentials", number: "04" },
-  { href: "/contact", label: "Contact", number: "05" },
+  { href: "/", label: "Home" },
+  { href: "/about", label: "About" },
+  { href: "/projects", label: "Projects" },
+  { href: "/credentials", label: "Credentials" },
+  { href: "/contact", label: "Contact" },
 ] as const;

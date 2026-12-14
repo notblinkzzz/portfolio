@@ -8,7 +8,7 @@ import { projects } from "@/content/projects";
 
 export const metadata: Metadata = {
   title: "Projects",
-  description: "Selected product and engineering work by Johanne Ventura.",
+  description: "Tourly Yours, the capstone where Johanne Ventura built the React web app and Laravel API.",
 };
 
 export default function ProjectsPage() {
@@ -17,14 +17,13 @@ export default function ProjectsPage() {
   return (
     <>
       <ProjectsHero
-        cueHref="#capstone"
-        title="Work, decisions, and systems."
-        description="What I've built, the decisions behind it, and how the pieces fit together."
+        title="What I've built."
+        description="The projects I've built, the decisions behind them, and how the pieces fit together."
         textureSrc="/assets/images/background-project.jpg"
       />
       <article id="capstone" className="project-card section-rule" aria-labelledby="project-card-title">
         <div className="project-card-copy">
-          <p className="micro-label">01 / Capstone</p>
+          <p className="micro-label">Capstone project</p>
           <WordCascade id="project-card-title" className="project-card-title" lines={[project.title]} />
           <p className="project-lede">{project.summary}</p>
           <dl className="project-card-facts">

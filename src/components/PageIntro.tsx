@@ -17,9 +17,9 @@ interface PageIntroProps {
   description?: ReactNode;
   /** Short scannable facts shown in the left column. */
   facts?: PageIntroFact[];
-  /** Fill the first screen and show the "Scroll to explore" cue. */
+  /** Fill the first screen. */
   fill?: boolean;
-  /** Where the scroll cue jumps to. */
+  /** Show a "Scroll to explore" cue that jumps here (no page uses it at the moment; Home has its own). */
   cueHref?: string;
   /** A decorative layer over the intro (e.g. the Credentials rain). */
   children?: ReactNode;
@@ -53,7 +53,7 @@ export function PageIntro({ title, description, facts, fill = false, cueHref, ch
           ))}
         </dl>
       ) : null}
-      {fill ? <ScrollCue href={cueHref} /> : null}
+      {cueHref ? <ScrollCue href={cueHref} /> : null}
       {children}
     </header>
   );
