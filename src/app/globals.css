@@ -557,20 +557,13 @@ html:is([data-intro="draining"], [data-intro="clearing"]) .intro-water:not([data
   transition: opacity 160ms var(--ease-out);
 }
 
-/* "— Menu": the dash is drawn, so the button is still named "Menu" (or "Close"). */
+/* Menu reads plain "MENU" (the dash was dropped, user decision, 2026-12-15). */
 .menu-toggle {
   min-height: 40px;
   min-width: 44px;
   justify-content: center;
   gap: 8px;
   padding-inline: 6px;
-}
-
-.menu-toggle::before {
-  content: "";
-  width: 13px;
-  height: 1.5px;
-  background: currentColor;
 }
 
 .theme-toggle {
