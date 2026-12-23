@@ -4,13 +4,6 @@ const CERT_DIR = "/assets/images/certifications";
 const CERTIPORT_VERIFY_URL = "https://verify.certiport.com";
 const CERT_IMAGE = { width: 1651, height: 1275 } as const;
 
-const issuerLogos = {
-  cisco: { src: `${CERT_DIR}/logos/cisco.png`, width: 100, height: 53, alt: "Cisco" },
-  its: { src: `${CERT_DIR}/logos/its.png`, width: 130, height: 67, alt: "Information Technology Specialist" },
-  microsoft: { src: `${CERT_DIR}/logos/microsoft.png`, width: 125, height: 27, alt: "Microsoft" },
-  pmi: { src: `${CERT_DIR}/logos/pmi.png`, width: 101, height: 31, alt: "Project Management Institute" },
-} as const;
-
 function certificateImage(file: string, title: string, date: string) {
   return {
     src: `${CERT_DIR}/${file}`,
@@ -27,7 +20,6 @@ const certifications: Certification[] = [
     issuer: "Cisco",
     issued: "2026-11-27",
     issuedLabel: "Nov 2026",
-    issuerLogo: issuerLogos.cisco,
     image: certificateImage("ccst-cybersecurity.jpg", "Cisco Certified Support Technician Cybersecurity", "November 27, 2026"),
     verificationCode: "wEeCJ-48cp",
     verificationUrl: CERTIPORT_VERIFY_URL,
@@ -38,7 +30,6 @@ const certifications: Certification[] = [
     issuer: "Microsoft",
     issued: "2026-11-27",
     issuedLabel: "Nov 2026",
-    issuerLogo: issuerLogos.microsoft,
     image: certificateImage("ms-ai-900.jpg", "Microsoft Certified: Azure AI Fundamentals", "November 27, 2026"),
     verificationCode: "wvqzk-H9uQ",
     verificationUrl: CERTIPORT_VERIFY_URL,
@@ -49,7 +40,6 @@ const certifications: Certification[] = [
     issuer: "Microsoft",
     issued: "2026-11-27",
     issuedLabel: "Nov 2026",
-    issuerLogo: issuerLogos.microsoft,
     image: certificateImage("ms-az-900.jpg", "Microsoft Certified: Azure Fundamentals", "November 27, 2026"),
     verificationCode: "wvqKV-Fa44",
     verificationUrl: CERTIPORT_VERIFY_URL,
@@ -60,7 +50,6 @@ const certifications: Certification[] = [
     issuer: "Microsoft",
     issued: "2026-11-27",
     issuedLabel: "Nov 2026",
-    issuerLogo: issuerLogos.microsoft,
     image: certificateImage("ms-sc-900.jpg", "Microsoft Certified: Security, Compliance, and Identity Fundamentals", "November 27, 2026"),
     verificationCode: "wBsEa-2FmN",
     verificationUrl: CERTIPORT_VERIFY_URL,
@@ -71,7 +60,6 @@ const certifications: Certification[] = [
     issuer: "Certiport, a Pearson VUE business",
     issued: "2026-11-27",
     issuedLabel: "Nov 2026",
-    issuerLogo: issuerLogos.its,
     image: certificateImage("its-artificial-intelligence.jpg", "IT Specialist – Artificial Intelligence", "November 27, 2026"),
     verificationCode: "n7B8-uTEm",
     verificationUrl: CERTIPORT_VERIFY_URL,
@@ -82,7 +70,6 @@ const certifications: Certification[] = [
     issuer: "Project Management Institute",
     issued: "2026-03-17",
     issuedLabel: "Mar 2026",
-    issuerLogo: issuerLogos.pmi,
     image: certificateImage("pmi-project-management-ready.jpg", "PMI Project Management Ready", "March 17, 2026"),
     verificationCode: "waQpa-Fahz",
     verificationUrl: CERTIPORT_VERIFY_URL,
@@ -93,7 +80,6 @@ const certifications: Certification[] = [
     issuer: "Cisco",
     issued: "2025-02-13",
     issuedLabel: "Feb 2025",
-    issuerLogo: issuerLogos.cisco,
     image: certificateImage("ccst-networking.jpg", "Cisco Certified Support Technician Networking", "February 13, 2025"),
     verificationCode: "wLyCu-H9QR",
     verificationUrl: CERTIPORT_VERIFY_URL,
@@ -104,7 +90,6 @@ const certifications: Certification[] = [
     issuer: "Certiport, a Pearson VUE business",
     issued: "2025-02-13",
     issuedLabel: "Feb 2025",
-    issuerLogo: issuerLogos.its,
     image: certificateImage("its-python.jpg", "IT Specialist – Python", "February 13, 2025"),
     verificationCode: "uRzB-XMzH",
     verificationUrl: CERTIPORT_VERIFY_URL,
@@ -126,8 +111,9 @@ export const siteProfile: SiteProfile = {
   availability: "Open to internships and opportunities.",
   email: "johannejamieson.ventura@gmail.com",
   portrait: {
-    src: "/assets/images/johanne-ventura-portrait.jpg",
-    cutout: "/assets/images/no-background-portrait.png",
+    // Web copies of the 4000×6000 originals beside them (johanne-ventura-portrait.jpg, no-background-portrait.png).
+    src: "/assets/images/johanne-ventura-portrait-1920.webp",
+    cutout: "/assets/images/portrait-cutout-mask-1280.webp",
     alt: "Portrait of Johanne Jamieson Ventura wearing glasses and a black shirt against a neutral background.",
   },
   cvHref: "/assets/documents/VENTURA_CV_2026.pdf",

@@ -8,6 +8,9 @@
  * replays on return. Lines that left through the top come back from above.
  *
  * Positions come from offsetTop (layout only), so entrance transforms never skew them.
+ *
+ * Page reads (styles, positions) and page writes are kept in separate passes: mixing them makes the
+ * browser restyle or lay out the page again for every element.
  */
 
 const SCOPE = "main, .site-footer";
@@ -79,21 +82,27 @@ export interface LineRevealHandle {
   destroy: () => void;
 }
 
-function documentTop(element: HTMLElement) {
-  let top = 0;
-  for (let node: HTMLElement | null = element; node; node = node.offsetParent as HTMLElement | null) {
-    top += node.offsetTop;
+/** Document tops of offset parents, shared by every word measured in one pass. */
+type ParentTops = Map<HTMLElement, number>;
+
+function documentTop(element: HTMLElement, tops: ParentTops): number {
+  const parent = element.offsetParent as HTMLElement | null;
+  if (!parent) return element.offsetTop;
+  let parentTop = tops.get(parent);
+  if (parentTop === undefined) {
+    parentTop = documentTop(parent, tops);
+    tops.set(parent, parentTop);
   }
-  return top;
+  return parentTop + element.offsetTop;
 }
 
 /** Layout box for a word or unit; an SVG has no offset box, so its nearest HTML ancestor stands in. */
-function boxOf(element: Element) {
+function boxOf(element: Element, tops: ParentTops) {
   let target: Element | null = element;
   while (target && !(target instanceof HTMLElement)) target = target.parentElement;
   if (!target) return null;
   const html = target as HTMLElement;
-  return { top: documentTop(html), height: html.offsetHeight, width: html.offsetWidth };
+  return { top: documentTop(html, tops), height: html.offsetHeight, width: html.offsetWidth };
 }
 
 export function createLineReveal(): LineRevealHandle {
@@ -122,7 +131,7 @@ export function createLineReveal(): LineRevealHandle {
     return null;
   };
 
-  const measure = (block: Block) => {
+  const measure = (block: Block, tops: ParentTops) => {
     const previous = new Map<Element, Line["state"]>();
     block.lines.forEach((line) => line.words.forEach((word) => previous.set(word, line.state)));
 
@@ -130,7 +139,7 @@ export function createLineReveal(): LineRevealHandle {
     let current: Line | null = null;
     block.words.forEach((word) => {
       if (!word.isConnected) return;
-      const box = boxOf(word);
+      const box = boxOf(word, tops);
       if (!box || (!box.height && !box.width)) return; // not rendered (display: none)
       const top = box.top;
       const bottom = top + box.height;
@@ -147,22 +156,27 @@ export function createLineReveal(): LineRevealHandle {
   };
 
   const measureAll = () => {
+    const tops: ParentTops = new Map();
     blocks.forEach((block, owner) => {
       if (!owner.isConnected) {
         window.clearTimeout(block.settleTimer);
         blocks.delete(owner);
         return;
       }
-      measure(block);
+      measure(block, tops);
     });
   };
 
   const setLine = (line: Line, state: "in" | "out", delay: number) => {
     line.state = state;
+    const lineDelay = `${delay}ms`;
+    // Only what changed is written: every write restyles the word and wakes the observers watching it.
+    // (No delay means 0ms and no side means from below, as in globals.css.)
     line.words.forEach((word) => {
-      (word as HTMLElement | SVGElement).style.setProperty("--line-delay", `${delay}ms`);
-      word.setAttribute("data-line-from", line.from);
-      word.setAttribute("data-line", state);
+      const { style } = word as HTMLElement | SVGElement;
+      if ((style.getPropertyValue("--line-delay") || "0ms") !== lineDelay) style.setProperty("--line-delay", lineDelay);
+      if ((word.getAttribute("data-line-from") ?? "below") !== line.from) word.setAttribute("data-line-from", line.from);
+      if (word.getAttribute("data-line") !== state) word.setAttribute("data-line", state);
     });
   };
 
@@ -269,6 +283,9 @@ export function createLineReveal(): LineRevealHandle {
       return block;
     };
 
+    // Read first: which text and units to take, and the element that lays each one out.
+    const texts: { text: Text; owner: HTMLElement }[] = [];
+    const units: { unit: HTMLElement | SVGElement; owner: HTMLElement }[] = [];
     roots.forEach((root) => {
       // Text split by an earlier controller (e.g. the footer, which persists across routes).
       root.querySelectorAll<Element>(".reveal-lw, .reveal-unit").forEach((word) => {
@@ -288,18 +305,13 @@ export function createLineReveal(): LineRevealHandle {
           return NodeFilter.FILTER_ACCEPT;
         },
       });
-      const texts: Text[] = [];
-      while (walker.nextNode()) texts.push(walker.currentNode as Text);
-
-      texts.forEach((text) => {
+      while (walker.nextNode()) {
+        const text = walker.currentNode as Text;
         const owner = ownerOf(text);
-        if (!owner || owner.closest(EXCLUDED)) return;
-        const block = blockFor(owner);
-        block.words.push(...split(text, owner));
-        added.add(block);
-      });
+        if (owner && !owner.closest(EXCLUDED)) texts.push({ text, owner });
+      }
 
-      root.querySelectorAll<Element>(UNIT_SELECTOR).forEach((unit) => {
+      root.querySelectorAll<HTMLElement | SVGElement>(UNIT_SELECTOR).forEach((unit) => {
         if (unit.classList.contains("reveal-unit")) return;
         const parent = unit.parentElement;
         if (!parent) return;
@@ -310,27 +322,36 @@ export function createLineReveal(): LineRevealHandle {
           return;
         }
         const owner = ownerOf(unit);
-        if (!owner || owner.closest(UNIT_BLOCKERS)) return;
-        // A unit is already on screen (unlike freshly split words), so its first hide must be
-        // instant: otherwise it would start fading out and the reveal would just reverse that.
-        const style = (unit as HTMLElement | SVGElement).style;
-        style.setProperty("transition", "none");
-        unit.classList.add("reveal-unit");
-        unit.setAttribute("data-line", "out");
-        void getComputedStyle(unit).opacity;
-        style.removeProperty("transition");
-        const block = blockFor(owner);
-        block.words.push(unit);
-        added.add(block);
+        if (owner && !owner.closest(UNIT_BLOCKERS)) units.push({ unit, owner });
       });
     });
 
+    // Then write.
+    texts.forEach(({ text, owner }) => {
+      const block = blockFor(owner);
+      block.words.push(...split(text, owner));
+      added.add(block);
+    });
+    // A unit is already on screen (unlike freshly split words), so its first hide must be
+    // instant: otherwise it would start fading out and the reveal would just reverse that.
+    units.forEach(({ unit, owner }) => {
+      unit.style.setProperty("transition", "none");
+      unit.classList.add("reveal-unit");
+      unit.setAttribute("data-line", "out");
+      const block = blockFor(owner);
+      block.words.push(unit);
+      added.add(block);
+    });
+    units.forEach(({ unit }) => void getComputedStyle(unit).opacity);
+    units.forEach(({ unit }) => unit.style.removeProperty("transition"));
+
     if (!added.size) return;
+    const tops: ParentTops = new Map();
     added.forEach((block) => {
       block.words = block.words.filter((word) => word.isConnected);
       // Keep document order: words added later may sit earlier in the block.
       block.words.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-      measure(block);
+      measure(block, tops);
     });
     update();
   };

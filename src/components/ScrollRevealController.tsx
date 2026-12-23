@@ -53,6 +53,18 @@ export function ScrollRevealController() {
     // data-settled marks a reveal whose animation has finished. On touch devices the CSS only
     // applies the (expensive) text-grain filter to settled elements, keeping motion smooth.
     const settleTimers = new WeakMap<Element, number>();
+    // Elements revealed together share one style read for their delays, once all of them are marked.
+    const settling = new Set<Element>();
+    const queueSettle = (element: Element) => {
+      if (!settling.size) {
+        queueMicrotask(() => {
+          const batch = [...settling];
+          settling.clear();
+          batch.forEach(scheduleSettle);
+        });
+      }
+      settling.add(element);
+    };
     const scheduleSettle = (element: Element) => {
       const previous = settleTimers.get(element);
       if (previous !== undefined) window.clearTimeout(previous);
@@ -82,12 +94,22 @@ export function ScrollRevealController() {
       if (held) return;
       if (element.getAttribute("data-revealed") === "true") {
         // Already revealed (e.g. by a previous mount of this effect): make sure it still settles.
-        if (element.getAttribute("data-settled") !== "true" && !settleTimers.has(element)) scheduleSettle(element);
+        if (element.getAttribute("data-settled") !== "true" && !settleTimers.has(element)) queueSettle(element);
         return;
       }
       element.setAttribute("data-revealed", "true");
       revealedAt.set(element, performance.now());
-      scheduleSettle(element);
+      queueSettle(element);
+    };
+    /** Reveals those already past the enter line. All are measured before any is revealed (one layout, not one each). */
+    const revealInView = (elements: Iterable<Element>) => {
+      const enter = window.innerHeight * 0.88;
+      Array.from(elements)
+        .filter((element) => {
+          const bounds = element.getBoundingClientRect();
+          return bounds.top < enter && bounds.bottom > 0;
+        })
+        .forEach(reveal);
     };
 
     // Reveal when the element crosses into the lower ~12% of the viewport.
@@ -124,19 +146,17 @@ export function ScrollRevealController() {
       { threshold: 0, rootMargin: "0px" },
     );
 
-    const register = (element: HTMLElement) => {
-      if (registered.has(element)) return;
-      registered.add(element);
-
-      const bounds = element.getBoundingClientRect();
-      if (bounds.top < window.innerHeight * 0.88 && bounds.bottom > 0) reveal(element);
-      enterObserver.observe(element);
-      exitObserver.observe(element);
-    };
-
     const registerWithin = (scope: ParentNode) => {
-      if (scope instanceof HTMLElement && scope.matches("[data-reveal]")) register(scope);
-      scope.querySelectorAll<HTMLElement>("[data-reveal]").forEach(register);
+      const found = [...scope.querySelectorAll<HTMLElement>("[data-reveal]")];
+      if (scope instanceof HTMLElement && scope.matches("[data-reveal]")) found.unshift(scope);
+      const fresh = found.filter((element) => !registered.has(element));
+      if (!fresh.length) return;
+      revealInView(fresh);
+      fresh.forEach((element) => {
+        registered.add(element);
+        enterObserver.observe(element);
+        exitObserver.observe(element);
+      });
     };
 
     const mutationObserver = new MutationObserver((mutations) => {
@@ -181,9 +201,9 @@ export function ScrollRevealController() {
         window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
       lines.update({ pageEnd: atEnd });
       if (!atEnd) return;
-      document.querySelectorAll<HTMLElement>('[data-reveal]:not([data-revealed="true"])').forEach((element) => {
-        if (element.getBoundingClientRect().bottom > 0) reveal(element);
-      });
+      Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]:not([data-revealed="true"])'))
+        .filter((element) => element.getBoundingClientRect().bottom > 0)
+        .forEach(reveal);
     };
 
     let scrollFrame = 0;
@@ -212,10 +232,7 @@ export function ScrollRevealController() {
       held = false;
       lines.hold(false);
       root.setAttribute("data-reveal-ready", "true");
-      document.querySelectorAll<HTMLElement>("[data-reveal]").forEach((element) => {
-        const bounds = element.getBoundingClientRect();
-        if (bounds.top < window.innerHeight * 0.88 && bounds.bottom > 0) reveal(element);
-      });
+      revealInView(document.querySelectorAll("[data-reveal]"));
       lines.update();
       revealRemainingAtPageEnd();
     };

@@ -1,3 +1,5 @@
+import { createProgram } from "@/components/liquid/program";
+
 /**
  * GPU liquid: a metaball field drawn by one WebGL2 fragment shader (no library). The page hands it
  * circles ("balls", in CSS px relative to the canvas) and, optionally, a box filled to a sloshing level;
@@ -111,19 +113,6 @@ interface Options {
   maxDpr?: number;
 }
 
-function compile(gl: WebGL2RenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    console.warn("LiquidCanvas shader:", gl.getShaderInfoLog(shader));
-    gl.deleteShader(shader);
-    return null;
-  }
-  return shader;
-}
-
 /** Parses a computed CSS colour ("rgb(r, g, b)" or "#rrggbb") into 0–1 channels. */
 export function cssColorToRgb(value: string): [number, number, number] {
   const hex = value.trim().match(/^#([0-9a-f]{6})$/i);
@@ -168,14 +157,7 @@ export class LiquidCanvas {
     this.gl = gl;
     const cores = typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 8 : 8;
     this.maxDpr = options.maxDpr ?? (cores <= 4 ? 1.5 : 2);
-    const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
-    const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
-    const program = gl.createProgram();
-    if (!vertex || !fragment || !program) throw new Error("LiquidCanvas: shader setup failed");
-    gl.attachShader(program, vertex);
-    gl.attachShader(program, fragment);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("LiquidCanvas: link failed");
+    const program = createProgram(gl, "LiquidCanvas", VERTEX, FRAGMENT);
     this.program = program;
     gl.useProgram(program);
     for (const name of ["uRes", "uScale", "uBalls", "uCount", "uInk", "uTex", "uTexRect", "uTexMode", "uRefract", "uHasBox", "uBox", "uWave"]) {

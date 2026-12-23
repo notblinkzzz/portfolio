@@ -31,7 +31,6 @@ export interface Certification {
   issued: string;
   /** Human-readable date matching the CV, e.g. "Nov 2026". */
   issuedLabel: string;
-  issuerLogo: ImageAsset & { alt: string };
   image: ImageAsset & { alt: string };
   verificationCode: string;
   verificationUrl: string;
@@ -52,7 +51,7 @@ export interface SiteProfile {
   pitch: string;
   availability: string;
   email?: string;
-  /** `cutout`: the same photo with its background removed (same size), used by the Home hero lens. */
+  /** `cutout`: the person's outline in the same photo (only its transparency is used), for the Home hero lens. */
   portrait?: { src: string; alt: string; cutout?: string };
   cvHref?: string;
   socialLinks: SocialLink[];

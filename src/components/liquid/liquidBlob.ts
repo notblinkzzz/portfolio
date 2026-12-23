@@ -7,6 +7,8 @@ const BALLS = 1 + TAIL.length + WOBBLE;
 /** Lead spring (per second): a little under critical damping, so it overshoots like thick paint. */
 const SPRING = 90;
 const DAMPING = 15;
+/** How long the measured rest box is trusted before it is measured again. */
+const BOX_TTL_MS = 250;
 /** A tap on phones pulls the blob there for this long before it drifts again. */
 const TAP_HOLD_MS = 2600;
 
@@ -67,7 +69,18 @@ export function startLiquidBlob(options: LiquidBlobOptions) {
   let frame = 0;
   let lastTime = 0;
   let visible = false;
+  let box: BlobBox = { x: 0, y: 0, width: 1, height: 1 };
+  let boxTime = -Infinity;
   const disposers: (() => void)[] = [];
+
+  /** The rest box, measured a few times a second: measuring the page on every frame forced an extra layout. */
+  function rest(time: number) {
+    if (time - boxTime > BOX_TTL_MS) {
+      box = restBox();
+      boxTime = time;
+    }
+    return box;
+  }
 
   function resize() {
     const rect = host.getBoundingClientRect();
@@ -75,6 +88,7 @@ export function startLiquidBlob(options: LiquidBlobOptions) {
     height = rect.height;
     radius = radiusFor(width, height);
     liquid.setSize(width, height);
+    boxTime = -Infinity;
     options.onResize?.();
   }
   resize();
@@ -99,7 +113,7 @@ export function startLiquidBlob(options: LiquidBlobOptions) {
   }
 
   function target(time: number) {
-    const box = restBox();
+    const box = rest(time);
     if (drift) {
       // A slow Lissajous wander across the whole box; the offset rates keep the path from visibly repeating.
       // Its clock starts when the blob appears, at the box's top-left corner (sin(-π/2) = -1).
@@ -230,7 +244,8 @@ export function startLiquidBlob(options: LiquidBlobOptions) {
     /** Starts the blob (call once its texture is ready). */
     begin() {
       if (live) return;
-      const box = restBox();
+      boxTime = -Infinity;
+      const box = rest(performance.now());
       if (entrance === "drop") {
         const x = box.x + box.width * 0.42;
         place(x, -radius * 2.5);

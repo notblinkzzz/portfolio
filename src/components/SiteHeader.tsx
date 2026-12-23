@@ -76,8 +76,9 @@ export function SiteHeader() {
 
   return (
     <>
-      {/* The light editorial bar (user decisions, 2026-12-15): #e7e8e4 in both themes, Archivo. The page
-          name on the left, the theme switch and "— Menu" on the right (no name or Home link in the bar). */}
+      {/* The editorial bar (user decisions, 2026-12-15): black (#080808) in the dark theme, light (#e7e8e4) in
+          the light one, Archivo. The page name on the left, the theme switch and "Menu" on the right (no name
+          or Home link in the bar). */}
       <header className="site-header" data-menu-open={menuOpen}>
         {/* The page name; left empty on Home and on pages outside the menu. */}
         <div className="header-marker">

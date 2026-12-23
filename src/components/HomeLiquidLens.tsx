@@ -27,7 +27,7 @@ const lensRadius = (width: number, height: number) => Math.min(130, Math.max(80,
  * under reduced motion and where WebGL2 is missing.
  */
 interface HomeLiquidLensProps {
-  /** The portrait with its background removed (same size as the portrait): the exact cut-out. */
+  /** The person's outline in the portrait (same framing; only its transparency is used): the exact cut-out. */
   cutoutSrc?: string;
 }
 
@@ -71,17 +71,23 @@ function start(host: HTMLDivElement, hero: HTMLElement, name: HTMLElement, cutou
   let textureReady = false;
   const disposers: (() => void)[] = [];
 
-  // The supplied cut-out (resized by the image optimizer; it keeps its transparency). Until it loads, or
-  // without one, the wall is found automatically (portraitMatte).
+  // The supplied cut-out: already web-sized, so it skips the image optimizer. The first texture waits for it
+  // (a small file). Without one, or if it fails, the wall is found automatically (portraitMatte), which is slow.
   let cutout: HTMLImageElement | null = null;
+  let cutoutPending = Boolean(cutoutSrc);
   if (cutoutSrc) {
     const image = new Image();
-    image.decoding = "async";
-    image.addEventListener("load", () => {
-      cutout = image;
-      if (textureReady) scheduleTexture(0);
-    }, { once: true });
-    image.src = `/_next/image?url=${encodeURIComponent(cutoutSrc)}&w=1920&q=75`;
+    image.src = cutoutSrc;
+    // Decoded ahead, off the main thread, so drawing it never stalls a frame.
+    image
+      .decode()
+      .then(() => {
+        cutout = image;
+      })
+      .catch(() => {})
+      .finally(() => {
+        cutoutPending = false;
+      });
   }
 
   const blob = startLiquidBlob({
@@ -120,7 +126,7 @@ function start(host: HTMLDivElement, hero: HTMLElement, name: HTMLElement, cutou
   }
 
   function buildTexture() {
-    if (!settled()) return false;
+    if (cutoutPending || !settled()) return false;
     const rect = host.getBoundingClientRect();
     const scale = Math.min(window.devicePixelRatio || 1, 2, 4096 / Math.max(rect.width, rect.height, 1));
     const bitmap = document.createElement("canvas");

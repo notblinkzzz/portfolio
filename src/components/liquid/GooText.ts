@@ -1,3 +1,5 @@
+import { createProgram } from "@/components/liquid/program";
+
 /**
  * The "goo" pass for the About hero's liquid letters (GravityHold, user decisions 2026-12-14). Each frame
  * it takes the 2D letter canvas as a texture, blurs it a little at a lower resolution, and thresholds the
@@ -55,29 +57,8 @@ void main() {
   outColor = vec4(colour * alpha, alpha);
 }`;
 
-function compile(gl: WebGL2RenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
-  }
-  return shader;
-}
-
 function link(gl: WebGL2RenderingContext, fragmentSource: string) {
-  const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
-  const program = gl.createProgram();
-  if (!vertex || !fragment || !program) throw new Error("GooText: shader setup failed");
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.bindAttribLocation(program, 0, "aPos");
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("GooText: link failed");
-  return program;
+  return createProgram(gl, "GooText", VERTEX, fragmentSource, (program) => gl.bindAttribLocation(program, 0, "aPos"));
 }
 
 function texture(gl: WebGL2RenderingContext) {

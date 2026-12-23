@@ -1,3 +1,5 @@
+import { createProgram } from "@/components/liquid/program";
+
 /**
  * Water for the Home portrait (2026-12-13): while a ripple runs, one WebGL2 shader redraws the photo seen
  * through a disturbed water surface. Each ring is a short train of crests travelling outward; the photo is
@@ -62,7 +64,7 @@ void main() {
   vec3 grey = clamp(contrast(vec3(luminance(photo)), 1.08), 0.0, 1.0);
   vec3 colour = clamp(contrast(mix(vec3(luminance(photo)), photo, 1.32), 1.03), 0.0, 1.0);
   float flash = uLight.z > 0.0 ? 1.0 - smoothstep(uLight.z * 0.55, uLight.z, length(q - uLight.xy)) : 0.0;
-  float band = texture(uMask, uv).a;
+  float band = texture(uMask, uv).r;
   vec3 color = mix(grey, colour, clamp(max(flash, band), 0.0, 1.0));
 
   // Light on the surface: a soft glint on crests facing the light, slight shade in troughs.
@@ -75,18 +77,6 @@ void main() {
   outColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }`;
 
-function compile(gl: WebGL2RenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    console.warn("WaterRipple shader:", gl.getShaderInfoLog(shader));
-    return null;
-  }
-  return shader;
-}
-
 export class WaterRipple {
   private gl: WebGL2RenderingContext;
   private canvas: HTMLCanvasElement;
@@ -98,6 +88,8 @@ export class WaterRipple {
   private height = 1;
   private lost = false;
   private hasPhoto = false;
+  private maskWidth = 0;
+  private maskHeight = 0;
 
   static create(canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { premultipliedAlpha: false, antialias: false, alpha: false });
@@ -112,14 +104,7 @@ export class WaterRipple {
   private constructor(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
     this.canvas = canvas;
     this.gl = gl;
-    const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
-    const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
-    const program = gl.createProgram();
-    if (!vertex || !fragment || !program) throw new Error("WaterRipple: shader setup failed");
-    gl.attachShader(program, vertex);
-    gl.attachShader(program, fragment);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("WaterRipple: link failed");
+    const program = createProgram(gl, "WaterRipple", VERTEX, FRAGMENT);
     this.program = program;
     gl.useProgram(program);
     for (const name of ["uSize", "uScale", "uHeight", "uPhoto", "uMask", "uRings", "uCount", "uLight"]) {
@@ -184,16 +169,22 @@ export class WaterRipple {
   }
 
   /**
-   * Uploads the colour-band mask straight from its pixel data (RGBA; alpha says how coloured each spot is).
+   * Uploads the colour-band mask: one byte per spot, how coloured it is.
    * From memory, not from a canvas: reading a canvas back for upload every frame stalled phones.
    */
-  setMask(pixels: Uint8ClampedArray, width: number, height: number) {
+  setMask(levels: Uint8Array, width: number, height: number) {
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.mask);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength));
+    if (width === this.maskWidth && height === this.maskHeight) {
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RED, gl.UNSIGNED_BYTE, levels);
+      return;
+    }
+    this.maskWidth = width;
+    this.maskHeight = height;
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, width, height, 0, gl.RED, gl.UNSIGNED_BYTE, levels);
   }
 
   /**

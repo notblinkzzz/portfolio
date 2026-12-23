@@ -3197,7 +3197,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   outline-offset: 3px;
 }
 
-/* Chapter rail: one segment per chapter; the bar fills as the film plays (--progress, 0–1). */
+/* Chapter rail: one segment per chapter; the bar fills as the film plays (animated by ProjectFilm.tsx). */
 .case-film-chapters {
   display: grid;
   grid-template-columns: repeat(var(--chapters, 5), minmax(0, 1fr));
@@ -3249,7 +3249,7 @@ html[data-reveal-ready] .case-story[data-revealed="true"] .story-tab[aria-expand
   display: block;
   height: 100%;
   background: var(--ink);
-  transform: scaleX(var(--progress, 0));
+  transform: scaleX(0);
   transform-origin: left center;
 }
 

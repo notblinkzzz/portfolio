@@ -1,3 +1,5 @@
+import { createProgram } from "@/components/liquid/program";
+
 /**
  * The page transition's water (2026-12-13). One WebGL2 fragment shader draws a body of water in the
  * page's own colours rising up the screen and swallowing the old page: a live, rippling surface that is
@@ -62,18 +64,6 @@ void main() {
   outColor = vec4(color * alpha, alpha);
 }`;
 
-function compile(gl: WebGL2RenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
-  }
-  return shader;
-}
-
 export interface SweepFrame {
   progress: number;
   time: number;
@@ -103,14 +93,7 @@ export class SweepWater {
   private constructor(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
     this.canvas = canvas;
     this.gl = gl;
-    const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
-    const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
-    const program = gl.createProgram();
-    if (!vertex || !fragment || !program) throw new Error("SweepWater: shader setup failed");
-    gl.attachShader(program, vertex);
-    gl.attachShader(program, fragment);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("SweepWater: link failed");
+    const program = createProgram(gl, "SweepWater", VERTEX, FRAGMENT);
     gl.useProgram(program);
     for (const name of ["uRes", "uScale", "uProgress", "uTime", "uWater", "uGlow"]) {
       this.uniforms[name] = gl.getUniformLocation(program, name);

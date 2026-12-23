@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import {
   AnimatePresence,
@@ -29,6 +29,8 @@ interface InteractiveProjectPreviewProps {
 
 const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
 const AUTOPLAY_INTERVAL_MS = 3200;
+/** The next screens load this long after the card arrives, clear of its own reveal and well before autoplay. */
+const PRELOAD_DELAY_MS = 600;
 const SWIPE_DISTANCE = 60;
 const SWIPE_VELOCITY = 400;
 
@@ -66,6 +68,8 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
   const stageRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
   const draggedRef = useRef(false);
+  /** Screens loaded ahead of their turn, kept so they stay decoded. */
+  const preloadedRef = useRef(new Map<string, HTMLImageElement>());
   const count = slides.length;
 
   const goTo = useCallback(
@@ -118,6 +122,26 @@ export function InteractiveProjectPreview({ href, ariaLabel, variant, slides, si
     observer.observe(stage);
     return () => observer.disconnect();
   }, [count]);
+
+  // Load and decode the screens on either side while the card is in view, so none arrives blank mid-swipe.
+  useEffect(() => {
+    if (!inView || count < 2) return;
+    const preloaded = preloadedRef.current;
+    const timer = window.setTimeout(() => {
+      for (const offset of [1, -1]) {
+        const { src } = slides[(active + offset + count) % count];
+        if (preloaded.has(src)) continue;
+        const { props } = getImageProps({ src, alt: "", fill: true, sizes });
+        const image = new window.Image();
+        if (props.sizes) image.sizes = props.sizes;
+        if (props.srcSet) image.srcset = props.srcSet;
+        image.src = props.src;
+        preloaded.set(src, image);
+        image.decode().catch(() => undefined);
+      }
+    }, PRELOAD_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [active, count, inView, sizes, slides]);
 
   const playing = count > 1 && controlsShown && inView && !manual && !hovering;
 

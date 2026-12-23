@@ -468,6 +468,29 @@ const waitForIntroRipple = async (page: Page) => {
 const colourLayerHidden = (page: Page) =>
   page.locator(".portrait-colour").evaluate((element) => getComputedStyle(element).visibility === "hidden");
 
+test("portrait: the web-sized photo is drawn whole, with the person centred", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".portrait-frame")).toHaveAttribute("data-painted", /.+/);
+  // The browser picks a size for the screen; the original is 4000px wide and 1.4 MB.
+  const photo = await page.locator(".portrait-frame img").evaluate((image: HTMLImageElement) => image.currentSrc);
+  expect(photo).toContain("/_next/image");
+  // Brightness (0-255) at points of the painted photo: the black shirt in the middle, the light wall beside it.
+  // Cropped by the wrong pixel size, the person is enlarged and pushed off to the right.
+  const brightness = await page.locator(".portrait-colour").evaluate((element) => {
+    const canvas = element as HTMLCanvasElement;
+    const context = canvas.getContext("2d")!;
+    const at = (x: number, y: number) => {
+      const { data } = context.getImageData(Math.round(canvas.width * x), Math.round(canvas.height * y), 4, 4);
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) sum += (data[i] + data[i + 1] + data[i + 2]) / 3;
+      return sum / (data.length / 4);
+    };
+    return { shirt: at(0.5, 0.5), left: at(0.08, 0.5), right: at(0.92, 0.5), top: at(0.5, 0.01) };
+  });
+  expect(brightness.shirt).toBeLessThan(60);
+  for (const wall of [brightness.left, brightness.right, brightness.top]) expect(wall).toBeGreaterThan(110);
+});
+
 test("portrait: no hover flashlight; a click sends colour along the ripple", async ({ page, isMobile }) => {
   test.skip(isMobile, "Hover is a fine-pointer interaction; tap is covered separately.");
   await page.goto("/");
@@ -496,7 +519,8 @@ test("portrait: no hover flashlight; a click sends colour along the ripple", asy
   await expect(frame).not.toHaveAttribute("data-lit");
   await expect(frame).not.toHaveAttribute("aria-pressed");
   await expect.poll(() => wavePixels(page), { timeout: 1500, intervals: [50, 100] }).toBeGreaterThan(0);
-  await page.waitForTimeout(3300);
+  // Still coloured late in the ripple. It ends 3.85s after the click, so this leaves room for a slow machine.
+  await page.waitForTimeout(2600);
   await expect.poll(() => wavePixels(page)).toBeGreaterThan(0);
   await expect.poll(() => wavePixels(page), { timeout: 7000 }).toBe(0);
   await expect(frame.locator(".portrait-ripple")).toHaveCount(0);

@@ -90,6 +90,8 @@ function start(host: HTMLDivElement, hero: HTMLElement, title: HTMLElement, text
   const image = new Image();
   image.decoding = "async";
   image.src = `/_next/image?url=${encodeURIComponent(textureSrc)}&w=1920&q=75`;
+  let imageReady = false;
+  let disposed = false;
 
   /**
    * Settled: the heading has revealed and nothing is mid-slide. The description may still be waiting to
@@ -102,7 +104,7 @@ function start(host: HTMLDivElement, hero: HTMLElement, title: HTMLElement, text
   }
 
   function buildTexture() {
-    if (!image.complete || !image.naturalWidth || !textSettled()) return false;
+    if (!imageReady || !textSettled()) return false;
     const rect = host.getBoundingClientRect();
     const scale = Math.min(window.devicePixelRatio || 1, 2, 4096 / Math.max(rect.width, rect.height, 1));
     const width = Math.max(1, Math.round(rect.width * scale));
@@ -153,7 +155,14 @@ function start(host: HTMLDivElement, hero: HTMLElement, title: HTMLElement, text
       else blob.begin();
     }, delay);
   }
-  image.addEventListener("load", () => scheduleTexture(0), { once: true });
+  // Decoded ahead, off the main thread, so drawing it never stalls a frame.
+  image
+    .decode()
+    .then(() => {
+      imageReady = true;
+      if (!disposed) scheduleTexture(0);
+    })
+    .catch(() => {});
   void document.fonts.ready.then(() => scheduleTexture());
   const revealObserver = new MutationObserver(() => {
     if (textSettled()) scheduleTexture();
@@ -169,6 +178,7 @@ function start(host: HTMLDivElement, hero: HTMLElement, title: HTMLElement, text
   );
 
   return () => {
+    disposed = true;
     blob.destroy();
     disposers.forEach((dispose) => dispose());
     liquid.destroy();

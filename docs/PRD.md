@@ -38,7 +38,9 @@ The core journey is: understand Johanne's identity quickly, inspect the capstone
 
 ## Exclusions
 
-Blog, CMS, database, authentication, admin tools, project filtering, audio, custom cursor, scroll hijacking, loading intro, WebGL/3D, and public capstone source code are excluded.
+Blog, CMS, database, authentication, admin tools, project filtering, audio, custom cursor, scroll hijacking, 3D scenes, and public capstone source code are excluded.
+
+Approved since, so no longer excluded: the short once-per-visit water intro on Home, and small WebGL2 effects (2026-12-13; see [Design](./DESIGN.md)).
 
 ## Missing materials and decisions
 

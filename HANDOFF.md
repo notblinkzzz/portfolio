@@ -1,6 +1,6 @@
 # Portfolio Handoff
 
-Last updated: 2026-12-12  
+Last updated: 2026-12-23  
 Workspace: `C:\VSCODE\Porfolio`
 
 Before changing the site, read `AGENTS.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, and `docs/MEMORY.md`. Also inspect the current files instead of relying only on this summary.
@@ -13,7 +13,19 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 
 ## Current state
 
-**Live and deployed.** https://jamieventura.vercel.app, built from `main` of https://github.com/notblinkzzz/portfolio (Vercel redeploys on every push). The latest commit is `5830feb` (2026-12-12). Bullets below are a dated log: where a later bullet or the "Latest changes" section contradicts an earlier one, the later one wins, and `docs/DESIGN.md` is the authoritative description of the current UI.
+**Live and deployed.** https://jamieventura.vercel.app, built from `main` of https://github.com/notblinkzzz/portfolio (Vercel redeploys on every push). `git log` has the latest commit. Bullets below are a dated log: where a later bullet or the "Latest changes" section contradicts an earlier one, the later one wins, and `docs/DESIGN.md` is the authoritative description of the current UI.
+
+### Speed pass (2026-12-23)
+
+- Request: make the site faster and smoother without changing any animation. The rules this left behind are in "Performance rules" in `docs/ARCHITECTURE.md`; read them before touching the portrait, reveals, film or shaders.
+- **Portrait:** Home downloaded the 4000×6000 original (1.4 MB) and drew it, undecoded, on the main thread up to four times. It now uses `johanne-ventura-portrait-1920.webp` through `next/image` (63K on a phone), decoded first and painted once per size. The lens cut-out is a 27K outline-only copy instead of an optimized 8.8 MB PNG. The originals are still in `public/assets/images/`, unused by the site.
+- **Ripple:** the colour bands are worked out in arithmetic instead of drawn as canvas gradients and read back every frame (`addBand`; on average 0.4 of 255 levels from the old result). The colour still ends 3.85s after a click.
+- **Reveals:** `lineReveal.ts` and `ScrollRevealController` measure first, then write, and skip writes that change nothing.
+- **Film chapter bars:** WAAPI animations synced to the video's events; the per-frame `--progress` loop is gone.
+- **Also:** shared shader setup (`liquid/program.ts`), the blob's rest box measured four times a second, /projects neighbour screens preloaded 0.6s after the card arrives, optimized images cached for 31 days.
+- Tried and dropped: preloading the film poster (no gain). Left alone: the CV pour, and the per-word reveal's restyling while scrolling, which is the approved look itself.
+- **Bug caught on the way:** a responsive `<img>` reports a natural size scaled to its layout, so drawing from it cropped the portrait wrongly. New test: "portrait: the web-sized photo is drawn whole, with the person centred".
+- Clean-up: unused issuer-logo data removed (logos were dropped 2026-12-12; the files are still in `certifications/logos/`), ESLint ignores `.claude/`, outdated docs and the header comment corrected.
 
 ### Menu after scrolling (fix, 2026-12-13)
 
@@ -332,7 +344,18 @@ The visual direction is a dark-first, full-bleed editorial portfolio inspired by
 - Added the layered slow-color preview animation and then enhanced it with a pointer-following spotlight and restrained depth.
 - Updated the planning documents at each approved design checkpoint.
 
-## Latest verification (2026-12-13)
+## Latest verification (2026-12-23)
+
+- Lint (0 warnings), typecheck, production build and the full Playwright suite: **235 passed, 21 skipped** (device-specific), 0 failed. The portrait-ripple pixel test used to fail on slow machines (3 of 6 runs on the old build) because it looked for colour almost exactly when the ripple ends; it now looks 0.7s earlier and passed 6 of 6.
+- Old build (`606bf37`) against the new one, alternating runs, headless Chrome with CPU throttling (4× desktop, 6× phone emulation for frames, 4× and a 1.6 Mbps connection for phone loading):
+  - Home on a phone: fully loaded 11.3s → 3.2s, images 1641K → 189K, blocking time 1095 → 656ms. First paint is unchanged (about 1.3s), and so are the other pages' load times.
+  - Home's opening animation on desktop: worst frame 1130 → 257ms, frames over 25ms 3% → 0.9%.
+  - Opening Home from another page: a 1.14s freeze mid-transition → none (longest task under 0.2s).
+  - Case study scrolled on a phone: typical frame 6.6 → 3.3ms, restyling 569 → 193ms.
+  - Desktop scrolling: Home slightly better (p99 77 → 53ms); About, the case study and /projects about level.
+- Emulation is not a real phone; the real-iPhone check of the CV pour is still open.
+
+## Earlier verification (2026-12-13)
 
 - Lint, typecheck, the full Playwright suite and a production build (built in a scratch worktree, so the user's `next dev` on :3000 kept running).
 - Frame times: production builds of old `main` and the new code, measured in a real Chrome window with CPU throttling (4× desktop, 6× Pixel 7 emulation), alternating runs. Final share of frames over 25ms (old → new):

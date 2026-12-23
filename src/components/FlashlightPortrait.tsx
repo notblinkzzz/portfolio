@@ -39,6 +39,20 @@ const MASK_SCALE = 0.25;
 /** Water surface height of a fresh ring (drives refraction and the glint); it fades as the ring spreads. */
 const WATER_AMPLITUDE = 4.5;
 
+/** How coloured each spot of the photo is, at MASK_SCALE. */
+interface ColourMask {
+  width: number;
+  height: number;
+  /** The running value per spot (above 1 = holding), and this frame's ring bands. */
+  alpha: Float32Array;
+  bands: Float32Array;
+  /** What is drawn (0-255): one buffer, seen as clamped (to write) and plain bytes (to upload). */
+  levels: Uint8ClampedArray;
+  bytes: Uint8Array;
+  /** Only for the fallback without WebGL2. */
+  canvas: HTMLCanvasElement | null;
+}
+
 interface Ripple {
   id: number;
   x: number;
@@ -74,6 +88,53 @@ const ringEase = cubicBezier(0.3, 0.45, 0.45, 1);
 function ringOpacity(progress: number) {
   if (progress <= 0.6) return 0.95 - (0.45 * progress) / 0.6;
   return 0.5 * (1 - (progress - 0.6) / 0.4);
+}
+
+function createMask(width: number, height: number): ColourMask {
+  const buffer = new ArrayBuffer(width * height);
+  return {
+    width,
+    height,
+    alpha: new Float32Array(width * height),
+    bands: new Float32Array(width * height),
+    levels: new Uint8ClampedArray(buffer),
+    bytes: new Uint8Array(buffer),
+    canvas: null,
+  };
+}
+
+/**
+ * Adds one ring's soft band to the mask: 0 at `inner` and `outer`, `strength` halfway between them.
+ * Worked out directly for the spots under the ring; drawing it as a canvas gradient and reading the
+ * pixels back every frame was the ripple's main cost.
+ */
+function addBand(mask: ColourMask, x: number, y: number, inner: number, outer: number, strength: number) {
+  const { width, height, bands } = mask;
+  const middle = (inner + outer) / 2;
+  const half = (outer - inner) / 2;
+  const top = Math.max(0, Math.floor((y - outer) * MASK_SCALE));
+  const bottom = Math.min(height - 1, Math.ceil((y + outer) * MASK_SCALE));
+  for (let row = top; row <= bottom; row += 1) {
+    const dy = (row + 0.5) / MASK_SCALE - y;
+    const reach = Math.sqrt(Math.max(0, outer * outer - dy * dy));
+    const left = Math.max(0, Math.floor((x - reach) * MASK_SCALE));
+    const right = Math.min(width - 1, Math.ceil((x + reach) * MASK_SCALE));
+    for (let column = left; column <= right; column += 1) {
+      const dx = (column + 0.5) / MASK_SCALE - x;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      if (distance <= inner || distance >= outer) continue;
+      const band = strength * (1 - Math.abs(distance - middle) / half);
+      const index = row * width + column;
+      bands[index] += band * (1 - bands[index]);
+    }
+  }
+}
+
+/** Sets or removes a data attribute only when it changes, so a frame loop never restyles for nothing. */
+function flag(element: HTMLElement, name: string, on: boolean) {
+  if ((element.dataset[name] === "on") === on) return;
+  if (on) element.dataset[name] = "on";
+  else delete element.dataset[name];
 }
 
 type RippleStyle = CSSProperties & { "--ripple-size": string };
@@ -161,12 +222,14 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
   const waterRef = useRef<WaterRipple | null | undefined>(undefined);
   const ringBufferRef = useRef(new Float32Array(MAX_RINGS * 4));
   const waveFrameRef = useRef(0);
-  const maskRef = useRef<{
-    canvas: HTMLCanvasElement;
-    bands: HTMLCanvasElement;
-    alpha: Float32Array;
-    image: ImageData;
-  } | null>(null);
+  const maskRef = useRef<ColourMask | null>(null);
+  /** The frame's size (CSS px) and photo as last painted, so ripple frames never measure the page. */
+  const paintRef = useRef({ width: 0, height: 0, ratio: 0, src: "" });
+  /**
+   * The file the browser picked for the photo, loaded again as a plain image (from its cache) to draw from.
+   * A responsive <img> reports a natural size scaled to its layout, which doesn't match the file's pixels.
+   */
+  const photoRef = useRef<HTMLImageElement | null>(null);
   const lastWaveTimeRef = useRef(0);
   const timersRef = useRef<number[]>([]);
   const ripplesRef = useRef<Ripple[]>([]);
@@ -180,18 +243,30 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
 
   const paintPortrait = useCallback(() => {
     const frame = frameRef.current;
-    const image = imageRef.current;
+    const photo = photoRef.current;
     const colourCanvas = colourCanvasRef.current;
     const greyCanvas = greyCanvasRef.current;
-    if (!frame || !image || !colourCanvas || !greyCanvas || !image.complete || !image.naturalWidth) return;
-    const sourceImage = image;
+    if (!frame || !photo || !colourCanvas || !greyCanvas || !photo.naturalWidth) return;
+    const sourceImage = photo;
 
     const rect = frame.getBoundingClientRect();
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    // Load, decode and the first resize report all ask for a paint: once per size and photo is enough.
+    const last = paintRef.current;
+    if (
+      paintedRef.current &&
+      last.width === rect.width &&
+      last.height === rect.height &&
+      last.ratio === ratio &&
+      last.src === photo.src
+    ) {
+      return;
+    }
+    paintRef.current = { width: rect.width, height: rect.height, ratio, src: photo.src };
 
     // Canvases are painted unfiltered: Safari ignores CanvasRenderingContext2D.filter, so the
     // greyscale and colour boost are applied with CSS filters on the canvas elements instead.
-    function paintLayer(canvas: HTMLCanvasElement) {
+    function paintLayer(canvas: HTMLCanvasElement, painted?: HTMLCanvasElement) {
       canvas.width = Math.max(1, Math.round(rect.width * ratio));
       canvas.height = Math.max(1, Math.round(rect.height * ratio));
       canvas.style.width = `${rect.width}px`;
@@ -199,6 +274,10 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
 
       const context = canvas.getContext("2d");
       if (!context) return;
+      if (painted) {
+        context.drawImage(painted, 0, 0);
+        return;
+      }
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, rect.width, rect.height);
 
@@ -206,7 +285,7 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
     }
 
     paintLayer(colourCanvas);
-    paintLayer(greyCanvas);
+    paintLayer(greyCanvas, colourCanvas);
 
     const waveCanvas = waveCanvasRef.current;
     if (waveCanvas) {
@@ -242,23 +321,37 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
       animationFrame = window.requestAnimationFrame(paintPortrait);
     };
 
+    // Always decoded first (off the main thread): drawing a photo that isn't decoded yet does it on the spot
+    // and freezes the page, mid page transition when arriving from another page.
     const paintDecodedImage = async () => {
       if (!image?.complete || !image.naturalWidth) return;
+      const src = image.currentSrc || image.src;
+      let photo = photoRef.current;
+      if (photo?.src !== src) {
+        photo = new window.Image();
+        photo.src = src;
+      }
       try {
-        await image.decode();
+        await photo.decode();
       } catch {
         // A completed image can still be painted when decode is unavailable.
       }
+      // Another size may have been picked meanwhile; its own load paints it.
+      if (!photo.naturalWidth || (image.currentSrc || image.src) !== src) return;
+      photoRef.current = photo;
       schedulePaint();
     };
 
-    image?.addEventListener("load", schedulePaint);
+    image?.addEventListener("load", paintDecodedImage);
     void paintDecodedImage();
-    const observer = new ResizeObserver(schedulePaint);
+    // Before the first paint the decode above is on its way; after it, a new size repaints.
+    const observer = new ResizeObserver(() => {
+      if (paintedRef.current) schedulePaint();
+    });
     if (frameRef.current) observer.observe(frameRef.current);
     return () => {
       window.cancelAnimationFrame(animationFrame);
-      image?.removeEventListener("load", schedulePaint);
+      image?.removeEventListener("load", paintDecodedImage);
       observer.disconnect();
     };
   }, [paintPortrait, portrait]);
@@ -342,42 +435,25 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
       const wave = waveCanvasRef.current;
       const colour = colourCanvasRef.current;
       const frame = frameRef.current;
-      const context = wave?.getContext("2d");
-      if (!wave || !colour || !frame || !context) return;
+      if (!wave || !colour || !frame) return;
 
-      const { width, height } = frame.getBoundingClientRect();
+      const { width, height } = paintRef.current.width ? paintRef.current : frame.getBoundingClientRect();
       const maskWidth = Math.max(1, Math.round(width * MASK_SCALE));
       const maskHeight = Math.max(1, Math.round(height * MASK_SCALE));
 
       // Quarter-resolution mask: `alpha` holds how coloured each spot is (0..1).
       let mask = maskRef.current;
-      if (!mask || mask.canvas.width !== maskWidth || mask.canvas.height !== maskHeight) {
-        const canvas = document.createElement("canvas");
-        const bands = document.createElement("canvas");
-        canvas.width = bands.width = maskWidth;
-        canvas.height = bands.height = maskHeight;
-        const imageContext = canvas.getContext("2d");
-        if (!imageContext) return;
-        mask = {
-          canvas,
-          bands,
-          alpha: new Float32Array(maskWidth * maskHeight),
-          image: imageContext.createImageData(maskWidth, maskHeight),
-        };
+      if (!mask || mask.width !== maskWidth || mask.height !== maskHeight) {
+        mask = createMask(maskWidth, maskHeight);
         maskRef.current = mask;
       }
-      const maskContext = mask.canvas.getContext("2d");
-      const bandContext = mask.bands.getContext("2d", { willReadFrequently: true });
-      if (!maskContext || !bandContext) return;
 
       const now = performance.now();
       const elapsed = lastWaveTimeRef.current ? Math.min(100, now - lastWaveTimeRef.current) : 16;
       lastWaveTimeRef.current = now;
 
-      // 1. Draw this frame's ring bands.
-      bandContext.setTransform(1, 0, 0, 1, 0, 0);
-      bandContext.clearRect(0, 0, maskWidth, maskHeight);
-      bandContext.setTransform(MASK_SCALE, 0, 0, MASK_SCALE, 0, 0);
+      // 1. This frame's ring bands.
+      mask.bands.fill(0);
       let ringsMoving = false;
       for (const ripple of ripplesRef.current) {
         for (const delay of RING_DELAYS_MS) {
@@ -391,39 +467,23 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
           const radius = (ripple.size / 2) * ringEase(progress) - BAND_INSET;
           if (radius <= 0) continue;
           const alpha = Math.min(1, ringOpacity(progress) * 1.15);
-          const inner = Math.max(0, radius - BAND_HALF_WIDTH);
-          const outer = radius + BAND_HALF_WIDTH;
-          const gradient = bandContext.createRadialGradient(ripple.x, ripple.y, inner, ripple.x, ripple.y, outer);
-          gradient.addColorStop(0, "rgba(0, 0, 0, 0)");
-          gradient.addColorStop(0.5, `rgba(0, 0, 0, ${alpha})`);
-          gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
-          bandContext.fillStyle = gradient;
-          bandContext.beginPath();
-          bandContext.arc(ripple.x, ripple.y, outer, 0, Math.PI * 2);
-          bandContext.fill();
+          addBand(mask, ripple.x, ripple.y, Math.max(0, radius - BAND_HALF_WIDTH), radius + BAND_HALF_WIDTH, alpha);
         }
       }
 
       // 2. Linear fade everywhere, then keep the strongest of (faded, new band).
-      const bandPixels = ringsMoving ? bandContext.getImageData(0, 0, maskWidth, maskHeight).data : null;
       const step = elapsed / COLOUR_FADE_MS;
-      const pixels = mask.image.data;
+      const { alpha: values, bands, levels } = mask;
       let anyColour = false;
-      for (let index = 0; index < mask.alpha.length; index++) {
-        let value = mask.alpha[index] - step;
-        if (bandPixels) {
-          const band = (bandPixels[index * 4 + 3] / 255) * (1 + COLOUR_HOLD);
-          if (band > value) value = band;
-        }
-        if (value < 0) value = 0;
-        mask.alpha[index] = value;
-        pixels[index * 4 + 3] = Math.min(1, value) * 255;
+      for (let index = 0; index < values.length; index++) {
+        const band = bands[index] * (1 + COLOUR_HOLD);
+        const value = Math.max(0, values[index] - step, band);
+        values[index] = value;
+        levels[index] = value * 255;
         if (value > 0) anyColour = true;
       }
-      maskContext.putImageData(mask.image, 0, 0);
       // Says whether any ripple colour is showing (either drawing path), e.g. for tests.
-      if (anyColour) frame.dataset.colour = "on";
-      else delete frame.dataset.colour;
+      flag(frame, "colour", anyColour);
 
       // 3a. Water (WebGL2): the photo refracted by the rings, with the flashlight and colour bands drawn in.
       const water = waterRef.current;
@@ -442,15 +502,14 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
             count += 1;
           }
         }
-        water.setMask(mask.image.data, mask.image.width, mask.image.height);
+        water.setMask(mask.bytes, mask.width, mask.height);
         water.draw(rings, count, NO_LIGHT);
-        frame.dataset.water = "on";
+        flag(frame, "water", ringsMoving || anyColour);
         if (ringsMoving || anyColour) {
           waveFrameRef.current = window.requestAnimationFrame(tick);
         } else {
           waveFrameRef.current = 0;
           lastWaveTimeRef.current = 0;
-          delete frame.dataset.water;
         }
         return;
       }
@@ -460,6 +519,17 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
       }
 
       // 3b. Without WebGL2: show the colour photo only through the mask (scaled up smoothly).
+      const context = wave.getContext("2d");
+      mask.canvas ??= document.createElement("canvas");
+      if (mask.canvas.width !== maskWidth || mask.canvas.height !== maskHeight) {
+        mask.canvas.width = maskWidth;
+        mask.canvas.height = maskHeight;
+      }
+      const maskContext = mask.canvas.getContext("2d");
+      if (!context || !maskContext) return;
+      const image = maskContext.createImageData(maskWidth, maskHeight);
+      for (let index = 0; index < levels.length; index++) image.data[index * 4 + 3] = levels[index];
+      maskContext.putImageData(image, 0, 0);
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.globalCompositeOperation = "source-over";
       context.clearRect(0, 0, wave.width, wave.height);
@@ -546,9 +616,10 @@ export function FlashlightPortrait({ portrait }: FlashlightPortraitProps) {
           alt=""
           fill
           priority
-          unoptimized
-          sizes="(max-width: 900px) 92vw, 50vw"
-          onLoad={() => paintPortrait()}
+          quality={90}
+          // Stacked, the photo fills the column (620px at most). Beside the name the frame is wider than the
+          // photo, which is drawn 4:5 at the frame's height: min(708px, 44vw).
+          sizes="(max-width: 900px) min(92vw, 620px), min(567px, 36vw)"
         />
         <span id={hintId} className="visually-hidden">Activate for a water ripple effect.</span>
         <canvas ref={greyCanvasRef} className="portrait-grey" aria-hidden="true" />

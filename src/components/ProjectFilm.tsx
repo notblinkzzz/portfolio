@@ -10,6 +10,8 @@ const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 /** The smaller encode is served here; keep in step with the layout's own breakpoint. */
 const MOBILE_SOURCE_MEDIA = "(max-width: 900px)";
 const IN_VIEW_THRESHOLD = 0.6;
+/** How far a chapter bar may stray from the film (ms) before it is put back in step: under two pixels. */
+const BAR_DRIFT_MS = 80;
 
 type ProjectFilmProps =
   | { film: Film; variant: "hero" }
@@ -37,6 +39,10 @@ export function ProjectFilm(props: ProjectFilmProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const dialogVideoRef = useRef<HTMLVideoElement>(null);
   const chapterRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const barRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  /** Each chapter bar's fill: one animation as long as its chapter, played along with the film. */
+  const barFills = useRef<Array<Animation | null>>([]);
+  const syncChaptersRef = useRef<() => void>(() => {});
   const descriptionId = useId();
 
   const [reduced, setReduced] = useState(false);
@@ -101,33 +107,48 @@ export function ProjectFilm(props: ProjectFilmProps) {
     }
   }, [wantPlay]);
 
-  // Chapter state: the active index re-renders; per-chapter progress is written straight to CSS.
+  // Chapter state, on the film's own events: the active index re-renders, and the bars are put in step with
+  // the film. Between events the playing chapter's bar fills on the compositor, so it stays smooth without
+  // any script or restyling per frame.
   const syncChapters = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
     const time = video.currentTime;
     const end = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : film.duration;
-    let index = 0;
-    chapters.forEach((chapter, i) => {
-      if (time >= chapter.start) index = i;
-      const stop = chapters[i + 1]?.start ?? end;
-      const progress = Math.min(1, Math.max(0, (time - chapter.start) / (stop - chapter.start)));
-      chapterRefs.current[i]?.style.setProperty("--progress", progress.toFixed(3));
-    });
+    const index = chapters.reduce((found, chapter, i) => (time >= chapter.start ? i : found), 0);
     setActive((current) => (current === index ? current : index));
-  }, [chapters, film.duration]);
 
-  // Smooth chapter bars while the hero film plays (timeupdate alone ticks only ~4 times a second).
+    const moving = !video.paused && !video.seeking && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+    chapters.forEach((chapter, i) => {
+      const bar = barRefs.current[i];
+      if (!bar) return;
+      const length = ((chapters[i + 1]?.start ?? end) - chapter.start) * 1000;
+      const at = Math.min(length, Math.max(0, (time - chapter.start) * 1000));
+      let fill = barFills.current[i];
+      if (!fill || (fill.effect as KeyframeEffect).target !== bar) {
+        fill = bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: length, fill: "both" });
+        fill.pause();
+        barFills.current[i] = fill;
+      } else if (fill.effect?.getTiming().duration !== length) {
+        fill.effect?.updateTiming({ duration: length });
+      }
+      if (i === index && moving && at < length) {
+        // A full bar means the next chapter has begun.
+        fill.onfinish = syncChaptersRef.current;
+        if (fill.playState !== "running" || Math.abs(Number(fill.currentTime) - at) > BAR_DRIFT_MS) {
+          fill.currentTime = at;
+          fill.play();
+        }
+      } else {
+        fill.onfinish = null;
+        if (fill.playState !== "paused") fill.pause();
+        if (fill.currentTime !== at) fill.currentTime = at;
+      }
+    });
+  }, [chapters, film.duration]);
   useEffect(() => {
-    if (!playing || variant !== "hero") return;
-    let frame = 0;
-    const tick = () => {
-      syncChapters();
-      frame = window.requestAnimationFrame(tick);
-    };
-    frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
-  }, [playing, variant, syncChapters]);
+    syncChaptersRef.current = syncChapters;
+  }, [syncChapters]);
 
   function play() {
     setChoice("play");
@@ -254,7 +275,12 @@ export function ProjectFilm(props: ProjectFilmProps) {
       tabIndex={-1}
       disablePictureInPicture
       onPlay={() => setPlaying(true)}
-      onPause={() => setPlaying(false)}
+      onPause={() => {
+        setPlaying(false);
+        syncChapters();
+      }}
+      onPlaying={syncChapters}
+      onWaiting={syncChapters}
       onTimeUpdate={syncChapters}
       onSeeked={syncChapters}
     >
@@ -335,7 +361,13 @@ export function ProjectFilm(props: ProjectFilmProps) {
               onClick={() => seek(index)}
               onKeyDown={(event) => handleChapterKeyDown(event, index)}
             >
-              <span className="case-film-bar" aria-hidden="true"><span /></span>
+              <span className="case-film-bar" aria-hidden="true">
+                <span
+                  ref={(element) => {
+                    barRefs.current[index] = element;
+                  }}
+                />
+              </span>
               <span className="case-film-chapter-number">{index + 1}</span>{" "}
               <span className="case-film-chapter-label">{chapter.label}</span>
             </button>
