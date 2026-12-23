@@ -485,8 +485,13 @@ test("portrait: the web-sized photo is drawn whole, with the person centred", as
       for (let i = 0; i < data.length; i += 4) sum += (data[i] + data[i + 1] + data[i + 2]) / 3;
       return sum / (data.length / 4);
     };
-    return { shirt: at(0.5, 0.5), left: at(0.08, 0.5), right: at(0.92, 0.5), top: at(0.5, 0.01) };
+    // See-through columns (the outermost pixel aside) show as vertical lines where the wall is mirrored out.
+    const row = context.getImageData(0, Math.round(canvas.height * 0.3), canvas.width, 1).data;
+    let gaps = 0;
+    for (let x = 1; x < canvas.width - 1; x++) if (row[x * 4 + 3] < 255) gaps++;
+    return { shirt: at(0.5, 0.5), left: at(0.08, 0.5), right: at(0.92, 0.5), top: at(0.5, 0.01), gaps };
   });
+  expect(brightness.gaps).toBe(0);
   expect(brightness.shirt).toBeLessThan(60);
   for (const wall of [brightness.left, brightness.right, brightness.top]) expect(wall).toBeGreaterThan(110);
 });

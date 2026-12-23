@@ -139,6 +139,12 @@ function flag(element: HTMLElement, name: string, on: boolean) {
 
 type RippleStyle = CSSProperties & { "--ripple-size": string };
 
+/**
+ * How far (CSS px) the mirrored wall reaches under the photo. The photo rarely starts on a whole pixel, and
+ * two soft edges that only touch leave a see-through column: a faint vertical line on each side.
+ */
+const EDGE_OVERLAP = 1;
+
 /** The water shader can draw a circle of colour; the hover flashlight is gone, so it never does. */
 const NO_LIGHT: [number, number, number] = [0, 0, 0];
 
@@ -164,9 +170,9 @@ export function drawPortraitPlacement(
 
     // Extend the portrait's neutral edge across the wide frame without stretching the subject.
     context.save();
-    context.translate(destinationX, 0);
+    context.translate(destinationX + EDGE_OVERLAP, 0);
     context.scale(-1, 1);
-    context.drawImage(source, 0, 0, backgroundStripWidth, sourceHeight, 0, 0, destinationX, height);
+    context.drawImage(source, 0, 0, backgroundStripWidth, sourceHeight, 0, 0, destinationX + EDGE_OVERLAP, height);
     context.restore();
 
     context.save();
@@ -180,7 +186,7 @@ export function drawPortraitPlacement(
       sourceHeight,
       0,
       0,
-      width - destinationRight,
+      width - destinationRight + EDGE_OVERLAP,
       height,
     );
     context.restore();
